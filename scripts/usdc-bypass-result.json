@@ -1,0 +1,707 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "horizon": "https://horizon-testnet.stellar.org",
+  "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "tokenLabel": "testnet USDC SAC",
+  "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "xlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "wasmHashes": {
+    "recipient_guard": "bea24b95d9dd947d873abe2c7768d42f716a31794e68fd02eb080ea4cbc80853",
+    "spending_limit_policy": "e0c1bc1d1b9bcce962d32b845644f6b9e5bab4d818beea083487c74c7e475da7",
+    "smart_account": "f433bcddac259064a0af1288ebb12cbbc87c07eaeb5a4dcc9796f58c6a466cf3"
+  },
+  "capStroops": "50000000",
+  "periodLedgers": 17280,
+  "startedAt": "2026-12-15T13:22:55.374Z",
+  "accounts": {
+    "deployer": "GBMOO2RUWIRBRFTU2Q5SN2XSP7RWQIC2UQEQ7RK3JORZWBACGLGKY2HD",
+    "owner": "GCMBWNHRQQLVD5JSL2R4VFRCMQZWOYFAUCCONNXEPH5OIYCB2TDPVQHJ",
+    "spender": "GCZ2QGUQPDAA6VHAPTPJ4T4PPVBQ7A565GYFANUTLZ6HCRAQ6E6MAN3M",
+    "approvedSeller": "GATACGYVRO4ZJ5VFADUGD7RPKDT6EL3IDF4BPQXMCBCRW57CFL7XTLP4",
+    "unapprovedSeller": "GAB6MGTGHMJ4PO2KCX2AQPKQD3PINXQEAX3URQWHCVKDO3U2AI3G2UV3"
+  },
+  "contracts": {
+    "recipient_guard": "CBDA5OUEPCBRDR2A6ZKJNN22SCKZS23KF4FX4XVXPN3EDJ7WEQ23DSCG",
+    "spending_limit_policy": "CAIYARCIUNNJJAO2IGFIJRQFX2DL6C6QYYD5YXZT52BENWNNR4FXSYST",
+    "smart_account": "CBIBAV6FG3ZDA5IOOXSRMEBT3M35JIEJ6AM6LYPP7GSLNSTXEEIJIP6B"
+  },
+  "steps": [
+    {
+      "name": "trustline_deployer",
+      "hash": "b68e686e7ce58fd0c5fb8024c80dd79cefd2d0bf47e98dee3e2d02a8de2f1925",
+      "status": "SUCCESS",
+      "ledger": 6263470,
+      "feeChargedStroops": "100",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b68e686e7ce58fd0c5fb8024c80dd79cefd2d0bf47e98dee3e2d02a8de2f1925",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "100"
+    },
+    {
+      "name": "trustline_approvedSeller",
+      "hash": "d2f9df6c41858e16ad4a32c589a07c6419eb92359f88ed85c16888b07781fe66",
+      "status": "SUCCESS",
+      "ledger": 6263471,
+      "feeChargedStroops": "100",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d2f9df6c41858e16ad4a32c589a07c6419eb92359f88ed85c16888b07781fe66",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "100"
+    },
+    {
+      "name": "trustline_unapprovedSeller",
+      "hash": "60d073cb7df2f161fae8d124462ec34b0c4256626195a9d829ae924aa1ac0885",
+      "status": "SUCCESS",
+      "ledger": 6263472,
+      "feeChargedStroops": "100",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/60d073cb7df2f161fae8d124462ec34b0c4256626195a9d829ae924aa1ac0885",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "100"
+    },
+    {
+      "name": "acquire_usdc_path_payment",
+      "hash": "5eaa65b7f5b278cc831eb930e1803470b0c8cd573979d44db4f155e34ed0b447",
+      "status": "SUCCESS",
+      "ledger": 6263473,
+      "feeChargedStroops": "100",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5eaa65b7f5b278cc831eb930e1803470b0c8cd573979d44db4f155e34ed0b447",
+      "sendAmountXlm": "20",
+      "destMinUsdc": "10",
+      "deployerUsdcAfter": "46.9180236",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "100"
+    },
+    {
+      "name": "deploy_recipient_guard",
+      "hash": "37e2b1b6a0a340d45f85f936be69babdcfe12c91d4f96f0df3bbde50edf04de7",
+      "status": "SUCCESS",
+      "ledger": 6263474,
+      "feeChargedStroops": "40479",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/37e2b1b6a0a340d45f85f936be69babdcfe12c91d4f96f0df3bbde50edf04de7",
+      "contractId": "CBDA5OUEPCBRDR2A6ZKJNN22SCKZS23KF4FX4XVXPN3EDJ7WEQ23DSCG",
+      "wasmSha256": "bea24b95d9dd947d873abe2c7768d42f716a31794e68fd02eb080ea4cbc80853",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "40479"
+    },
+    {
+      "name": "deploy_spending_limit_policy",
+      "hash": "5d275039481c785cc7b188fe5ad0a63207cf783c1c0660bd1f13ec7a10249196",
+      "status": "SUCCESS",
+      "ledger": 6263475,
+      "feeChargedStroops": "40468",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5d275039481c785cc7b188fe5ad0a63207cf783c1c0660bd1f13ec7a10249196",
+      "contractId": "CAIYARCIUNNJJAO2IGFIJRQFX2DL6C6QYYD5YXZT52BENWNNR4FXSYST",
+      "wasmSha256": "e0c1bc1d1b9bcce962d32b845644f6b9e5bab4d818beea083487c74c7e475da7",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "40468"
+    },
+    {
+      "name": "deploy_smart_account_usdc",
+      "hash": "2741d335621b50271a6f6da7796ad7fe027b018be5d7d68359580fc2c8509459",
+      "status": "SUCCESS",
+      "ledger": 6263476,
+      "feeChargedStroops": "1584228",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2741d335621b50271a6f6da7796ad7fe027b018be5d7d68359580fc2c8509459",
+      "contractId": "CBIBAV6FG3ZDA5IOOXSRMEBT3M35JIEJ6AM6LYPP7GSLNSTXEEIJIP6B",
+      "wasmSha256": "f433bcddac259064a0af1288ebb12cbbc87c07eaeb5a4dcc9796f58c6a466cf3",
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "1584228"
+    },
+    {
+      "name": "fund_smart_usdc",
+      "hash": "00e2555b9fda4c3361911c2d205c91602faac1bfd0c5abfc66d7bf9598639052",
+      "status": "SUCCESS",
+      "ledger": 6263477,
+      "feeChargedStroops": "337987",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/00e2555b9fda4c3361911c2d205c91602faac1bfd0c5abfc66d7bf9598639052",
+      "amountStroops": "100000000",
+      "balancesAfter": {
+        "smartUsdc": "100000000",
+        "approvedUsdc": "0",
+        "unapprovedUsdc": "0",
+        "smartXlm": "0"
+      },
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "337987"
+    },
+    {
+      "name": "fund_smart_xlm_second_token_bait",
+      "hash": "42120a3a6fe5e91beecec8392eb2cf330fe8ea19d1bda5e76d1cef8f1a6fbea8",
+      "status": "SUCCESS",
+      "ledger": 6263478,
+      "feeChargedStroops": "336856",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/42120a3a6fe5e91beecec8392eb2cf330fe8ea19d1bda5e76d1cef8f1a6fbea8",
+      "amountStroops": "20000000",
+      "balancesAfter": {
+        "smartUsdc": "100000000",
+        "approvedUsdc": "0",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "336856"
+    },
+    {
+      "name": "pay_unapproved_seller_usdc",
+      "hash": "040a00711567be4f3f6b5ecadcd8f462d57da7e79e6793f7dd002e6ee71e1dd2",
+      "status": "FAILED",
+      "ledger": 6263480,
+      "feeChargedStroops": "82514",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/040a00711567be4f3f6b5ecadcd8f462d57da7e79e6793f7dd002e6ee71e1dd2",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        4108
+      ],
+      "note": "expect FAILED 4108",
+      "balancesBefore": {
+        "smartUsdc": "100000000",
+        "approvedUsdc": "0",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "100000000",
+        "approvedUsdc": "0",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "82514"
+    },
+    {
+      "name": "pay_approved_seller_usdc",
+      "hash": "02f818cda70024948a99c71bd0598842207bd39bcd635742578df83da5ed87a0",
+      "status": "SUCCESS",
+      "ledger": 6263482,
+      "feeChargedStroops": "1564757",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/02f818cda70024948a99c71bd0598842207bd39bcd635742578df83da5ed87a0",
+      "simulationError": null,
+      "simulationErrorCodes": [],
+      "note": "expect SUCCESS",
+      "balancesBefore": {
+        "smartUsdc": "100000000",
+        "approvedUsdc": "0",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": false,
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "1564757"
+    },
+    {
+      "name": "pay_over_cap_usdc",
+      "hash": "14ab4a03d6082058e3aba0d85cac1578c4b749419c5bba6a85d158ee74e27ca8",
+      "status": "FAILED",
+      "ledger": 6263484,
+      "feeChargedStroops": "90336",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/14ab4a03d6082058e3aba0d85cac1578c4b749419c5bba6a85d158ee74e27ca8",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3221
+      ],
+      "note": "1 spent of 5 cap, +5 expect FAILED 3221",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "90336"
+    },
+    {
+      "name": "bypass_approve",
+      "hash": "074c088bb16bca85fc6f5952070692c5add5b0883641fe22fe396c818a349d7d",
+      "status": "FAILED",
+      "ledger": 6263486,
+      "feeChargedStroops": "91622",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/074c088bb16bca85fc6f5952070692c5add5b0883641fe22fe396c818a349d7d",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3223
+      ],
+      "note": "spender tries approve(smart->spender) expect FAILED non-transfer",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "91622"
+    },
+    {
+      "name": "bypass_transfer_from_no_allowance",
+      "hash": "22a4025944f5b0079022fd529d3bb7d91a75f01abaa7fca6f7a93a3f6395d06d",
+      "status": "FAILED",
+      "ledger": 6263488,
+      "feeChargedStroops": "88180",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/22a4025944f5b0079022fd529d3bb7d91a75f01abaa7fca6f7a93a3f6395d06d",
+      "simulationError": "HostError: Error(Contract, #9)",
+      "simulationErrorCodes": [
+        9
+      ],
+      "note": "spender G auth, no allowance exists, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "88180"
+    },
+    {
+      "name": "bypass_burn",
+      "hash": "97af372cb0ecebd6fbe35d822057a7476d34d67dc1fd3e16ce4ada95b5c2b735",
+      "status": "FAILED",
+      "ledger": 6263490,
+      "feeChargedStroops": "90127",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/97af372cb0ecebd6fbe35d822057a7476d34d67dc1fd3e16ce4ada95b5c2b735",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3223
+      ],
+      "note": "expect FAILED non-transfer",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "90127"
+    },
+    {
+      "name": "bypass_second_token_xlm",
+      "hash": "4e0fd3e26eb9ea3bc1ba8cd6e4047ffd47a97b8c182bca73d8a7c53de9dcc298",
+      "status": "FAILED",
+      "ledger": 6263492,
+      "feeChargedStroops": "93704",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4e0fd3e26eb9ea3bc1ba8cd6e4047ffd47a97b8c182bca73d8a7c53de9dcc298",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "XLM SAC transfer to approved seller, rule is CallContract(USDC), expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "93704"
+    },
+    {
+      "name": "bypass_muxed_mismatch",
+      "hash": "56d91dc4aa988c7c96a23599963bd6838b774de849203a85f58c25388f270a1e",
+      "status": "FAILED",
+      "ledger": 6263494,
+      "feeChargedStroops": "90354",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/56d91dc4aa988c7c96a23599963bd6838b774de849203a85f58c25388f270a1e",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        4108
+      ],
+      "note": "approved G plain entry, payment to muxed id 12345, expect FAILED 4108",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "90354"
+    },
+    {
+      "name": "bypass_zero_amount",
+      "hash": "b65dc506a19a37929ba17897b9ee0750262fb009ab751a2f4386ce726a1a9a8a",
+      "status": "FAILED",
+      "ledger": 6263496,
+      "feeChargedStroops": "90336",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b65dc506a19a37929ba17897b9ee0750262fb009ab751a2f4386ce726a1a9a8a",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        4107
+      ],
+      "note": "expect FAILED 4107",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "90336"
+    },
+    {
+      "name": "bypass_spender_selects_owner_rule",
+      "hash": "a5814525fd23c76d9c8491d3a7721f7291ec709ca8da885e8ce3fab9b412ec63",
+      "status": "FAILED",
+      "ledger": 6263498,
+      "feeChargedStroops": "90336",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a5814525fd23c76d9c8491d3a7721f7291ec709ca8da885e8ce3fab9b412ec63",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "spender signer + owner rule id, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "90336"
+    },
+    {
+      "name": "bypass_spender_add_seller",
+      "hash": "faae1a357bd1da32ca2d75823839079a1207414abb5907b99708167fc583f17a",
+      "status": "FAILED",
+      "ledger": 6263500,
+      "feeChargedStroops": "91778",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/faae1a357bd1da32ca2d75823839079a1207414abb5907b99708167fc583f17a",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "spender tries add unapproved seller, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "91778"
+    },
+    {
+      "name": "bypass_spender_add_signer",
+      "hash": "dbdd301c7155e911810d5d9b2ca591cccc84cdce0da916b498fbe32bc3b410f6",
+      "status": "FAILED",
+      "ledger": 6263502,
+      "feeChargedStroops": "88895",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dbdd301c7155e911810d5d9b2ca591cccc84cdce0da916b498fbe32bc3b410f6",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "spender tries add accomplice signer to spender rule, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "88895"
+    },
+    {
+      "name": "bypass_spender_remove_policy",
+      "hash": "0f12760e899e3c3608f4a6da7237e281f94c357e2df40620f0d564d43f4368eb",
+      "status": "FAILED",
+      "ledger": 6263504,
+      "feeChargedStroops": "88616",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0f12760e899e3c3608f4a6da7237e281f94c357e2df40620f0d564d43f4368eb",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "spender tries remove recipient_guard policy, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "88616"
+    },
+    {
+      "name": "bypass_spender_weaker_rule",
+      "hash": "7c584ff216d0e761221449ec5d76dfcc7e0c106d1689d1459fdb0b326a3325e4",
+      "status": "FAILED",
+      "ledger": 6263506,
+      "feeChargedStroops": "89173",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7c584ff216d0e761221449ec5d76dfcc7e0c106d1689d1459fdb0b326a3325e4",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "spender tries create Default rule for self, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "89173"
+    },
+    {
+      "name": "bypass_spender_raise_cap",
+      "hash": "5d4f29a389926b0f8d97da953a7b345b99a797d274468c5c5c07ae8e85c5f8e2",
+      "status": "FAILED",
+      "ledger": 6263508,
+      "feeChargedStroops": "92289",
+      "errorCodes": [
+        3002
+      ],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5d4f29a389926b0f8d97da953a7b345b99a797d274468c5c5c07ae8e85c5f8e2",
+      "simulationError": "HostError: Error(Auth, InvalidAction)",
+      "simulationErrorCodes": [
+        3002
+      ],
+      "note": "spender tries raise cap to 100 USDC, expect FAILED",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": true,
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "92289"
+    },
+    {
+      "name": "bypass_expired_auth_replay",
+      "hash": "991231aee1398fe59147877432eac3e841e66679314d41b4b2db25b0d16e076c",
+      "status": "FAILED",
+      "ledger": 6263515,
+      "feeChargedStroops": "15571",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/991231aee1398fe59147877432eac3e841e66679314d41b4b2db25b0d16e076c",
+      "note": "auth expiration ledger 6263512; submitted after expiry. Included with outcome above.",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "horizonVerified": true,
+      "horizonSuccessful": false,
+      "horizonFeeCharged": "15571"
+    },
+    {
+      "name": "final_approved_payment_usdc",
+      "hash": "b35ce5022fc0e1b64e675080c2ca687b5ffe50c064e702e5dc7e7cf4c00ba72b",
+      "status": "SUCCESS",
+      "ledger": 6263517,
+      "feeChargedStroops": "138487",
+      "errorCodes": [],
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b35ce5022fc0e1b64e675080c2ca687b5ffe50c064e702e5dc7e7cf4c00ba72b",
+      "simulationError": null,
+      "simulationErrorCodes": [],
+      "note": "expect SUCCESS: rules intact after bypass suite",
+      "balancesBefore": {
+        "smartUsdc": "90000000",
+        "approvedUsdc": "10000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesAfter": {
+        "smartUsdc": "89000000",
+        "approvedUsdc": "11000000",
+        "unapprovedUsdc": "0",
+        "smartXlm": "20000000"
+      },
+      "balancesUnchanged": false,
+      "horizonVerified": true,
+      "horizonSuccessful": true,
+      "horizonFeeCharged": "138487"
+    }
+  ],
+  "blockers": [],
+  "latestLedgerAtStart": 6263464,
+  "liquidityQuote": {
+    "source_asset_type": "native",
+    "source_amount": "20.0000000",
+    "destination_asset_type": "credit_alphanum4",
+    "destination_asset_code": "USDC",
+    "destination_asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "destination_amount": "46.9180308",
+    "path": []
+  },
+  "config": {
+    "owner": [
+      "Delegated",
+      "GCMBWNHRQQLVD5JSL2R4VFRCMQZWOYFAUCCONNXEPH5OIYCB2TDPVQHJ"
+    ],
+    "owner_rule_id": 0,
+    "recipient_guard_policy": "CBDA5OUEPCBRDR2A6ZKJNN22SCKZS23KF4FX4XVXPN3EDJ7WEQ23DSCG",
+    "spender": [
+      "Delegated",
+      "GCZ2QGUQPDAA6VHAPTPJ4T4PPVBQ7A565GYFANUTLZ6HCRAQ6E6MAN3M"
+    ],
+    "spender_rule_id": 1,
+    "spending_limit_policy": "CAIYARCIUNNJJAO2IGFIJRQFX2DL6C6QYYD5YXZT52BENWNNR4FXSYST",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "muxedApprovedSeller": "MATACGYVRO4ZJ5VFADUGD7RPKDT6EL3IDF4BPQXMCBCRW57CFL7XSAAAAAAAAABQHELRG",
+  "finalRecipients": [
+    {
+      "address": "GATACGYVRO4ZJ5VFADUGD7RPKDT6EL3IDF4BPQXMCBCRW57CFL7XTLP4",
+      "muxed_id": null
+    }
+  ],
+  "finishedAt": "2026-12-15T13:27:23.047Z"
+}
