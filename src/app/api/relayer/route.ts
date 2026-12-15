@@ -1,0 +1,89 @@
+/**
+ * POST /api/relayer — submit a pre-authorized payment envelope.
+ *
+ * Body: payment intent (see lib/stellar/payment.ts) including
+ * idempotencyKey, network:"testnet", smartAccount, seller, token,
+ * amountStroops, purpose, signedEnvelopeXdr (principal auth pre-signed).
+ *
+ * The relayer pays fees only; it cannot move principal or alter signed
+ * auth. Duplicates return the prior result and never double-pay.
+ * Submitted-failure refusals return 200 with their hash + decoded code.
+ * When RELAYER_SECRET_KEY is unset/invalid: 503 labelled
+ * relayer_not_configured / relayer_misconfigured, nothing submitted,
+ * idempotency key not claimed.
+ */
+import { recordAlert } from "@/lib/proof/alerts";
+import { relayPayment } from "@/lib/stellar/relayer";
+import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const guard = testnetGuard();
+  if (guard) return guard;
+  const { config, budget } = apiStores();
+  return json({
+    ok: true,
+    network: "testnet",
+    configured: config.configured,
+    status: config.reason,
+    relayerPublicKey: config.relayerPublicKey,
+    label: config.configured
+      ? "Relayer pays testnet fees only; principal auth must arrive pre-signed."
+      : "Relayer not configured on this deployment; submissions return 503 and nothing is sent.",
+    demoBudget: budget.snapshot(),
+  });
+}
+
+export async function POST(request: Request) {
+  const guard = testnetGuard();
+  if (guard) return guard;
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const stores = apiStores();
+  const outcome = await relayPayment(
+    parsed.body,
+    {
+      config: stores.config,
+      registry: stores.registry,
+      budget: stores.budget,
+      rateLimiter: stores.rateLimiter,
+      onAlert: (event) => {
+        void recordAlert(
+          {
+            type: event.type,
+            severity: event.severity,
+            code: event.code,
+            txHash: event.txHash,
+            refusalCode: event.refusalCode,
+          },
+          {
+            store: stores.alertStore,
+            webhookUrl: process.env.ALERT_WEBHOOK_URL,
+          },
+        ).catch(() => undefined);
+      },
+    },
+    clientBucket(request, "relayer"),
+  );
+  if (!outcome.ok) {
+    return errorJson(outcome.httpStatus, outcome.code, outcome.message, {
+      ...(outcome.issues ? { issues: outcome.issues } : {}),
+      ...(outcome.retryAfterMs
+        ? { retryAfterMs: outcome.retryAfterMs }
+        : {}),
+    });
+  }
+  return json(
+    {
+      ok: true,
+      network: "testnet",
+      ...outcome.result,
+      feePayer: outcome.summary.feePayer,
+      feeStroops: outcome.summary.feeStroops,
+      kind: outcome.summary.kind,
+    },
+    outcome.httpStatus,
+  );
+}
