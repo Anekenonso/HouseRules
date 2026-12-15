@@ -1,1 +1,16 @@
-{"dependencies":{"@stellar/stellar-sdk":"17.4.0"},"description":"HouseRules testnet spike: deploy ruled account, execute approved/refused payments (see docs/SPIKE-EVIDENCE.md)","name":"houserules-testnet-spike","private":true,"scripts":{"spike":"node testnet-spike.mjs"},"type":"module"}
+{
+  "name": "houserules-testnet-spike",
+  "private": true,
+  "type": "module",
+  "description": "HouseRules testnet spikes: ruled account payments, kit signing, USDC bypass suite (see docs/)",
+  "scripts": {
+    "spike": "node testnet-spike.mjs",
+    "spike:kit": "node kit-signing-spike.mjs",
+    "spike:usdc-bypass": "node testnet-usdc-bypass-spike.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "smart-account-kit": "0.11.1",
+    "smart-account-kit-bindings": "0.6.0"
+  }
+}

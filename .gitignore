@@ -15,3 +15,6 @@ AGENTS.md
 /target
 **/test_snapshots/
 scripts/.spike-keys.json
+scripts/.usdc-bypass-keys.json
+scripts/keys.json
+scripts/state.json
