@@ -1,0 +1,1 @@
+{"dependencies":{"@stellar/stellar-sdk":"17.4.0"},"description":"HouseRules testnet spike: deploy ruled account, execute approved/refused payments (see docs/SPIKE-EVIDENCE.md)","name":"houserules-testnet-spike","private":true,"scripts":{"spike":"node testnet-spike.mjs"},"type":"module"}

@@ -1,0 +1,8 @@
+# Mirrors OpenZeppelin stellar-contracts v0.8.0 rust-toolchain.toml
+# (channel = "stable", wasm32v1-none target). The resolved rustc version
+# used for the spike is recorded in docs/DESIGN.md; pin an exact channel
+# (e.g. "1.xx.y") before mainnet so builds are reproducible.
+[toolchain]
+channel = "stable"
+targets = ["wasm32v1-none"]
+components = ["rustfmt", "clippy"]
