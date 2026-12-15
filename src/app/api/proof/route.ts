@@ -26,14 +26,14 @@ export async function GET(request: Request) {
     return errorJson(400, "invalid_kind", `kind must be one of ${PROOF_KINDS.join(", ")}`);
   }
   const limitParam = Number(url.searchParams.get("limit") ?? 100);
-  const { proofStore } = apiStores();
+  const { proofStore, storeMode } = apiStores();
   // Summary always covers the full archive; rows honour kind/limit.
   const page = toProofPageData(await proofStore.list({ limit: 500 }));
   const limit = Number.isSafeInteger(limitParam) ? limitParam : 100;
   const rows = page.rows
     .filter((r) => !kindParam || r.kind === (kindParam as ProofKind))
     .slice(0, Math.min(Math.max(limit, 1), 500));
-  return json({ ok: true, ...page, rows });
+  return json({ ok: true, storeMode, ...page, rows });
 }
 
 export async function POST(request: Request) {

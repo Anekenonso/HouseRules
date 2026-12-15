@@ -14,9 +14,9 @@
  *   short public label screened for email/phone/secret patterns.
  *
  * Storage is behind an interface; the in-memory implementation is a
- * single-instance demo store. A DB implementation should enforce
- * unique(id) and unique(tx_hash, kind) — the existing proof_rows
- * table (src/lib/db/schema.ts) is the persistence target.
+ * single-instance demo store. The DB implementation
+ * (src/lib/db/stores.ts) enforces unique(id) and unique(tx_hash, kind)
+ * on proof_rows (src/lib/db/schema.ts).
  */
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
@@ -224,7 +224,7 @@ export interface ProofStore {
   get(id: string): Promise<ProofRow | undefined>;
 }
 
-function sameRowContent(a: ProofRow, b: ProofRow): boolean {
+export function sameRowContent(a: ProofRow, b: ProofRow): boolean {
   return (
     a.kind === b.kind &&
     a.txHash === b.txHash &&

@@ -1,24 +1,38 @@
 /**
  * Shared API plumbing. Singletons live on globalThis so hot reloads do
- * not reset idempotency/proof/alert state. In-memory stores are
- * single-instance demo guards (see lib docs); interfaces allow a
- * DB-backed swap without route changes.
+ * not reset idempotency/proof/alert state.
+ *
+ * Store selection: when DATABASE_URL is configured the DB-backed
+ * stores (src/lib/db/stores.ts, migration in drizzle/) serve proof,
+ * alerts, and relayer idempotency across instances. Without it the
+ * labelled in-memory single-instance demo stores serve the zero-secret
+ * demo — state resets on restart and must not be pitched as durable.
  */
 import { NextResponse } from "next/server";
-import { InMemoryAlertStore } from "@/lib/proof/alerts";
-import { InMemoryProofStore } from "@/lib/proof/archive";
+import { db } from "@/lib/db/client";
+import {
+  DbAlertStore,
+  DbIdempotencyRegistry,
+  DbProofStore,
+} from "@/lib/db/stores";
+import { InMemoryAlertStore, type AlertStore } from "@/lib/proof/alerts";
+import { InMemoryProofStore, type ProofStore } from "@/lib/proof/archive";
 import {
   DemoBudgetGuard,
   InMemoryIdempotencyRegistry,
   SlidingWindowRateLimiter,
+  type IdempotencyRegistry,
   relayerConfigFromEnv,
   type RelayerConfig,
 } from "@/lib/stellar/relayer";
 
+export type StoreMode = "database" | "in_memory_demo";
+
 interface ApiState {
-  registry: InMemoryIdempotencyRegistry;
-  proofStore: InMemoryProofStore;
-  alertStore: InMemoryAlertStore;
+  storeMode: StoreMode;
+  registry: IdempotencyRegistry;
+  proofStore: ProofStore;
+  alertStore: AlertStore;
   budgetKey: string;
   budget: DemoBudgetGuard;
   limiterKey: string;
@@ -31,10 +45,15 @@ const globalState = globalThis as typeof globalThis & {
 
 function state(): ApiState {
   if (!globalState.__houserulesApiState) {
+    const useDb = Boolean(process.env.DATABASE_URL);
+    const database = useDb ? db() : null;
     globalState.__houserulesApiState = {
-      registry: new InMemoryIdempotencyRegistry(),
-      proofStore: new InMemoryProofStore(),
-      alertStore: new InMemoryAlertStore(),
+      storeMode: useDb ? "database" : "in_memory_demo",
+      registry: database
+        ? new DbIdempotencyRegistry(database)
+        : new InMemoryIdempotencyRegistry(),
+      proofStore: database ? new DbProofStore(database) : new InMemoryProofStore(),
+      alertStore: database ? new DbAlertStore(database) : new InMemoryAlertStore(),
       budgetKey: "",
       budget: new DemoBudgetGuard({ maxSubmissions: 200, maxFeeStroops: 50_000_000n }),
       limiterKey: "",

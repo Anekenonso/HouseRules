@@ -22,11 +22,12 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const guard = testnetGuard();
   if (guard) return guard;
-  const { config, budget } = apiStores();
+  const { config, budget, storeMode } = apiStores();
   return json({
     ok: true,
     network: "testnet",
     configured: config.configured,
+    storeMode,
     status: config.reason,
     relayerPublicKey: config.relayerPublicKey,
     label: config.configured

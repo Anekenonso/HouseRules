@@ -77,17 +77,22 @@ export function validateAlertInput(input: unknown): AlertValidation {
   return { ok: true, input: parsed.data };
 }
 
-export class InMemoryAlertStore {
+export interface AlertStore {
+  add(event: AlertEvent): Promise<AlertEvent>;
+  list(limit?: number): Promise<AlertEvent[]>;
+}
+
+export class InMemoryAlertStore implements AlertStore {
   private events: AlertEvent[] = [];
   constructor(private maxEvents = 200) {}
-  add(event: AlertEvent): AlertEvent {
+  async add(event: AlertEvent): Promise<AlertEvent> {
     this.events.unshift(event);
     if (this.events.length > this.maxEvents) {
       this.events.length = this.maxEvents;
     }
     return event;
   }
-  list(limit = 50): AlertEvent[] {
+  async list(limit = 50): Promise<AlertEvent[]> {
     return this.events.slice(0, Math.min(Math.max(limit, 1), this.maxEvents));
   }
 }
@@ -108,7 +113,7 @@ export function isAllowedWebhookUrl(raw: string | undefined): raw is string {
 }
 
 export interface RecordAlertDeps {
-  store: InMemoryAlertStore;
+  store: AlertStore;
   webhookUrl?: string;
   fetchFn?: typeof fetch;
   now?: Date;
