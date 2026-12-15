@@ -11,3 +11,7 @@ next-env.d.ts
 
 HANDOFF-stellar-hacks-full-orbit-houserules.md
 AGENTS.md
+
+/target
+**/test_snapshots/
+scripts/.spike-keys.json
