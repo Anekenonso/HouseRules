@@ -7,6 +7,7 @@
  * public hash only. Webhook failure is recorded, never fatal.
  */
 import { recordAlert, validateAlertInput } from "@/lib/proof/alerts";
+import { checkWriteAuth } from "@/lib/api-auth";
 import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
 
 export const runtime = "nodejs";
@@ -15,6 +16,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const guard = testnetGuard();
   if (guard) return guard;
+  const auth = checkWriteAuth(request);
+  if (!auth.ok) return errorJson(auth.status, auth.code, auth.message);
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   const validation = validateAlertInput(parsed.body);

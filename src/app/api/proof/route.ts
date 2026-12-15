@@ -12,6 +12,7 @@ import {
   validateProofRow,
   type ProofKind,
 } from "@/lib/proof/archive";
+import { checkWriteAuth } from "@/lib/api-auth";
 import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
 
 export const runtime = "nodejs";
@@ -39,6 +40,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const guard = testnetGuard();
   if (guard) return guard;
+  const auth = checkWriteAuth(request);
+  if (!auth.ok) return errorJson(auth.status, auth.code, auth.message);
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   const validation = validateProofRow(parsed.body);
