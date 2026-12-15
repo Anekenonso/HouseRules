@@ -1,0 +1,67 @@
+"use client";
+/**
+ * Pause / resume / revoke / reinstate controls for the spender
+ * delegation, shared by payer home and the rules screen.
+ *
+ * Semantics mirrored from the contract design: pause keeps the rule,
+ * allowlist and cap history; revoke removes the delegation; a fresh
+ * delegation after revoke resets cap history (and, in the product,
+ * the seller list — the demo restores the sample list, labelled).
+ */
+import { DEMO } from "@/lib/demo-data";
+import { useDemo } from "./demo-state";
+import { Badge, Button, Card, Eyebrow, nowLabel } from "./ui";
+
+export function SpenderControls() {
+  const { state, dispatch } = useDemo();
+  const status = state.spenderStatus;
+  return (
+    <Card>
+      <Eyebrow>Spender</Eyebrow>
+      <div className="mt-1 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">{DEMO.spender.name}</h2>
+          <p className="text-sm text-black/60">
+            {status === "active" && "Active · can pay approved sellers only"}
+            {status === "paused" && "Paused by you · payments refused until resumed"}
+            {status === "revoked" && "Revoked · no spending permission"}
+          </p>
+        </div>
+        <Badge tone={status === "active" ? "mint" : status === "paused" ? "amber" : "clay"}>
+          {status}
+        </Badge>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {status === "active" && (
+          <>
+            <Button variant="danger" onClick={() => dispatch({ type: "pause", at: nowLabel() })}>
+              Pause now
+            </Button>
+            <Button variant="ghost" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
+              Revoke permission
+            </Button>
+          </>
+        )}
+        {status === "paused" && (
+          <>
+            <Button onClick={() => dispatch({ type: "resume", at: nowLabel() })}>Resume spending</Button>
+            <Button variant="ghost" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
+              Revoke permission
+            </Button>
+          </>
+        )}
+        {status === "revoked" && (
+          <Button onClick={() => dispatch({ type: "reinstate", at: nowLabel() })}>
+            Create fresh permission
+          </Button>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-black/60">
+        Demo controls — nothing is written on-chain here. In the product, pause removes the spender
+        signer (rule, sellers and cap history survive); revoke removes the whole rule and bites next
+        ledger. Re-delegating after revoke starts fresh, including re-approving sellers; this demo
+        restores the sample seller list so the walkthrough can continue.
+      </p>
+    </Card>
+  );
+}
