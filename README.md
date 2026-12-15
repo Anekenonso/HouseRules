@@ -1,14 +1,30 @@
 # HouseRules — family spending with the rules in the account
 
-HouseRules gives a family member, househelp, driver, or staff member
-spending power with the rules built into the account itself — only
-approved sellers, under a cap, revocable instantly — and every
-payment, including refused ones, can leave public proof.
+**Live (Stellar testnet):** https://houserules-pay.vercel.app ·
+[Guided demo](https://houserules-pay.vercel.app/demo) ·
+[Proof](https://houserules-pay.vercel.app/proof) ·
+[About](https://houserules-pay.vercel.app/about)
 
-Family first; household staff and SME runners follow. The payer pays a
-monthly subscription (₦1,500 family / ₦5,000 business anchors). There
-is no percentage or per-payment fee, from anyone. A seller bears her
-own chosen cash-out fee, with the exact net shown before she confirms.
+HouseRules gives a family member spending power with the rules built
+into the account itself — only approved sellers, under a cap, revocable
+instantly — and every payment, including refused ones, can leave public
+proof. No cash, no accusation.
+
+## The problem
+
+When someone abroad or across town pays for the household, money usually
+travels as cash or an unrestricted transfer. The payer cannot say "this
+is for food from these sellers, up to this amount today" without either
+trusting blindly or interrogating receipts afterwards. The spender, in
+turn, carries cash and suspicion. HouseRules moves the agreement into
+the account: the payer sets approved sellers and a cap once, the
+spender pays within those rules, and both sides see the same record.
+
+Family first; household staff and SME runners follow on the same ruled
+account. The payer pays a monthly subscription (₦1,500 family / ₦5,000
+business anchors). There is no percentage or per-payment fee, from
+anyone. A seller bears her own chosen cash-out fee, with the exact net
+shown before she confirms.
 
 **Status: Stellar testnet demo. No real money.** Figures in the demo
 are examples, simulated refusals have no hash, and nothing here claims
@@ -21,6 +37,13 @@ real testers.
 
 ## Judge path (60 seconds, zero secrets)
 
+Live: open the [guided demo](https://houserules-pay.vercel.app/demo),
+then [proof](https://houserules-pay.vercel.app/proof), then
+[about](https://houserules-pay.vercel.app/about). No account, no keys,
+no wallet needed.
+
+Locally:
+
 ```bash
 node --version   # engines: Node 24.x; .nvmrc pins 24.24.0
 npx -y pnpm@12.29.0 install --frozen-lockfile
@@ -30,10 +53,9 @@ npx -y pnpm@12.29.0 dev
 1. Open `/demo` — guided seven-step walkthrough (payer rules →
    approved pay → unapproved refused → over-cap refused → pause →
    seller claim/exit → proof).
-2. Open `/proof` — archived testnet spike hashes (approved
-   `58334b71…`, unapproved-refused `56a50de5…`, over-cap-refused
-   `f1bb4a70…`) with explorer links, kept separate from this session's
-   hashless simulated rows. Share/download the share card from here.
+2. Open `/proof` — archived testnet spike hashes with explorer links,
+   kept separate from this session's hashless simulated rows.
+   Share/download the share card from here.
 3. Read the evidence: `docs/SPIKE-EVIDENCE.md`,
    `docs/USDC-BYPASS-EVIDENCE.md`, `docs/KIT-SIGNING.md`,
    `docs/GATE-STATUS.md`.
@@ -44,13 +66,34 @@ npx -y pnpm@12.29.0 dev
 
 Note: the scaffold was built on Node 24.22.1; `.nvmrc` pins 24.24.0.
 
+## Evidence (Stellar testnet, archived)
+
+Submitted-failure refusals are real failed transactions: fee charged,
+balances unchanged, Horizon-verified. Full set in
+`docs/SPIKE-EVIDENCE.md` and `docs/USDC-BYPASS-EVIDENCE.md`.
+
+| Case | Result | Transaction hash |
+|---|---|---|
+| Approved seller payment | Success | `58334b716192ff839556bfbb99f3f3900bd0f83e951903906f5dfb73586ab6e6` |
+| Unapproved seller | Refused (4108) | `56a50de5eee799e0f40e9c617f69f9b89a3069cd78b6d61df72d9bce942a88c6` |
+| Over cap | Refused (3221) | `f1bb4a7088b18538480fad9169d113aa3d40c0a848c56d26e1816f70020c867e` |
+| Pay while paused | Refused (3016) | `2b97cbbb360844b37f6242bdae47011df64550586a9e4c30f21e14036631226f` |
+| Pay after revoke | Refused (3000) | `c5ea9e6b9420b63493a3795d26786c8706e28ce3e708205427418d81f814df9b` |
+
+Bypass attempts (approve, transfer_from, burn, second token, muxed
+mismatch, spender admin attempts, expired-auth replay) were also
+submitted and refused on-chain; see `docs/USDC-BYPASS-EVIDENCE.md`.
+Simulated refusals in the demo have no hash and are never pitched as
+rejection proof.
+
 ## Routes
 
-`/` home + pricing · `/payer` + `/payer/rules` · `/spender` +
-`/spender/pay` (approved / unapproved / over-cap / paused states) ·
-`/seller/claim` + `/seller/exit` (exact net shown; ₦10,000 − ₦200 =
-₦9,800 is a mock figure, not a live quote) · `/proof` honest receipt +
-share card · `/demo` guided judge flow.
+`/` home + pricing · `/about` story, rules, proof limits, roadmap ·
+`/payer` + `/payer/rules` · `/spender` + `/spender/pay` (approved /
+unapproved / over-cap / paused states) · `/seller/claim` +
+`/seller/exit` (exact net shown; ₦10,000 − ₦200 = ₦9,800 is a mock
+figure, not a live quote) · `/proof` honest receipt + share card ·
+`/demo` guided judge flow.
 
 APIs (testnet only): `POST /api/relayer` (fee-only, pre-signed
 envelopes, idempotent), `GET /api/proof` (public), `POST /api/proof`
@@ -60,12 +103,21 @@ production). Stores are DB-backed when `DATABASE_URL` is set
 
 ## How it works
 
+```mermaid
+flowchart LR
+  Payer -- sets rules --> Account[Ruled smart account]
+  Spender -- pays within rules --> Account
+  Account -- approved + under cap --> Seller[Seller claim balance]
+  Account -- unapproved / over cap / paused --> Refused[Submitted failure, fee charged, balances unchanged]
+  Account --> Proof[Public proof rows with hashes]
+  Seller -- cash out, exact net shown --> Exit[Exit route, seller bears fee]
+```
+
 - **Contracts** (`contracts/`): OpenZeppelin smart account — payer sole
   owner, spender delegate on a `CallContract(token)` context rule with
   a stock spending-limit policy plus a custom `recipient_guard`
   approved-seller policy (payer-only admin). Pause removes the spender
-  signer; revoke removes the context rule. Submitted-failure refusals
-  are real failed transactions: fee charged, balances unchanged.
+  signer; revoke removes the context rule.
 - **Core** (`src/lib/core/`): household state machine, payment intents
   with idempotency, proof validation, seller claim ledger
   (`houseRulesFeeKobo: 0` on every exit).
@@ -75,6 +127,19 @@ production). Stores are DB-backed when `DATABASE_URL` is set
 - **Proof** (`src/lib/proof/`): recorded rows require a real 64-hex
   hash; simulated rows must have `txHash: null` and are excluded from
   the recorded count. Every row states what it proves and does not.
+- **Auth**: passkey enrolment/signing with device-key plus PIN
+  fallback, ready for real-phone testing under the frozen origin
+  (`docs/REAL-PHONE-PASSKEY-TEST.md`).
+
+## Repository map
+
+`src/app/` routes and APIs · `src/components/` shared UI ·
+`src/lib/core/` domain rules · `src/lib/stellar/` signing and relayer ·
+`src/lib/proof/` proof archive · `src/lib/db/` DB-backed stores ·
+`contracts/` Soroban policies and ruled account · `docs/` evidence,
+gate status, deployment, demo and submission runbooks · `tests/` unit
+tests. Commits are atomic per step so a problem can be traced to the
+change that introduced it.
 
 ## Honest labels
 
@@ -115,11 +180,11 @@ no agent instruction files, and no workflow files in this repo.
 
 Spike gate (testnet policy rejection — done, evidence archived) →
 core payment/refusal/revoke (done) → deployment readiness: DB-backed
-stores, write auth, judge path (this state) → Austin gate: roster,
-domain, real-phone proof, exact-net exit → seller claim + proven exit
-→ tester proof with repeat payments → judge demo + proof bundle →
-informal-seller partner payout phase two → household staff and SME
-runner plans on the same ruled account.
+stores, write auth, judge path (done) → live testnet origin frozen
+(done) → gate: roster, real-phone proof, exact-net exit → seller
+claim + proven exit → tester proof with repeat payments → judge demo
++ proof bundle → informal-seller partner payout phase two →
+household staff and SME runner plans on the same ruled account.
 
 ## Licence
 
