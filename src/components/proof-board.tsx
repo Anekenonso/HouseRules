@@ -9,6 +9,7 @@ import { ARCHIVED_PROOF, explorerTxUrl } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/money/format";
 import { useDemo } from "./demo-state";
 import { ProofReceipt } from "./proof-receipt";
+import { ShareCard } from "./share-card";
 import { Badge, Card, Eyebrow } from "./ui";
 
 export function ProofBoard() {
@@ -16,6 +17,7 @@ export function ProofBoard() {
   return (
     <div className="space-y-3">
       <ProofReceipt />
+      <ShareCard />
 
       <Card>
         <div className="flex items-center justify-between gap-3">
