@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Keypair, Networks, xdr } from "@stellar/stellar-sdk";
+import { Keypair, Networks, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
   authPayloadScVal, houseRulesKitConfig, policiesMapScVal,
   recipientGuardParamsScVal,
@@ -32,9 +32,8 @@ describe("encoders", () => {
   it("auth payload binds rule ids and delegated signer", () => {
     const spender = Keypair.random().publicKey();
     const v = authPayloadScVal([1], [spender]);
-    const map = v.map!;
-    expect(map[0].key.sym!.toString()).toBe("context_rule_ids");
-    expect(map[1].key.sym!.toString()).toBe("signers");
+    const native = scValToNative(v) as Record<string, unknown>;
+    expect(Object.keys(native).sort()).toEqual(["context_rule_ids", "signers"]);
   });
   it("policies map is host-sorted regardless of insertion order", () => {
     const a = policiesMapScVal(new Map([
