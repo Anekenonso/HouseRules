@@ -1,4 +1,16 @@
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  check,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import type {
   ConsentTier,
   HouseholdStatus,
@@ -6,7 +18,6 @@ import type {
   MemberStatus,
   PaymentIntentStatus,
   PlanTier,
-  ProofKind,
   SellerKind,
   SellerStatus,
 } from "../core";
@@ -113,23 +124,99 @@ export const paymentIntents = pgTable(
   ],
 );
 
+/** Archive kinds (src/lib/proof/archive.ts); simulated rows have no hash. */
+export type ArchiveProofKind =
+  | "payment"
+  | "recorded_refusal"
+  | "simulated_refusal"
+  | "seller_exit";
+
 export const proofRows = pgTable(
   "proof_rows",
   {
     id: text("id").primaryKey(),
     householdId: text("household_id").references(() => households.id),
-    kind: text("kind").$type<ProofKind>().notNull(),
-    /** Required for submitted kinds, null for simulated (enforced in core). */
+    kind: text("kind").$type<ArchiveProofKind>().notNull(),
+    network: text("network").$type<"testnet">().notNull().default("testnet"),
+    simulated: boolean("simulated").notNull().default(false),
+    /** Required for submitted kinds, null for simulated (enforced in core + check in migration). */
     txHash: text("tx_hash"),
-    amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
+    ledger: bigint("ledger", { mode: "number" }),
+    smartAccount: text("smart_account"),
+    seller: text("seller"),
+    token: text("token"),
+    amountStroops: text("amount_stroops"),
+    amountKobo: bigint("amount_kobo", { mode: "number" }),
+    refusalCode: integer("refusal_code"),
     sellerName: text("seller_name").notNull().default(""),
-    consentTier: text("consent_tier").$type<ConsentTier>().notNull(),
-    attestation: text("attestation").notNull(),
+    consentTier: text("consent_tier")
+      .$type<ConsentTier>()
+      .notNull()
+      .default("public_anonymous"),
+    attestation: text("attestation"),
     createdAt: createdAt(),
   },
   (t) => [
     index("proof_rows_household_idx").on(t.householdId),
     index("proof_rows_tx_hash_idx").on(t.txHash),
+    index("proof_rows_created_idx").on(t.createdAt),
+    // One archived row per submitted transaction + kind; simulated rows
+    // (tx_hash null) are exempt in Postgres unique semantics.
+    uniqueIndex("proof_rows_tx_kind_unique").on(t.txHash, t.kind),
+    // Simulated rows never carry a hash; recorded rows always do.
+    check(
+      "proof_rows_simulated_hash_check",
+      sql`(${t.simulated} = true AND ${t.txHash} IS NULL) OR (${t.simulated} = false AND ${t.txHash} IS NOT NULL)`,
+    ),
+    check("proof_rows_network_check", sql`${t.network} = 'testnet'`),
+  ],
+);
+
+/**
+ * Relayer idempotency: claimed exactly once by key; the same signed
+ * envelope under a different key is a duplicate, never a second send.
+ * Only hashes/fingerprints are stored — never the signed envelope.
+ */
+export const idempotencyRecords = pgTable(
+  "idempotency_records",
+  {
+    key: text("key").primaryKey(),
+    fingerprint: text("fingerprint").notNull(),
+    envelopeHash: text("envelope_hash").notNull(),
+    state: text("state")
+      .$type<"in_flight" | "submitted" | "failed_on_chain" | "rejected" | "unknown">()
+      .notNull()
+      .default("in_flight"),
+    result: jsonb("result"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("idempotency_envelope_unique").on(t.envelopeHash),
+    index("idempotency_state_idx").on(t.state),
+  ],
+);
+
+/** Operational alert events (no PII; codes + public hash only). */
+export const alertEvents = pgTable(
+  "alert_events",
+  {
+    id: text("id").primaryKey(),
+    network: text("network").$type<"testnet">().notNull().default("testnet"),
+    type: text("type").notNull(),
+    severity: text("severity").$type<"info" | "warn" | "critical">().notNull(),
+    code: text("code").notNull(),
+    txHash: text("tx_hash"),
+    refusalCode: integer("refusal_code"),
+    message: text("message"),
+    webhookAttempted: boolean("webhook_attempted").notNull().default(false),
+    webhookOk: boolean("webhook_ok"),
+    webhookStatus: integer("webhook_status"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("alert_events_created_idx").on(t.createdAt),
+    index("alert_events_type_idx").on(t.type),
   ],
 );
 
