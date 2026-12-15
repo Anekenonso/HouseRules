@@ -1,0 +1,64 @@
+# HouseRules spike gate status (2026-12-15, gate moment 16 Dec evening)
+
+Testnet only. No tester money before the gate passes. This doc is the
+honest ledger: closed items link evidence, open items stay UNVERIFIED.
+
+## Closed with evidence
+
+- **Recipient guard + spending limit + revoke/pause** — XLM spike,
+  `docs/SPIKE-EVIDENCE.md` (approved, unapproved 4108, over-cap 3221,
+  pause, revoke; submitted failures, fee charged, balances unchanged).
+- **Testnet USDC funding path** — friendbot XLM → trustline → Horizon
+  path-payment swap (20 XLM → 46.9180236 USDC), no faucet signup;
+  USDC SAC ruled token, core trio re-proven on USDC.
+  `docs/USDC-BYPASS-EVIDENCE.md`.
+- **Remaining bypass hashes** — approve, transfer_from, burn, second
+  token, muxed-ID mismatch, zero amount, spender selects owner rule,
+  spender admin attempts (add seller/signer, remove policy, weaker
+  rule, raise cap), expired-auth replay included FAILED on-chain.
+  All Horizon-verified, balances unchanged. Same doc.
+- **Smart-account-kit signing (primitives)** — kit wallet management
+  cannot drive the custom ruled account (constructor/WASM-hash/
+  passkey-connected managers, proven); kit signing primitives +
+  stellar-sdk assembly signed approved payment, two recorded refusals,
+  rule add/remove with custom policy on testnet. `docs/KIT-SIGNING.md`,
+  `src/lib/stellar/kit-adapter.ts`.
+- **Passkey/fallback implementation ready for real-phone test** —
+  WebAuthn enrol/sign, webview detection + Chrome handoff, RP-ID
+  domain-freeze tripwire, Ed25519 device key + PIN encrypted at rest.
+  `src/lib/auth/`, 32/32 standalone tests. Real-phone proof pending.
+- **Seller claim enrolment flow** — sponsored classic claim (seller
+  holds 0 XLM) + smart-passkey variant, sequencing guards, platform
+  cannot-move-principal op allowlist, exact-net arithmetic refusing
+  unquoted/expired rates. `src/lib/seller/claim.ts`, `docs/SELLER-CLAIM.md`.
+- **Exact-net exit research** — Busha only direct Stellar-USDC→NGN
+  candidate; NGN withdrawal ₦107.50 doc-verified, sell spread/minimums/
+  KYC/memo UNVERIFIED. `docs/EXIT-QUOTE.md`. No bank-payout claim yet.
+- **Fresh-clone zero-secret check** — script + criteria shipped
+  (`scripts/fresh-clone-check.sh`, `docs/FRESH-CLONE.md`), dry-run
+  verified. A real clean-clone pass is still UNVERIFIED until run in
+  CI or a clean manual clone; do not claim it before then.
+
+## Still UNVERIFIED (gate blockers if not closed by 16 Dec evening)
+
+1. Passkey enrolment/signing on roster phones incl. lowest-end phone,
+   WhatsApp → Chrome handoff; Ed25519 WebCrypto support on those phones.
+2. Roster: 4 family pairs + 2 sellers committed, phone/Android/browser
+   per person, dignity check. **Austin TODO.**
+3. Production domain freeze (RP ID). **Austin TODO** — code refuses
+   tester passkey enrolment until frozen.
+4. Live exact-net seller exit rehearsal (Austin's verified Busha
+   account, dust first) before any bank-payout recruitment claim.
+   **Austin TODO.**
+5. Sponsored seller claim at 0 XLM on testnet with a real phone;
+   platform-principal attempts failing on-chain.
+6. Fresh-clone zero-secret real run (CI/manual) recorded with commit.
+7. Conviction/price gate: at least 2 payers call ₦1,500/month fair.
+
+## Kill criteria reminder
+
+Any bypass succeeds; allowlist admin needs platform discretion;
+rejection not judge-verifiable; client cannot sign spender rule;
+seller setup over ~1 minute; roster below floor; exact-net exit
+unquotable while sellers recruited on bank payout. Any one stops the
+build for reassessment with Austin — no silent drift.
