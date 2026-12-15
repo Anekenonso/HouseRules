@@ -4,11 +4,39 @@ import { Pricing } from "@/components/pricing";
 import { ProofReceipt } from "@/components/proof-receipt";
 import { Card, DemoBanner, Eyebrow, PrimaryLink } from "@/components/ui";
 
+const PITCH =
+  "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof for every payment and refusal.";
+
 export const metadata: Metadata = {
-  title: "About HouseRules — no cash, no accusation",
-  description:
-    "Why HouseRules exists, how the rules work, what proof does and does not show, and what is still unverified. Stellar testnet demo; no real money.",
+  title: "About HouseRules — family spending with rules in the account",
+  description: `${PITCH} #HouseRules #Stellar — Stellar testnet demo; no real money.`,
+  openGraph: {
+    title: "HouseRules — no cash, no accusation",
+    description: `${PITCH} #HouseRules #Stellar #FamilyFinance`,
+    type: "website",
+    url: "https://houserules-pay.vercel.app/about",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "HouseRules — family spending with rules in the account",
+    description: `${PITCH} #HouseRules #Stellar`,
+  },
 };
+
+const FIRST_SCREEN = [
+  {
+    title: "What",
+    body: "Delegated household spending with approved sellers, a cap, and instant pause or revoke enforced by the account itself.",
+  },
+  {
+    title: "Who",
+    body: "A payer abroad or across town, a trusted family spender at home, and the sellers they already use. Family first; household staff and SME runners follow.",
+  },
+  {
+    title: "How",
+    body: "The payer sets the rules once. The spender pays within them. Approved and submitted refused payments leave proof both sides can check.",
+  },
+] as const;
 
 const RULES = [
   {
@@ -44,6 +72,21 @@ export default function AboutPage() {
       <div>
         <Eyebrow>About HouseRules</Eyebrow>
         <h1 className="mt-1 text-4xl font-extrabold leading-tight">No cash, no accusation.</h1>
+        <p className="mt-3 text-lg font-semibold leading-relaxed text-pine-dark">{PITCH}</p>
+        <p className="mt-2 text-sm font-bold text-pine">#HouseRules #Stellar #FamilyFinance</p>
+        <div className="mt-4 space-y-3">
+          {FIRST_SCREEN.map((item) => (
+            <Card key={item.title}>
+              <h2 className="text-base font-extrabold text-pine-dark">{item.title}</h2>
+              <p className="mt-1 text-sm text-black/70">{item.body}</p>
+            </Card>
+          ))}
+        </div>
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-pine">
+          <Link href="/">Live app →</Link>
+          <Link href="/demo">Guided demo →</Link>
+          <Link href="/proof">Proof board →</Link>
+        </p>
         <p className="mt-2 text-base text-black/70">
           When someone pays for the household from abroad or across town, money usually travels as
           cash or an unrestricted transfer. The payer cannot say &ldquo;this is for food from these
