@@ -1,2 +1,15 @@
-import { DemoBanner, PrimaryLink, Card } from "@/components/ui";
-export default function Page(){return <div className="space-y-3"><DemoBanner/><h1 className="text-3xl font-extrabold">Judge demo (simulated)</h1><Card><ol className="list-decimal space-y-2 pl-5 text-sm"><li>Pay an approved seller under the cap.</li><li>Try the unlisted seller \u2014 refused.</li><li>Raise the amount over the cap \u2014 refused.</li><li>Tick \u201cpayer paused\u201d \u2014 refused.</li></ol><p className="mt-3 text-sm text-black/70">This scaffold demo is simulated and creates no hash. The judge-triggerable on-chain refusal is UNVERIFIED until the spike gate passes.</p></Card><PrimaryLink href="/spender/pay">Start simulated demo</PrimaryLink></div>;}
+import { DemoBanner } from "@/components/ui";
+import { DemoProvider } from "@/components/demo-state";
+import { JudgeDemo } from "@/components/judge-demo";
+
+export default function Page() {
+  return (
+    <DemoProvider>
+      <div className="space-y-3">
+        <DemoBanner />
+        <h1 className="text-3xl font-extrabold">Judge demo</h1>
+        <JudgeDemo />
+      </div>
+    </DemoProvider>
+  );
+}

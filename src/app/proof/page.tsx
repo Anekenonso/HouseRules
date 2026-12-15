@@ -1,2 +1,15 @@
-import { DemoBanner, Card } from "@/components/ui"; import { ProofReceipt } from "@/components/proof-receipt";
-export default function Page(){return <div className="space-y-3"><DemoBanner/><h1 className="text-3xl font-extrabold">Public proof</h1><ProofReceipt/><Card><h2 className="font-bold">Honest labels</h2><p className="mt-1 text-sm text-black/70">Claim balance is dollars in the seller\u2019s on-chain claim address, not naira in a bank/OPay account. Partner payout is pending. The custom recipient-guard policy and smart-account-kit are unaudited. Payment amounts and destinations are public on-chain. No tester rows are claimed in this scaffold.</p></Card></div>;}
+import { DemoBanner } from "@/components/ui";
+import { DemoProvider } from "@/components/demo-state";
+import { ProofBoard } from "@/components/proof-board";
+
+export default function Page() {
+  return (
+    <DemoProvider>
+      <div className="space-y-3">
+        <DemoBanner />
+        <h1 className="text-3xl font-extrabold">Public proof</h1>
+        <ProofBoard />
+      </div>
+    </DemoProvider>
+  );
+}

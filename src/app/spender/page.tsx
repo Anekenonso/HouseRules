@@ -1,2 +1,15 @@
-import { DemoBanner, PrimaryLink, Card } from "@/components/ui"; import { DEMO } from "@/lib/demo-data"; import { formatNaira } from "@/lib/money/format";
-export default function Page(){const left=DEMO.payer.capKobo-DEMO.payer.spentKobo;return <div className="space-y-3"><DemoBanner/><h1 className="text-3xl font-extrabold">Hello, {DEMO.spender.name}</h1><Card><p className="text-sm text-black/60">Left to spend now</p><p className="text-5xl font-extrabold">{formatNaira(left)}</p><p className="mt-1 text-sm text-black/60">At approved sellers only. No cash to hold.</p></Card><PrimaryLink href="/spender/pay">Pay an approved seller</PrimaryLink></div>;}
+import { DemoBanner } from "@/components/ui";
+import { DemoProvider } from "@/components/demo-state";
+import { SpenderHome } from "@/components/spender-home";
+
+export default function Page() {
+  return (
+    <DemoProvider>
+      <div className="space-y-3">
+        <DemoBanner />
+        <h1 className="text-3xl font-extrabold">Spender</h1>
+        <SpenderHome />
+      </div>
+    </DemoProvider>
+  );
+}

@@ -42,13 +42,20 @@ Prior ideation, research, and the visual mockup predate the build; only
 submission-period build work is presented for scoring. Payment amounts and
 destinations are public on-chain.
 
-## UNVERIFIED in this scaffold
+## Phase 1 core
 
-Passkey enrolment, smart-account deploy/sign, `recipient_guard` enforcement,
-submitted-failure refusal hashes, revoke-bites-next-ledger, seller bank/OPay
-exit, CCTP funding, VTpass biller leg, relayer/fee sponsorship, tester proof,
-and willingness to pay. Contracts live in a separate workstream; this app
-workstream contains no contract code, no secrets, and no workflow files.
+Core domain, fee-only relayer + proof/alert APIs, and wired mobile UI are
+in; see `docs/PHASE1-CORE.md`. Testnet spike evidence (approved /
+unapproved-refused / over-cap-refused hashes, bypass suite) is archived
+in `docs/SPIKE-EVIDENCE.md` and `docs/USDC-BYPASS-EVIDENCE.md`.
+
+## UNVERIFIED
+
+Real-phone passkey/device-key enrolment, production domain freeze,
+roster/dignity/price gate, live exact-net seller bank/OPay exit, CCTP
+funding, VTpass biller leg, DB-backed stores, tester proof, willingness
+to pay, mainnet dust. Testnet only; no tester money until the gate
+closes. No secrets and no workflow files in this repo.
 
 ## Roadmap
 

@@ -146,7 +146,7 @@ describe("ceremony options + clientData checks", () => {
       userHandle: new Uint8Array([1, 2, 3]),
       userDisplayName: "Seller",
       challenge,
-    }) as any;
+    }) as { rp: { id: string }; pubKeyCredParams: { alg: number }[]; authenticatorSelection: { userVerification: string }; attestation: string };
     assert.equal(o.rp.id, "houserules.example");
     assert.equal(o.pubKeyCredParams[0].alg, -7);
     assert.equal(o.authenticatorSelection.userVerification, "required");
@@ -159,7 +159,7 @@ describe("ceremony options + clientData checks", () => {
     );
   });
   it("authentication options carry rpId + challenge", () => {
-    const o = buildAuthenticationOptions({ rpId: "houserules.example", challenge }) as any;
+    const o = buildAuthenticationOptions({ rpId: "houserules.example", challenge }) as { rpId: string; userVerification: string };
     assert.equal(o.rpId, "houserules.example");
     assert.equal(o.userVerification, "required");
   });
@@ -346,7 +346,7 @@ describe("seller claim: StrKey, token, sequencing, platform guard", () => {
     ]) {
       assert.throws(
         () => assertPlatformClaimTxSafe({ sellerAddress: seller, sponsorAddress: sponsor, ops: [bad] }),
-        undefined,
+        Error,
         JSON.stringify(bad),
       );
     }
