@@ -1,13 +1,21 @@
 # HouseRules — family spending with the rules in the account
 
+> **HouseRules lets a payer give a family member spending power that
+> can only pay approved sellers, under a cap, revocable instantly —
+> with public proof for every payment and refusal.**
+>
+> #HouseRules #Stellar #FamilyFinance
+
 **Live (Stellar testnet):** https://houserules-pay.vercel.app ·
 [Guided demo](https://houserules-pay.vercel.app/demo) ·
 [Proof](https://houserules-pay.vercel.app/proof) ·
-[About](https://houserules-pay.vercel.app/about)
+[About — what it is, who it is for, and how it works](https://houserules-pay.vercel.app/about)
 
-HouseRules gives a family member spending power with the rules built
-into the account itself — only approved sellers, under a cap, revocable
-instantly — and every payment, including refused ones, can leave public
+**What:** delegated household spending with the rules enforced by the
+account itself. **Who:** a payer abroad or across town, a trusted
+family spender at home, and the sellers they already use. **How:**
+the payer approves sellers and sets a cap; the spender pays within
+those rules; approved and submitted refused payments leave checkable
 proof. No cash, no accusation.
 
 ## The problem
@@ -88,7 +96,8 @@ rejection proof.
 
 ## Routes
 
-`/` home + pricing · `/about` story, rules, proof limits, roadmap ·
+`/` home + pricing · `/about` one-line pitch, what/who/how, rules,
+proof limits, roadmap ·
 `/payer` + `/payer/rules` · `/spender` + `/spender/pay` (approved /
 unapproved / over-cap / paused states) · `/seller/claim` +
 `/seller/exit` (exact net shown; ₦10,000 − ₦200 = ₦9,800 is a mock

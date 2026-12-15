@@ -4,14 +4,19 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "HouseRules \u2014 family spending with rules in the account",
   description:
-    "Approved sellers, a cap, instant pause, public proof. Stellar testnet demo; no real money; simulated refusals have no hash.",
+    "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof. #HouseRules #Stellar — testnet demo, no real money.",
   openGraph: {
     title: "HouseRules",
     description:
-      "Family spending with the rules in the account: only approved sellers, under a cap, revocable instantly, with public proof. Testnet demo, no real money.",
+      "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof for every payment and refusal. #HouseRules #Stellar #FamilyFinance",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "HouseRules" },
+  twitter: {
+    card: "summary_large_image",
+    title: "HouseRules — family spending with rules in the account",
+    description:
+      "Approved sellers only, under a cap, revocable instantly, with public proof. #HouseRules #Stellar",
+  },
 };
 const nav = [["Payer","/payer"],["Spender","/spender"],["Seller","/seller/claim"],["Proof","/proof"],["Demo","/demo"]] as const;
 export default function RootLayout({ children }: { children: React.ReactNode }) {
