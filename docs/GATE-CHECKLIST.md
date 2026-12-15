@@ -10,8 +10,11 @@ risk in writing. Open items stay **UNVERIFIED** — never a pass.
       check done, phone/Android/browser per person recorded in the
       private roster (template: `docs/ROSTER-TRACKER.md`; no personal
       data in this repo).
-- [ ] Production domain frozen (`docs/DOMAIN-FREEZE.md` decision sheet
-      signed off by Austin); `NEXT_PUBLIC_APP_URL` set to that origin.
+- [x] Production domain frozen 2026-12-15:
+      `https://houserules-pay.vercel.app` (`docs/DOMAIN-FREEZE.md`).
+      Remaining: Austin sets `NEXT_PUBLIC_APP_URL` to that exact
+      origin in Vercel + redeploys (share-card metadata pointed
+      elsewhere when checked); no tester enrolment until re-verified.
 - [ ] Real-phone passkey + device-key proof on the lowest-end roster
       phone, WhatsApp → Chrome handoff included
       (`docs/REAL-PHONE-PASSKEY-TEST.md` script, results recorded).

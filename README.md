@@ -14,6 +14,11 @@ own chosen cash-out fee, with the exact net shown before she confirms.
 are examples, simulated refusals have no hash, and nothing here claims
 naira landed in a bank/OPay account. See Honest labels and UNVERIFIED.
 
+**Frozen production origin (2026-12-15, before tester enrolment):**
+https://houserules-pay.vercel.app — passkey RP ID
+`houserules-pay.vercel.app`. Preview deployment URLs must never enrol
+real testers.
+
 ## Judge path (60 seconds, zero secrets)
 
 ```bash
@@ -96,11 +101,13 @@ real people, or willingness to pay.
 
 ## UNVERIFIED
 
-Real-phone passkey/device-key enrolment, production domain freeze,
+Real-phone passkey/device-key enrolment under the frozen origin,
 roster/dignity/price gate, live exact-net seller bank/OPay exit, CCTP
 measured transfer, VTpass account/float/KYC, live Neon migration +
-DB-store concurrency, tester proof, willingness to pay, mainnet dust.
-Testnet only; no public deploy, mainnet, or tester money until the
+DB-store concurrency (`GET /api/proof` reported
+`storeMode: "in_memory_demo"` on 2026-12-15 despite Neon provisioning
+— database mode not yet effective), tester proof, willingness to pay,
+mainnet dust. Testnet only; no mainnet or tester money until the
 gate closes (`docs/GATE-STATUS.md`, `docs/DEPLOYMENT.md`). No secrets,
 no agent instruction files, and no workflow files in this repo.
 

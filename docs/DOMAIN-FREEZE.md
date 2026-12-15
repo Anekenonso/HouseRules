@@ -8,10 +8,10 @@ enrol second — code refuses tester enrolment until frozen.
 
 | # | Decision | Options | Chosen |
 |---|---|---|---|
-| 1 | Production domain | custom domain / `*.vercel.app` subdomain | |
-| 2 | Exact origin | `https://…` (no trailing path) | |
-| 3 | Registrar/DNS owner | Austin account only | |
-| 4 | Freeze date | before first tester enrolment | |
+| 1 | Production domain | custom domain / `*.vercel.app` subdomain | `*.vercel.app` subdomain |
+| 2 | Exact origin | `https://…` (no trailing path) | `https://houserules-pay.vercel.app` |
+| 3 | Registrar/DNS owner | Austin account only | Austin Vercel account (Trades With Ken) |
+| 4 | Freeze date | before first tester enrolment | 2026-12-15 (before any tester enrolment) |
 
 ## Rules once frozen
 
@@ -23,7 +23,12 @@ enrol second — code refuses tester enrolment until frozen.
   lands on the same RP ID the passkey was created under.
 - Record the frozen origin + date in `docs/GATE-CHECKLIST.md` outcome.
 
-## UNVERIFIED until done
+## Verified / UNVERIFIED
 
-Domain ownership/DNS, TLS on the frozen origin, passkey enrolment
-under that RP ID on roster phones.
+Verified 2026-12-15: `https://houserules-pay.vercel.app/` serves the
+testnet demo over TLS (`/`, `/demo`, `/proof` HTTP 200, honest
+testnet/no-real-money labels). Still UNVERIFIED: passkey enrolment
+under that RP ID on roster phones, and `NEXT_PUBLIC_APP_URL` in Vercel
+matching this origin (share-card metadata still pointed at another
+`*.vercel.app` origin when checked — update env + redeploy, then
+re-check). No tester enrolment until that matches.
