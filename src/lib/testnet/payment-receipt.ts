@@ -40,6 +40,7 @@ export function buildPaymentReceipt(input: {
   refusal?: { title: string; code: number } | null;
   ruledBalanceLabel: string | null;
   sellerBalanceLabel: string | null;
+  paymentCountAfter?: number;
   createdAtMs?: number;
 }): PaymentReceipt {
   const submitted = input.status === "submitted";
@@ -51,7 +52,9 @@ export function buildPaymentReceipt(input: {
         ? `Attempted ${input.amountLabel}; the rules refused it on-chain.`
         : `Attempted ${input.amountLabel} to ${input.sellerName}; status: ${input.status}.`,
     `Ruled account balance: ${input.ruledBalanceLabel ?? "refresh household to check"}.`,
-    `${input.sellerName} claim balance: ${input.sellerBalanceLabel ?? "refresh household to check"}.`,
+    ...(input.sellerBalanceLabel
+      ? [`${input.sellerName} claim balance: ${input.sellerBalanceLabel}.`]
+      : []),
   ];
   return {
     householdId: input.householdId,
@@ -70,7 +73,9 @@ export function buildPaymentReceipt(input: {
         : "Check the proof hash before retrying, so the same payment is not sent twice.",
     lines,
     nextStep: submitted
-      ? "Next: switch to seller to see the claim balance, or record the unapproved and over-cap refusal checks."
+      ? input.paymentCountAfter && input.paymentCountAfter > 1
+        ? "Next: pay another approved seller, switch to seller to see the claim balance, or open the proof board."
+        : "Next: switch to seller to see the claim balance, or record the refusal checks."
       : refused
         ? "Next: pay an approved seller within the cap, or switch to payer to pause/resume."
         : "Next: refresh the household and check the proof board before retrying.",

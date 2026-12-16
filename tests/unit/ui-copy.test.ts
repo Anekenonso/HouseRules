@@ -12,9 +12,16 @@ function tsxFiles(dir: string): string[] {
 }
 
 describe("UI copy", () => {
-  it("renders the demo badge separator as a character, not an escape", () => {
+  it("uses a route-aware badge and plain bottom navigation", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    assert.ok(layout.includes("Demo · testnet · no real money"));
+    const chrome = readFileSync("src/components/app-chrome.tsx", "utf8");
+    assert.ok(layout.includes("<AppHeader />"));
+    assert.ok(layout.includes("<AppNav />"));
+    assert.ok(chrome.includes("Testnet · no real money"));
+    assert.ok(chrome.includes("Demo · no real money"));
+    assert.ok(chrome.includes('["Household", "/testnet"]'));
+    assert.ok(!chrome.includes('["Payer", "/payer"]'));
+    assert.ok(!chrome.includes('["Enrol", "/enrol"]'));
   });
 
   it("has no literal unicode escapes in JSX text", () => {
