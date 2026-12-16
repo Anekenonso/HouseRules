@@ -10,6 +10,7 @@
  */
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
+import { resolveDatabaseEnv, type DatabaseEnvResolution } from "@/lib/db/env";
 import {
   DbAlertStore,
   DbIdempotencyRegistry,
@@ -30,6 +31,7 @@ export type StoreMode = "database" | "in_memory_demo";
 
 interface ApiState {
   storeMode: StoreMode;
+  databaseEnv: Omit<DatabaseEnvResolution, "url">;
   registry: IdempotencyRegistry;
   proofStore: ProofStore;
   alertStore: AlertStore;
@@ -45,10 +47,15 @@ const globalState = globalThis as typeof globalThis & {
 
 function state(): ApiState {
   if (!globalState.__houserulesApiState) {
-    const useDb = Boolean(process.env.DATABASE_URL);
-    const database = useDb ? db() : null;
+    const resolved = resolveDatabaseEnv();
+    const database = resolved.url ? db(resolved.url) : null;
     globalState.__houserulesApiState = {
-      storeMode: useDb ? "database" : "in_memory_demo",
+      storeMode: resolved.url ? "database" : "in_memory_demo",
+      databaseEnv: {
+        source: resolved.source,
+        present: resolved.present,
+        ignored: resolved.ignored,
+      },
       registry: database
         ? new DbIdempotencyRegistry(database)
         : new InMemoryIdempotencyRegistry(),
