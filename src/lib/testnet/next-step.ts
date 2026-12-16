@@ -1,11 +1,18 @@
 /** Plain next-step guidance for the real testnet household flow. */
 import type { SessionRole } from "./session-jar";
+import { dedupeSellers } from "./seller-readiness";
 
 export interface NextStepInput {
   actorRole: SessionRole;
   smartAccount: string | null;
   members: Array<{ role: string; status: string }>;
-  sellers: Array<{ status: string; claimAddress?: string | null }>;
+  sellers: Array<{
+    id?: string;
+    displayName?: string;
+    status: string;
+    claimAddress?: string | null;
+    trustlineReady?: boolean | null;
+  }>;
 }
 
 export interface NextStep {
@@ -27,8 +34,15 @@ export interface NextStep {
 
 export function householdNextStep(input: NextStepInput): NextStep {
   const spender = input.members.find((member) => member.role === "spender");
-  const approvedSeller = input.sellers.find((seller) => seller.status === "approved");
-  const pendingSeller = input.sellers.find((seller) => seller.status !== "approved");
+  const sellers = dedupeSellers(
+    input.sellers.map((seller, index) => ({
+      ...seller,
+      id: seller.id ?? String(index),
+      displayName: seller.displayName ?? "",
+    })),
+  );
+  const approvedSeller = sellers.find((seller) => seller.status === "approved");
+  const pendingSeller = sellers.find((seller) => seller.status !== "approved");
 
   if (!spender) {
     return input.actorRole === "payer"
@@ -75,6 +89,23 @@ export function householdNextStep(input: NextStepInput): NextStep {
           action: "switch-payer",
         };
   }
+  if (approvedSeller.trustlineReady === false) {
+    return input.actorRole === "seller"
+      ? {
+          title: "Next: sign the USDC trustline",
+          detail:
+            "This seller claim address cannot receive testnet USDC yet. Enter the seller PIN and tap “Sign USDC trustline with PIN”. Payment stays blocked until this is done.",
+          actionLabel: "Go to trustline",
+          action: "trustline",
+        }
+      : {
+          title: "Next: switch to seller and sign the USDC trustline",
+          detail:
+            "The approved seller cannot receive testnet USDC yet, so payment would fail. Switch to seller, enter the seller PIN, and sign the trustline first.",
+          actionLabel: "Switch to seller",
+          action: "switch-seller",
+        };
+  }
   if (!input.smartAccount) {
     return input.actorRole === "payer"
       ? {
@@ -100,10 +131,10 @@ export function householdNextStep(input: NextStepInput): NextStep {
   }
   if (input.actorRole === "seller") {
     return {
-      title: "Next: sign the USDC trustline, then switch to spender",
-      detail: "Trustline lets this claim address receive testnet USDC. It is not naira bank/OPay credit.",
-      actionLabel: "Go to trustline",
-      action: "trustline",
+      title: "Next: switch to spender and make the first payment",
+      detail: "Seller claim is ready to receive testnet USDC. It is not naira bank/OPay credit.",
+      actionLabel: "Switch to spender",
+      action: "switch-spender",
     };
   }
   return {

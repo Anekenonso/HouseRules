@@ -2,6 +2,11 @@ import { eq } from "drizzle-orm";
 import { households } from "@/lib/db/schema";
 import { deployHouseholdAccount, fundHouseholdAccount } from "@/lib/testnet/chain-server";
 import { TESTNET } from "@/lib/testnet/constants";
+import {
+  dedupeSellers,
+  sellerTrustlineReady,
+  TRUSTLINE_NEXT_STEP,
+} from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
 import { errorJson, json, testnetGuard } from "../../_shared";
 import { database, requireActor, signerFromRow } from "../_shared";
@@ -11,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Deploy + fund the ruled smart account once payer, spender, and at
- * least one seller have enrolled. Testnet USDC only; no real money.
+ * least one trustline-ready seller have enrolled. Testnet USDC only.
  */
 export async function POST(request: Request) {
   const guard = testnetGuard();
@@ -29,14 +34,19 @@ export async function POST(request: Request) {
     const spender = bundle.members.find(
       (member) => member.role === "spender" && member.status === "active",
     );
-    const sellers = bundle.sellers.filter(
+    const approved = dedupeSellers(bundle.sellers).filter(
       (seller) => seller.status === "approved" && seller.claimAddress,
     );
+    const sellers = [];
+    for (const seller of approved) {
+      if ((await sellerTrustlineReady(seller.claimAddress)) === true) sellers.push(seller);
+    }
     if (!payer) throw new Error("payer is missing");
     if (!spender) throw new Error("spender must accept the invite before activation");
-    if (sellers.length === 0) {
+    if (approved.length === 0) {
       throw new Error("at least one seller must accept the invite before activation");
     }
+    if (sellers.length === 0) throw new Error(TRUSTLINE_NEXT_STEP);
     if (!bundle.household.capStroops) throw new Error("daily cap is missing");
 
     const deployed = bundle.household.smartAccount

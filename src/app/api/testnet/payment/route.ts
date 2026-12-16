@@ -4,6 +4,11 @@ import { paymentIntents, proofRows } from "@/lib/db/schema";
 import { validateProofRow } from "@/lib/proof/archive";
 import { relayPayment } from "@/lib/stellar/relayer";
 import { TESTNET } from "@/lib/testnet/constants";
+import {
+  plainChainError,
+  sellerTrustlineReady,
+  TRUSTLINE_NEXT_STEP,
+} from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
 import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
 import { database, requireActor } from "../_shared";
@@ -23,8 +28,10 @@ const bodySchema = z.object({
 
 /**
  * Spender-signed payment through the fee-only relayer. The server
- * re-checks household/seller/amount against the session, archives a
- * proof DB row for submitted outcomes, and never claims naira landed.
+ * re-checks household/seller/trustline/amount against the session,
+ * archives a proof DB row for submitted outcomes, and never claims
+ * naira landed. A seller without a USDC trustline is blocked before
+ * simulation/submission with a plain next step (Contract #13).
  */
 export async function POST(request: Request) {
   const guard = testnetGuard();
@@ -49,6 +56,11 @@ export async function POST(request: Request) {
     if (!destination) throw new Error("seller claim address is missing");
     if (body.purpose === "payment" && (!seller || seller.status !== "approved")) {
       throw new Error("approved seller required for a payment; use recorded refusal to probe rules");
+    }
+    // Unapproved probe pays the relayer address and must still reach the
+    // guard; every seller-address payment/probe needs a trustline first.
+    if (seller && (await sellerTrustlineReady(destination)) === false) {
+      return errorJson(409, "seller_trustline_missing", TRUSTLINE_NEXT_STEP);
     }
 
     const amountKobo = Math.max(1, Math.round((Number(amount) * 15) / 1000));
@@ -102,11 +114,12 @@ export async function POST(request: Request) {
     );
 
     if (!outcome.ok) {
+      const message = plainChainError(outcome.message);
       await databaseClient
         .update(paymentIntents)
-        .set({ status: "failed", refusalReason: outcome.message })
+        .set({ status: "failed", refusalReason: message })
         .where(eq(paymentIntents.idempotencyKey, body.idempotencyKey));
-      return errorJson(outcome.httpStatus, outcome.code, outcome.message, {
+      return errorJson(outcome.httpStatus, outcome.code, message, {
         ...(outcome.issues ? { issues: outcome.issues } : {}),
       });
     }
@@ -184,6 +197,10 @@ export async function POST(request: Request) {
       outcome.httpStatus,
     );
   } catch (error) {
-    return errorJson(400, "payment_failed", error instanceof Error ? error.message : "payment failed");
+    return errorJson(
+      400,
+      "payment_failed",
+      plainChainError(error instanceof Error ? error.message : "payment failed"),
+    );
   }
 }
