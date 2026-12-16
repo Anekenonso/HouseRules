@@ -272,8 +272,24 @@ export function TestnetFlow() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    api<HouseholdData>("/api/testnet/household")
+      .then((next) => {
+        if (cancelled) return;
+        setData(next);
+        const approved = next.bundle.sellers.find((seller) => seller.status === "approved");
+        if (approved) setSellerId((current) => current || approved.id);
+      })
+      .catch(() => {
+        if (!cancelled) setData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const account = data?.bundle.household.smartAccount;
@@ -673,7 +689,9 @@ export function TestnetFlow() {
 }
 
 export function TestnetInvite() {
-  const [token, setToken] = useState("");
+  const [token] = useState(() =>
+    typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, ""),
+  );
   const [preview, setPreview] = useState<{
     role: "spender" | "seller";
     invitedName?: string;
@@ -683,16 +701,19 @@ export function TestnetInvite() {
   const [method, setMethod] = useState<"passkey" | "pin">("passkey");
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
-  const [banner, setBanner] = useState<Banner | null>(null);
+  const [banner, setBanner] = useState<Banner | null>(() =>
+    token
+      ? null
+      : {
+          kind: "error",
+          title: "Invite link incomplete",
+          detail: "Open the full single-use link from the payer.",
+        },
+  );
 
   useEffect(() => {
-    const value = window.location.hash.replace(/^#/, "");
-    setToken(value);
-    if (!value) {
-      setBanner({ kind: "error", title: "Invite link incomplete", detail: "Open the full single-use link from the payer." });
-      return;
-    }
-    void api<typeof preview>("/api/testnet/invite/preview", { token: value })
+    if (!token) return;
+    void api<typeof preview>("/api/testnet/invite/preview", { token })
       .then((result) => {
         setPreview(result);
         if (result?.role === "seller") setMethod("pin");
@@ -704,7 +725,7 @@ export function TestnetInvite() {
           detail: error instanceof Error ? error.message : "Invite is invalid or expired.",
         }),
       );
-  }, []);
+  }, [token]);
 
   async function accept() {
     if (!preview) return;
