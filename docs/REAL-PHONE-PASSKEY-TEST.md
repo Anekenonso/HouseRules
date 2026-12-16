@@ -10,6 +10,17 @@ finding, not a pass.
 - [ ] Frozen domain origin loaded over mobile data (not only Wi-Fi).
 - [ ] Screen recording on (for evidence; no PINs/secrets on camera).
 
+## Exact taps
+
+Open https://houserules-pay.vercel.app/enrol (or tap **Enrol** in the
+bottom nav / **Enrol this phone** on the home screen). Pick the role,
+tap **Enrol passkey**, approve fingerprint/PIN, then **Sign test** and
+approve again. No passkey: set a PIN under **PIN fallback**, tap
+**Enrol PIN fallback**, then **Unlock + sign**. Preview origins are
+blocked by design and link back to the frozen origin. This surface
+proves the phone only — no account deployed, no signer registered
+on-chain, no money moved.
+
 ## Script (in order)
 
 1. [ ] Open the invite link from WhatsApp. Webview detected and
