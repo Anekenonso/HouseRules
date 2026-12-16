@@ -40,6 +40,7 @@ import {
 import type { SignerIdentity } from "@/lib/testnet/constants";
 import { householdNextStep } from "@/lib/testnet/next-step";
 import { plainChainError } from "@/lib/testnet/seller-readiness";
+import { probeAmountStroops, PROBE_REFUSAL_CODE } from "@/lib/testnet/probes";
 
 type Role = AuthRole;
 type Bundle = {
@@ -83,6 +84,7 @@ type HouseholdData = {
   sessions?: Array<{ householdId: string; actorId: string; role: Role }>;
   bundle: Bundle;
   relayerPublicKey: string | null;
+  probeDestination?: string | null;
 };
 type SavedInvite = {
   inviteId: string;
@@ -537,7 +539,10 @@ function SpenderPaymentCard({
           </div>
           <p className="text-sm text-black/60">
             These deliberately submit failed testnet transactions, so each hash is real
-            proof. Enter the spender PIN above again before each check; it clears after use.
+            proof. Amounts are fixed — the typed amount above is ignored: unapproved
+            tries 0.1 testnet USDC to a controlled test account that is not an approved
+            seller; over-cap tries the daily cap plus 0.1 to the approved seller.
+            Enter the spender PIN above again before each check; it clears after use.
             Simulated refusals elsewhere remain hashless.
           </p>
         </div>
@@ -551,6 +556,22 @@ export function TestnetFlow() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
+  // Payment/refusal receipt: separate from the transient banner so role
+  // switches ("Now acting as…") and reloads never overwrite the proof.
+  const [receipt, setReceipt] = useState<Banner | null>(() => {
+    try {
+      const raw = window.sessionStorage.getItem("hr-testnet-receipt");
+      return raw ? (JSON.parse(raw) as Banner) : null;
+    } catch { return null; }
+  });
+  const showReceipt = (next: Banner) => {
+    setReceipt(next);
+    try { window.sessionStorage.setItem("hr-testnet-receipt", JSON.stringify(next)); } catch {}
+  };
+  const dismissReceipt = () => {
+    setReceipt(null);
+    try { window.sessionStorage.removeItem("hr-testnet-receipt"); } catch {}
+  };
   const [firstName, setFirstName] = useState("Austin");
   const [cap, setCap] = useState("2");
   const [method, setMethod] = useState<"passkey" | "pin">("passkey");
@@ -569,6 +590,7 @@ export function TestnetFlow() {
     setData((current) => ({
       ...next,
       relayerPublicKey: next.relayerPublicKey ?? current?.relayerPublicKey ?? null,
+      probeDestination: next.probeDestination ?? current?.probeDestination ?? null,
     }));
     const approvedSellers = next.bundle.sellers.filter((seller) => seller.status === "approved");
     setSellerId((current) =>
@@ -872,11 +894,16 @@ export function TestnetFlow() {
     await run(purpose === "payment" ? "Signing payment…" : "Recording refusal…", async () => {
       const seller = data.bundle.sellers.find((candidate) => candidate.id === sellerId);
       const capStroops = BigInt(data.bundle.household.capStroops ?? "0");
-      const amountStroops =
-        probe === "over-cap" ? capStroops + 1_000_000n : usdcToStroops(amount);
+      // Probes ignore the typed amount: unapproved tries a fixed 0.1 to
+      // the controlled test account; over-cap tries cap + 0.1 to seller.
+      const amountStroops = probe ? probeAmountStroops(probe, capStroops) : usdcToStroops(amount);
       const destination =
-        probe === "unapproved" ? data.relayerPublicKey : seller?.claimAddress;
-      if (!destination) throw new Error("choose an approved seller first");
+        probe === "unapproved" ? data.probeDestination : seller?.claimAddress;
+      if (!destination) {
+        throw new Error(probe === "unapproved"
+          ? "controlled test account is not ready yet — refresh and try again"
+          : "choose an approved seller first");
+      }
       const envelope = await buildPaymentEnvelope({
         relayerPublicKey: data.relayerPublicKey as string,
         account: data.bundle.household.smartAccount as string,
@@ -896,23 +923,30 @@ export function TestnetFlow() {
         amountStroops: amountStroops.toString(),
         idempotencyKey: `hr_${crypto.randomUUID().replaceAll("-", "")}`,
         purpose,
-        expectedRefusalCode: probe === "unapproved" ? 4108 : probe === "over-cap" ? 3221 : undefined,
+        probe,
+        expectedRefusalCode: probe ? PROBE_REFUSAL_CODE[probe] : undefined,
         signedEnvelopeXdr: envelope,
       });
-      return {
+      const receiptBanner: Banner = {
         kind: result.status === "submitted" || result.status === "failed_on_chain" ? "success" : "info",
         title:
           result.status === "submitted"
             ? "✓ Payment confirmed"
             : result.status === "failed_on_chain"
-              ? `✓ Refusal recorded${result.refusal ? `: ${result.refusal.title} (${result.refusal.code})` : ""}`
+              ? probe === "unapproved"
+                ? "✓ Refused as expected: seller not approved"
+                : probe === "over-cap"
+                  ? "✓ Refused as expected: over the daily cap"
+                  : `✓ Refusal recorded${result.refusal ? `: ${result.refusal.title} (${result.refusal.code})` : ""}`
               : `Payment ${result.status}`,
         detail:
           result.status === "submitted"
             ? "Testnet USDC moved to the seller claim address and a proof DB row was archived. No naira bank credit claimed."
-            : "Submitted refusal hash archived as proof; balances unchanged apart from fee.",
+            : "The rules refused it on-chain. Submitted refusal hash archived as proof; balances unchanged apart from fee. This receipt stays here when you switch role.",
         hash: result.txHash,
       };
+      showReceipt(receiptBanner);
+      return receiptBanner;
     });
   }
 
@@ -1060,6 +1094,14 @@ export function TestnetFlow() {
         </p>
       </div>
       <TestnetLabel />
+      {receipt ? (
+        <div>
+          <BannerView banner={receipt} />
+          <button className="mt-1 text-sm font-bold text-pine" type="button" onClick={dismissReceipt}>
+            Dismiss receipt
+          </button>
+        </div>
+      ) : null}
       <BannerView banner={banner} />
 
       <Card>
