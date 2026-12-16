@@ -1,10 +1,20 @@
 import type { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { resolveDatabaseEnv } from "@/lib/db/env";
+import {
+  decodeSessionJar,
+  encodeSessionJar,
+  mergeSessionJar,
+  type SessionJarEntry,
+} from "@/lib/testnet/session-jar";
 import { getSession, type ActorRole, type SessionActor } from "@/lib/testnet/store";
 import { errorJson } from "../_shared";
 
 export const SESSION_COOKIE = "hr_session";
+export const SESSION_JAR_COOKIE = "hr_sessions";
+export const RECOVERY_CHALLENGE_COOKIE = "hr_recovery_challenge";
+
+const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 export function database() {
   const resolved = resolveDatabaseEnv();
@@ -12,24 +22,107 @@ export function database() {
   return db(resolved.url);
 }
 
-export function sessionToken(request: Request): string | undefined {
+export function cookieValue(request: Request, name: string): string | undefined {
   const cookie = request.headers.get("cookie") ?? "";
   for (const part of cookie.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name === SESSION_COOKIE) return decodeURIComponent(rest.join("="));
+    const [cookieName, ...rest] = part.trim().split("=");
+    if (cookieName === name) {
+      try {
+        return decodeURIComponent(rest.join("="));
+      } catch {
+        return rest.join("=");
+      }
+    }
   }
   return undefined;
 }
 
-export function withSession(response: NextResponse, token: string): NextResponse {
-  response.cookies.set(SESSION_COOKIE, token, {
+export function sessionToken(request: Request): string | undefined {
+  return cookieValue(request, SESSION_COOKIE);
+}
+
+export function sessionJar(request: Request): SessionJarEntry[] {
+  return decodeSessionJar(cookieValue(request, SESSION_JAR_COOKIE));
+}
+
+function cookieOptions(maxAge = SESSION_MAX_AGE_SECONDS) {
+  return {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
-    maxAge: 30 * 24 * 60 * 60,
-  });
+    maxAge,
+  };
+}
+
+/**
+ * Set the active role and preserve every other role session this browser
+ * already holds. `preserved` is the previously active session resolved by
+ * the caller, which migrates browsers created before the jar existed.
+ */
+export function withSession(
+  response: NextResponse,
+  entry: SessionJarEntry,
+  request?: Request,
+  preserved?: SessionJarEntry | null,
+): NextResponse {
+  const jar = mergeSessionJar(
+    request ? sessionJar(request) : [],
+    [...(preserved ? [preserved] : []), entry],
+  );
+  response.cookies.set(SESSION_COOKIE, entry.token, cookieOptions());
+  response.cookies.set(SESSION_JAR_COOKIE, encodeSessionJar(jar), cookieOptions());
   return response;
+}
+
+/** Refresh the jar without changing the active role (legacy migration). */
+export function withSessionJar(
+  response: NextResponse,
+  entries: SessionJarEntry[],
+): NextResponse {
+  response.cookies.set(SESSION_JAR_COOKIE, encodeSessionJar(entries), cookieOptions());
+  return response;
+}
+
+export async function resolveSessionEntry(
+  request: Request,
+): Promise<SessionJarEntry | null> {
+  const token = sessionToken(request);
+  if (!token) return null;
+  const actor = await getSession(database(), token);
+  return actor ? { ...actor, token } : null;
+}
+
+/**
+ * Sessions this browser can switch to without another enrolment. Jar
+ * entries are validated against the DB; expired/revoked tokens are not
+ * advertised. The active legacy cookie is included even before migration.
+ */
+export async function availableSessionEntries(
+  request: Request,
+  activeActor: SessionActor,
+): Promise<SessionJarEntry[]> {
+  const activeToken = sessionToken(request);
+  const candidates = mergeSessionJar(sessionJar(request), [
+    ...(activeToken ? [{ ...activeActor, token: activeToken }] : []),
+  ]);
+  const databaseClient = database();
+  const validated = await Promise.all(
+    candidates.map(async (entry) => {
+      const actor = await getSession(databaseClient, entry.token);
+      return actor &&
+        actor.householdId === entry.householdId &&
+        actor.actorId === entry.actorId &&
+        actor.role === entry.role
+        ? entry
+        : null;
+    }),
+  );
+  return mergeSessionJar([], validated.filter((entry): entry is SessionJarEntry => entry !== null));
+}
+
+export function publicSessionEntries(entries: SessionJarEntry[]) {
+  return entries.map(({ householdId, actorId, role }) => ({ householdId, actorId, role }));
 }
 
 export async function requireActor(

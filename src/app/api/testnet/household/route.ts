@@ -1,7 +1,13 @@
 import { relayerKeypair } from "@/lib/testnet/chain-server";
 import { getBundle } from "@/lib/testnet/store";
 import { errorJson, json, testnetGuard } from "../../_shared";
-import { database, requireActor } from "../_shared";
+import {
+  availableSessionEntries,
+  database,
+  publicSessionEntries,
+  requireActor,
+  withSessionJar,
+} from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +26,18 @@ export async function GET(request: Request) {
     } catch {
       relayerPublicKey = null;
     }
-    return json({ ok: true, network: "testnet", actor: auth.actor, bundle, relayerPublicKey });
+    const sessions = await availableSessionEntries(request, auth.actor);
+    return withSessionJar(
+      json({
+        ok: true,
+        network: "testnet",
+        actor: auth.actor,
+        sessions: publicSessionEntries(sessions),
+        bundle,
+        relayerPublicKey,
+      }),
+      sessions,
+    );
   } catch (error) {
     return errorJson(500, "household_read_failed", error instanceof Error ? error.message : "failed");
   }
