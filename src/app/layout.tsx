@@ -28,7 +28,5 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <main className="mt-5">{children}</main>
       <AppNav />
     </div>
-      </nav>
-    </div>
   </body></html>);
 }
