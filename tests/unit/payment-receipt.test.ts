@@ -33,7 +33,7 @@ describe("role-scoped transient payment receipt", () => {
       hash,
       lines: [
         "Paid 1 testnet USDC to Mama Ebuka Store.",
-        "Ruled account balance: 9 testnet USDC.",
+        "Household balance: 9 testnet USDC.",
         "Mama Ebuka Store HouseRules balance: 1 testnet USDC.",
       ],
     });
@@ -111,7 +111,7 @@ describe("role-scoped transient payment receipt", () => {
       sellerBalanceLabel: "1 testnet USDC",
     });
     expect(refusal.detail).toContain("saved on the proof page");
-    expect(refusal.detail).toContain("reason not decoded");
+    expect(refusal.detail).toContain("reason could not be read");
     expect(refusal.title).not.toContain("3221");
     // The client must pass the server result through, never substitute
     // the expected probe code/title.

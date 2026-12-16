@@ -41,7 +41,7 @@ export const DEMO = {
   /** New sellers: 24h cooling, then a small first-payment cap. */
   newSeller: { coolingLabel: "24h waiting period", firstPaymentCapKobo: 100_000 },
   sellerClaim: {
-    grossKobo: 1_000_000, // ₦10,000 example claim balance
+    grossKobo: 1_000_000, // ₦10,000 example seller balance
     /** Flat demo cash-out fee borne by the seller; HouseRules adds none. */
     demoExitFeeKobo: 20_000, // ₦200 → exact net ₦9,800 on the full balance
     payments: [

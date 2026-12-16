@@ -61,7 +61,7 @@ export function SpenderControls() {
       </div>
       <p className="mt-2 text-xs text-muted">
         Example controls — nothing changes outside this page. In the product, pause stops payments
-        straight away while the rules, sellers and cap stay in place. Revoke ends this spender's
+        straight away while the rules, sellers and cap stay in place. Revoke ends this spender’s
         access; giving access again starts fresh, including re-approving sellers.
       </p>
     </Card>

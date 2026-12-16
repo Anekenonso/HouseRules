@@ -5,13 +5,6 @@ import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/bottom-nav";
 import { HouseRulesLogo } from "@/components/logo";
 
-const NAV = [
-  ["Home", "/"],
-  ["Household", "/testnet"],
-  ["Proof", "/proof"],
-  ["Demo", "/demo"],
-] as const;
-
 export function AppHeader() {
   const pathname = usePathname();
   const badge =
@@ -34,40 +27,11 @@ export function AppHeader() {
   );
 }
 
-export function AppNav() {
-  const pathname = usePathname();
-  return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 border-t-[1.5px] border-line bg-card">
-      <div className="mx-auto grid max-w-[402px] grid-cols-4 gap-0.5 px-2 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
-        {NAV.map(([label, href]) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`flex min-h-[54px] items-center justify-center rounded-[14px] px-1 py-[7px] text-center text-xs font-extrabold transition-colors ${
-                active ? "bg-mint text-pine" : "text-muted"
-              }`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
 /**
- * Real household routes keep the plain Home/Household/Proof/Demo nav from
- * the testnet UX cleanup; demo/product surfaces keep the mockup's five
- * Home/Rules/Pay/Seller/Proof tabs. The header badge is route-aware either way.
+ * One five-tab nav everywhere (Home/Rules/Pay/Seller/Proof); the
+ * household routes anchor the same tabs into their sections.
+ * The header badge stays route-aware.
  */
 export function RouteAwareNav() {
-  const pathname = usePathname();
-  if (pathname.startsWith("/testnet") || pathname.startsWith("/enrol")) {
-    return <AppNav />;
-  }
   return <BottomNav />;
 }

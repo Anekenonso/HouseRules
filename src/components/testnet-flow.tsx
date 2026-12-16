@@ -541,7 +541,7 @@ function SpenderPaymentCard({
   const trustlineBlocked = selectedSeller?.trustlineReady === false;
   return (
     <Card>
-      <div id="pay-approved-seller">
+      <div id="pay-approved-seller" className="scroll-mt-24">
         <h2 className="text-[17px] font-extrabold leading-[1.2]">Pay a seller</h2>
         <p className="mt-1 text-sm text-muted">
           Choose the seller and amount first. Enter your PIN last, just before you confirm.
@@ -1397,6 +1397,7 @@ export function TestnetFlow() {
 
           {!bundle.household.smartAccount ? (
             <Card>
+              <div id="household-rules" className="scroll-mt-24">
               <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch on the rules</h2>
               <p className="mt-1 text-sm text-muted">
                 Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars. No PIN or fingerprint is needed for this step.
@@ -1404,10 +1405,11 @@ export function TestnetFlow() {
               <Button className="mt-3 w-full" disabled={busy || !spender || approvedSellers.length === 0} onClick={() => void activate()}>
                 Switch on and add 10 test dollars
               </Button>
+              </div>
             </Card>
           ) : (
             <Card>
-              <div id="payer-controls"><h2 className="text-[17px] font-extrabold leading-[1.2]">Your controls</h2>
+              <div id="payer-controls" className="scroll-mt-24"><h2 className="text-[17px] font-extrabold leading-[1.2]">Your controls</h2>
               <p className="mt-1 text-sm text-muted">
                 Pause stops payments straight away. Resume allows them again. Revoke ends this spender’s access. Enter your PIN last.
               </p>
@@ -1479,7 +1481,7 @@ export function TestnetFlow() {
 
       {actor.role === "seller" ? (
         <Card>
-          <div id="seller-claim">
+          <div id="seller-claim" className="scroll-mt-24">
           <h2 className="text-[17px] font-extrabold leading-[1.2]">Money waiting for you</h2>
           <p className="mt-1 text-sm font-semibold">
             Receiving address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
