@@ -13,7 +13,7 @@ import { fundQuoteUsdCents, remainingKobo, sellerStatusLabel, sweepableKobo } fr
 import { useDemo } from "./demo-state";
 import { LiveFeed } from "./live-feed";
 import { SpenderControls } from "./spender-controls";
-import { Badge, Button, Card, Eyebrow, Field, inputClass, nairaInputToKobo, nowLabel } from "./ui";
+import { Avatar, Badge, Button, Card, Eyebrow, Field, inputClass, nairaInputToKobo, nowLabel } from "./ui";
 
 const QUOTE_SECONDS = 60;
 
@@ -150,10 +150,10 @@ export function PayerHome() {
   return (
     <div className="space-y-3">
       <Card className="bg-pine-dark text-white">
-        <p className="text-sm text-white/80">Set aside for family spending · {DEMO.payer.name}</p>
+        <p className="text-sm text-white/80">Balance · you own this money · {DEMO.payer.name}</p>
         <p className="mt-1 text-4xl font-extrabold">{formatNaira(state.balanceKobo)}</p>
         <p className="text-sm text-white/80">
-          about {formatUsd(fundQuoteUsdCents(state.balanceKobo))} · dollars until seller exit
+          Your spender can only spend it by your rules. Nobody else can move it. About {formatUsd(fundQuoteUsdCents(state.balanceKobo))} held as dollars until a seller exits.
         </p>
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
           <div className="h-full bg-white" style={{ width: `${pct}%` }} />
@@ -168,28 +168,33 @@ export function PayerHome() {
       </Card>
 
       <SpenderControls />
-      <FundQuote />
-      <InviteSpender />
 
       <Card>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Sellers</h2>
           <Link className="font-bold text-pine" href="/payer/rules">
-            Set rules →
+            Change rules or sellers →
           </Link>
         </div>
         <ul className="mt-2 divide-y divide-black/5">
-          {visibleSellers.map((s) => (
+          {visibleSellers.map((s, i) => (
             <li key={s.id} className="flex items-start justify-between gap-3 py-3">
-              <div>
-                <p className="font-semibold">{s.name}</p>
-                <p className="text-sm text-black/60">{s.detail}</p>
+              <div className="flex items-center gap-3">
+                <Avatar name={s.name} index={i} />
+                <div>
+                  <p className="font-semibold">{s.name}</p>
+                  <p className="text-sm text-black/60">{s.detail}</p>
+                </div>
               </div>
               <Badge tone={s.status === "approved" ? "mint" : "amber"}>{sellerStatusLabel(s.status)}</Badge>
             </li>
           ))}
         </ul>
       </Card>
+
+      <LiveFeed />
+      <FundQuote />
+      <InviteSpender />
 
       <Card>
         <Eyebrow>Unused money stays yours</Eyebrow>
@@ -208,7 +213,12 @@ export function PayerHome() {
         </Button>
       </Card>
 
-      <LiveFeed />
+      <Card className="ring-2 ring-pine">
+        <p className="text-sm text-black/60">Family plan</p>
+        <p className="font-display mt-1 text-3xl font-extrabold">₦1,500<span className="text-sm font-semibold text-black/60"> /month, paid by you</span></p>
+        <p className="mt-1 text-sm text-black/70">No percentage fee. Spender free, seller monthly free.</p>
+        <Link className="mt-2 inline-block font-bold text-pine underline" href="/#pricing">See who pays what →</Link>
+      </Card>
     </div>
   );
 }
