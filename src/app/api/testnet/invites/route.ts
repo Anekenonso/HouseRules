@@ -1,0 +1,43 @@
+import { z } from "zod";
+import { createInvite, getBundle } from "@/lib/testnet/store";
+import { errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
+import { database, firstName, requireActor } from "../_shared";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  role: z.enum(["spender", "seller"]),
+  firstName: z.string(),
+});
+
+export async function POST(request: Request) {
+  const guard = testnetGuard();
+  if (guard) return guard;
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  try {
+    const auth = await requireActor(request, ["payer"]);
+    if ("response" in auth) return auth.response;
+    const body = bodySchema.parse(parsed.body);
+    const databaseClient = database();
+    const bundle = await getBundle(databaseClient, auth.actor.householdId);
+    if (!bundle) throw new Error("household not found");
+    if (body.role === "spender" && bundle.members.some((m) => m.role === "spender" && m.status !== "revoked")) {
+      throw new Error("this family household already has a spender");
+    }
+    const invite = await createInvite(databaseClient, {
+      householdId: auth.actor.householdId,
+      role: body.role,
+      firstName: firstName(body.firstName),
+    });
+    return json({
+      ok: true,
+      network: "testnet",
+      invitePath: `/testnet/invite#${invite.token}`,
+      bundle: await getBundle(databaseClient, auth.actor.householdId),
+    });
+  } catch (error) {
+    return errorJson(400, "invite_failed", error instanceof Error ? error.message : "failed");
+  }
+}

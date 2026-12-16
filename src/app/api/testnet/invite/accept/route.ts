@@ -1,0 +1,56 @@
+import { StrKey } from "@stellar/stellar-sdk";
+import { z } from "zod";
+import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
+import { acceptInvite, createSession, getBundle, getInvite } from "@/lib/testnet/store";
+import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { database, withSession } from "../../_shared";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  token: z.string().min(20),
+  signer: z.object({
+    kind: z.enum(["passkey", "pin-ed25519"]),
+    publicKey: z.string(),
+    credentialId: z.string().optional(),
+  }),
+  claimAddress: z.string().optional(),
+});
+
+export async function POST(request: Request) {
+  const guard = testnetGuard();
+  if (guard) return guard;
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  try {
+    const body = bodySchema.parse(parsed.body);
+    const databaseClient = database();
+    const invite = await getInvite(databaseClient, body.token);
+    if (!invite) return errorJson(404, "invite_invalid", "invite is invalid, expired, or already used");
+    if (invite.role === "seller") {
+      if (body.signer.kind !== "pin-ed25519") {
+        throw new Error("seller claim needs the PIN device key so the claim address can hold testnet USDC");
+      }
+      if (!body.claimAddress || !StrKey.isValidEd25519PublicKey(body.claimAddress)) {
+        throw new Error("seller claim address is invalid");
+      }
+      const expected = StrKey.encodeEd25519PublicKey(Buffer.from(body.signer.publicKey, "base64url"));
+      if (expected !== body.claimAddress) throw new Error("seller claim address does not match PIN key");
+      await createSellerClaimAccount(body.claimAddress);
+    }
+    const actor = await acceptInvite(databaseClient, body);
+    const token = await createSession(databaseClient, actor);
+    return withSession(
+      json({
+        ok: true,
+        network: "testnet",
+        actor,
+        bundle: await getBundle(databaseClient, actor.householdId),
+      }),
+      token,
+    );
+  } catch (error) {
+    return errorJson(400, "invite_accept_failed", error instanceof Error ? error.message : "failed");
+  }
+}

@@ -1,0 +1,190 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { paymentIntents, proofRows } from "@/lib/db/schema";
+import { validateProofRow } from "@/lib/proof/archive";
+import { relayPayment } from "@/lib/stellar/relayer";
+import { TESTNET } from "@/lib/testnet/constants";
+import { getBundle } from "@/lib/testnet/store";
+import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
+import { database, requireActor } from "../_shared";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  sellerId: z.string().optional(),
+  destination: z.string().optional(),
+  amountStroops: z.string().regex(/^[1-9]\d*$/),
+  idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
+  purpose: z.enum(["payment", "recorded_refusal"]).default("payment"),
+  expectedRefusalCode: z.number().int().optional(),
+  signedEnvelopeXdr: z.string().min(40).max(200_000),
+});
+
+/**
+ * Spender-signed payment through the fee-only relayer. The server
+ * re-checks household/seller/amount against the session, archives a
+ * proof DB row for submitted outcomes, and never claims naira landed.
+ */
+export async function POST(request: Request) {
+  const guard = testnetGuard();
+  if (guard) return guard;
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  try {
+    const auth = await requireActor(request, ["spender"]);
+    if ("response" in auth) return auth.response;
+    const body = bodySchema.parse(parsed.body);
+    const amount = BigInt(body.amountStroops);
+    if (amount > TESTNET.fundUsdcStroops) throw new Error("testnet payment is at most 10 USDC");
+
+    const databaseClient = database();
+    const bundle = await getBundle(databaseClient, auth.actor.householdId);
+    if (!bundle?.household.smartAccount) throw new Error("household is not activated yet");
+    const seller = body.sellerId
+      ? bundle.sellers.find((candidate) => candidate.id === body.sellerId)
+      : undefined;
+    if (body.sellerId && !seller) throw new Error("seller is not in this household");
+    const destination = seller?.claimAddress ?? body.destination;
+    if (!destination) throw new Error("seller claim address is missing");
+    if (body.purpose === "payment" && (!seller || seller.status !== "approved")) {
+      throw new Error("approved seller required for a payment; use recorded refusal to probe rules");
+    }
+
+    const amountKobo = Math.max(1, Math.round((Number(amount) * 15) / 1000));
+    const sellerKey = seller?.id ?? destination;
+    const existing = await databaseClient
+      .select()
+      .from(paymentIntents)
+      .where(eq(paymentIntents.idempotencyKey, body.idempotencyKey))
+      .limit(1);
+    if (
+      existing[0] &&
+      (existing[0].householdId !== auth.actor.householdId ||
+        existing[0].spenderId !== auth.actor.actorId ||
+        existing[0].sellerId !== sellerKey ||
+        existing[0].amountKobo !== amountKobo)
+    ) {
+      return errorJson(409, "idempotency_conflict", "idempotency key already used differently");
+    }
+    if (!existing[0]) {
+      await databaseClient.insert(paymentIntents).values({
+        idempotencyKey: body.idempotencyKey,
+        householdId: auth.actor.householdId,
+        spenderId: auth.actor.actorId,
+        sellerId: sellerKey,
+        amountKobo,
+        note: body.purpose,
+        status: "created",
+      });
+    }
+
+    const stores = apiStores();
+    const outcome = await relayPayment(
+      {
+        idempotencyKey: body.idempotencyKey,
+        network: "testnet",
+        purpose: body.purpose,
+        smartAccount: bundle.household.smartAccount,
+        seller: destination,
+        token: TESTNET.usdcSac,
+        amountStroops: body.amountStroops,
+        ...(body.expectedRefusalCode ? { expectedRefusalCode: body.expectedRefusalCode } : {}),
+        signedEnvelopeXdr: body.signedEnvelopeXdr,
+      },
+      {
+        config: stores.config,
+        registry: stores.registry,
+        budget: stores.budget,
+        rateLimiter: stores.rateLimiter,
+      },
+      clientBucket(request, "testnet-payment"),
+    );
+
+    if (!outcome.ok) {
+      await databaseClient
+        .update(paymentIntents)
+        .set({ status: "failed", refusalReason: outcome.message })
+        .where(eq(paymentIntents.idempotencyKey, body.idempotencyKey));
+      return errorJson(outcome.httpStatus, outcome.code, outcome.message, {
+        ...(outcome.issues ? { issues: outcome.issues } : {}),
+      });
+    }
+
+    const result = outcome.result;
+    let proof: unknown = null;
+    if (result.status === "submitted" || result.status === "failed_on_chain") {
+      const kind = result.status === "submitted" ? "payment" : "recorded_refusal";
+      const validation = validateProofRow({
+        id: `proof_${result.txHash.slice(0, 32)}`,
+        kind,
+        network: "testnet",
+        txHash: result.txHash,
+        ...(result.ledger ? { ledger: result.ledger } : {}),
+        smartAccount: bundle.household.smartAccount,
+        seller: destination,
+        token: TESTNET.usdcSac,
+        amountStroops: body.amountStroops,
+        amountKobo,
+        refusalCode: kind === "recorded_refusal" ? result.refusal?.code : null,
+        attestation:
+          kind === "payment"
+            ? "Testnet USDC payment to seller claim address; no naira bank credit claimed."
+            : "Recorded testnet refusal; balances unchanged apart from fee.",
+      });
+      if (validation.ok) {
+        proof = validation.row;
+        await databaseClient
+          .insert(proofRows)
+          .values({
+            id: validation.row.id,
+            householdId: auth.actor.householdId,
+            kind: validation.row.kind,
+            network: "testnet",
+            simulated: false,
+            txHash: validation.row.txHash,
+            ledger: validation.row.ledger,
+            smartAccount: validation.row.smartAccount,
+            seller: validation.row.seller,
+            token: validation.row.token,
+            amountStroops: validation.row.amountStroops,
+            amountKobo: validation.row.amountKobo,
+            refusalCode: validation.row.refusalCode,
+            sellerName: seller?.displayName ?? "",
+            consentTier: "public_anonymous",
+            attestation: validation.row.attestation,
+            createdAt: new Date(validation.row.createdAt),
+          })
+          .onConflictDoNothing();
+      }
+    }
+
+    await databaseClient
+      .update(paymentIntents)
+      .set({
+        status:
+          result.status === "submitted"
+            ? "confirmed"
+            : result.status === "failed_on_chain"
+              ? "refused"
+              : "submitted",
+        txHash: result.txHash,
+        refusalReason: result.refusal ? `${result.refusal.title} (${result.refusal.code})` : null,
+      })
+      .where(eq(paymentIntents.idempotencyKey, body.idempotencyKey));
+
+    return json(
+      {
+        ok: true,
+        network: "testnet",
+        ...result,
+        proof,
+        bundle: await getBundle(databaseClient, auth.actor.householdId),
+      },
+      outcome.httpStatus,
+    );
+  } catch (error) {
+    return errorJson(400, "payment_failed", error instanceof Error ? error.message : "payment failed");
+  }
+}
