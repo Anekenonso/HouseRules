@@ -1,5 +1,9 @@
+export type ReceiptRole = "payer" | "spender" | "seller";
+
 export type PaymentReceipt = {
   householdId: string;
+  actorId: string;
+  role: ReceiptRole;
   kind: "success" | "info";
   title: string;
   detail: string;
@@ -9,12 +13,26 @@ export type PaymentReceipt = {
   createdAtMs: number;
 };
 
-export function paymentReceiptStorageKey(householdId: string): string {
-  return `houserules.testnet.payment-receipt.${householdId}`;
+export const LEGACY_PAYMENT_RECEIPT_STORAGE_PREFIX =
+  "houserules.testnet.payment-receipt.";
+
+export function isReceiptForActor(
+  receipt: PaymentReceipt | null,
+  actor: { householdId: string; actorId: string; role: ReceiptRole } | null | undefined,
+): receipt is PaymentReceipt {
+  return Boolean(
+    receipt &&
+      actor &&
+      receipt.householdId === actor.householdId &&
+      receipt.actorId === actor.actorId &&
+      receipt.role === actor.role,
+  );
 }
 
 export function buildPaymentReceipt(input: {
   householdId: string;
+  actorId: string;
+  role: ReceiptRole;
   status: string;
   txHash: string;
   amountLabel: string;
@@ -37,6 +55,8 @@ export function buildPaymentReceipt(input: {
   ];
   return {
     householdId: input.householdId,
+    actorId: input.actorId,
+    role: input.role,
     kind: submitted || refused ? "success" : "info",
     title: submitted
       ? "✓ Payment confirmed"
@@ -59,29 +79,3 @@ export function buildPaymentReceipt(input: {
   };
 }
 
-export function parsePaymentReceipt(
-  raw: string | null,
-  householdId: string,
-): PaymentReceipt | null {
-  if (!raw) return null;
-  try {
-    const value = JSON.parse(raw) as Partial<PaymentReceipt>;
-    if (
-      value.householdId !== householdId ||
-      (value.kind !== "success" && value.kind !== "info") ||
-      typeof value.title !== "string" ||
-      typeof value.detail !== "string" ||
-      !Array.isArray(value.lines) ||
-      value.lines.some((line) => typeof line !== "string") ||
-      typeof value.nextStep !== "string" ||
-      typeof value.hash !== "string" ||
-      !/^[0-9a-f]{64}$/i.test(value.hash) ||
-      typeof value.createdAtMs !== "number"
-    ) {
-      return null;
-    }
-    return value as PaymentReceipt;
-  } catch {
-    return null;
-  }
-}

@@ -43,8 +43,8 @@ import { householdNextStep } from "@/lib/testnet/next-step";
 import { plainChainError } from "@/lib/testnet/seller-readiness";
 import {
   buildPaymentReceipt,
-  parsePaymentReceipt,
-  paymentReceiptStorageKey,
+  isReceiptForActor,
+  LEGACY_PAYMENT_RECEIPT_STORAGE_PREFIX,
   type PaymentReceipt,
 } from "@/lib/testnet/payment-receipt";
 import { probeAmountStroops, PROBE_REFUSAL_CODE } from "@/lib/testnet/probes";
@@ -117,6 +117,25 @@ type Banner = {
   lines?: string[];
   nextStep?: string;
 };
+type ScopedBanner = {
+  householdId: string;
+  actorId: string;
+  role: Role;
+  banner: Banner;
+};
+
+function clearLegacyReceiptStorage() {
+  // Receipts from earlier builds were persisted per household and followed
+  // every role on the phone. They are transient now: delete, never read.
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key?.startsWith(LEGACY_PAYMENT_RECEIPT_STORAGE_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => storage.removeItem(key));
+  }
+}
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -271,7 +290,15 @@ function identityFromRow(row: {
   };
 }
 
-function BannerView({ banner, onDismiss }: { banner: Banner | null; onDismiss?: () => void }) {
+function BannerView({
+  banner,
+  onDismiss,
+  dismissLabel = "Dismiss",
+}: {
+  banner: Banner | null;
+  onDismiss?: () => void;
+  dismissLabel?: string;
+}) {
   if (!banner) return null;
   return (
     <div
@@ -310,7 +337,7 @@ function BannerView({ banner, onDismiss }: { banner: Banner | null; onDismiss?: 
           className="mt-3 text-sm font-extrabold underline"
           onClick={onDismiss}
         >
-          Dismiss receipt
+          {dismissLabel}
         </button>
       ) : null}
     </div>
@@ -594,7 +621,9 @@ export function TestnetFlow() {
     "Checking your testnet household…",
   );
   const busy = busyLabel !== null;
-  const [banner, setBanner] = useState<Banner | null>(null);
+  const [scopedBanner, setScopedBanner] = useState<ScopedBanner | null>(null);
+  // Only before any household/actor exists (create-household errors).
+  const [preHouseholdBanner, setPreHouseholdBanner] = useState<Banner | null>(null);
   const [paymentReceipt, setPaymentReceipt] = useState<PaymentReceipt | null>(null);
   const [firstName, setFirstName] = useState("Austin");
   const [cap, setCap] = useState("2");
@@ -616,13 +645,18 @@ export function TestnetFlow() {
       relayerPublicKey: next.relayerPublicKey ?? current?.relayerPublicKey ?? null,
       probeDestination: next.probeDestination ?? current?.probeDestination ?? null,
     }));
-    setPaymentReceipt((current) =>
-      current?.householdId === next.actor.householdId
+    // A receipt belongs to the actor who just acted, in this page session
+    // only. Any actor change (switch/recover/refresh load for another role)
+    // clears it; it is never restored from storage.
+    setPaymentReceipt((current) => (isReceiptForActor(current, next.actor) ? current : null));
+    setPreHouseholdBanner(null);
+    setScopedBanner((current) =>
+      current &&
+      current.householdId === next.actor.householdId &&
+      current.actorId === next.actor.actorId &&
+      current.role === next.actor.role
         ? current
-        : parsePaymentReceipt(
-            window.localStorage.getItem(paymentReceiptStorageKey(next.actor.householdId)),
-            next.actor.householdId,
-          ),
+        : null,
     );
     const approvedSellers = next.bundle.sellers.filter((seller) => seller.status === "approved");
     setSellerId((current) =>
@@ -644,18 +678,25 @@ export function TestnetFlow() {
     }
   }, []);
 
-  const load = useCallback(async (preserveData = false) => {
-    try {
-      const next = await api<HouseholdData>("/api/testnet/household");
-      applyData(next);
-      return true;
-    } catch {
-      if (!preserveData) setData(null);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [applyData]);
+  const load = useCallback(
+    async (preserveData = false): Promise<HouseholdData | null> => {
+      try {
+        const next = await api<HouseholdData>("/api/testnet/household");
+        applyData(next);
+        return next;
+      } catch {
+        if (!preserveData) setData(null);
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applyData],
+  );
+
+  useEffect(() => {
+    clearLegacyReceiptStorage();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -697,24 +738,72 @@ export function TestnetFlow() {
   }, [data]);
 
   function dismissPaymentReceipt() {
-    if (paymentReceipt) {
-      window.localStorage.removeItem(paymentReceiptStorageKey(paymentReceipt.householdId));
-    }
     setPaymentReceipt(null);
   }
 
+  function dismissBanner() {
+    setScopedBanner(null);
+  }
+
+  function clearConfirmations() {
+    setPaymentReceipt(null);
+    setScopedBanner(null);
+    setPreHouseholdBanner(null);
+  }
+
   async function run(title: string, action: () => Promise<Banner | null>) {
+    // Every new action replaces the previous confirmation. Nothing from an
+    // earlier action, role, or page load may linger into this one.
+    clearConfirmations();
     setBusyLabel(title);
-    setBanner({ kind: "info", title, detail: "Approve on this phone if prompted, then wait here." });
-    try {
-      setBanner(await action());
-      await load(true);
-    } catch (error) {
-      setBanner({
-        kind: "error",
-        title: "✕ Not done",
-        detail: plainChainError(error instanceof Error ? error.message : "Something failed. Nothing was hidden."),
+    const actorAtStart = data?.actor ?? null;
+    if (!actorAtStart) {
+      setPreHouseholdBanner({
+        kind: "info",
+        title,
+        detail: "Approve on this phone if prompted, then wait here.",
       });
+    }
+    if (actorAtStart) {
+      setScopedBanner({
+        ...actorAtStart,
+        banner: { kind: "info", title, detail: "Approve on this phone if prompted, then wait here." },
+      });
+    }
+    try {
+      const result = await action();
+      const next = await load(true);
+      const actor = next?.actor ?? actorAtStart;
+      // Scope the confirmation to whoever acted (after a switch/recover or
+      // household creation that is the newly loaded actor). Pause/resume/
+      // revoke therefore confirm to the payer only.
+      setScopedBanner(result && actor ? { ...actor, banner: result } : null);
+      if (!actor) setPreHouseholdBanner(result);
+    } catch (error) {
+      const actor = data?.actor ?? actorAtStart;
+      setScopedBanner(
+        actor
+          ? {
+              ...actor,
+              banner: {
+                kind: "error",
+                title: "✕ Not done",
+                detail: plainChainError(
+                  error instanceof Error ? error.message : "Something failed. Nothing was hidden.",
+                ),
+              },
+            }
+          : null,
+      );
+      if (!actor) {
+        setPreHouseholdBanner({
+          kind: "error",
+          title: "✕ Not done",
+          detail: plainChainError(
+            error instanceof Error ? error.message : "Something failed. Nothing was hidden.",
+          ),
+        });
+      }
     } finally {
       setPin("");
       setConfirmRevoke(false);
@@ -723,34 +812,49 @@ export function TestnetFlow() {
   }
 
   async function copyInvite(link: string) {
+    clearConfirmations();
     setBusyLabel("Copying invite link…");
     try {
       await navigator.clipboard.writeText(link);
-      setBanner({
-        kind: "success",
-        title: "✓ Invite link copied",
-        detail: "Paste it to the invited person. It is single-use and expires in 72 hours.",
-      });
+      if (data) {
+        setScopedBanner({
+          ...data.actor,
+          banner: {
+            kind: "success",
+            title: "✓ Invite link copied",
+            detail: "Paste it to the invited person. It is single-use and expires in 72 hours.",
+          },
+        });
+      }
     } catch {
-      setBanner({
-        kind: "error",
-        title: "✕ Could not copy invite link",
-        detail: "Copy the link text manually instead. Nothing was sent.",
-      });
+      if (data) {
+        setScopedBanner({
+          ...data.actor,
+          banner: {
+            kind: "error",
+            title: "✕ Could not copy invite link",
+            detail: "Copy the link text manually instead. Nothing was sent.",
+          },
+        });
+      }
     } finally {
       setBusyLabel(null);
     }
   }
 
   async function refreshHousehold() {
+    clearConfirmations();
     setBusyLabel("Refreshing household…");
     try {
-      const ok = await load(true);
-      if (!ok) {
-        setBanner({
-          kind: "error",
-          title: "✕ Could not refresh household",
-          detail: "Your current household screen is unchanged. Check connection and try again.",
+      const next = await load(true);
+      if (!next && data) {
+        setScopedBanner({
+          ...data.actor,
+          banner: {
+            kind: "error",
+            title: "✕ Could not refresh household",
+            detail: "Your current household screen is unchanged. Check connection and try again.",
+          },
         });
       }
     } finally {
@@ -810,6 +914,7 @@ export function TestnetFlow() {
   }
 
   async function switchRole(target: SwitchTarget) {
+    clearConfirmations();
     setPin("");
     setConfirmRevoke(false);
     await run(`Switching to ${target.role}…`, async () => {
@@ -833,6 +938,7 @@ export function TestnetFlow() {
   }
 
   async function recoverRole(target: SwitchTarget) {
+    clearConfirmations();
     await run(`Recovering ${target.role} session…`, async () => {
       const identity = identityFromRow(target);
       const challenge = await api<{ digest: string; signerKind: SignerIdentity["kind"] }>(
@@ -1016,6 +1122,8 @@ export function TestnetFlow() {
       if (sellerClaimBalance !== null) setSellerBalance(sellerClaimBalance);
       const receipt = buildPaymentReceipt({
         householdId: data.actor.householdId,
+        actorId: data.actor.actorId,
+        role: data.actor.role,
         status: result.status,
         txHash: result.txHash,
         amountLabel: formatUsdc(amountStroops),
@@ -1025,10 +1133,8 @@ export function TestnetFlow() {
         sellerBalanceLabel:
           sellerClaimBalance === null ? null : formatUsdc(sellerClaimBalance),
       });
-      window.localStorage.setItem(
-        paymentReceiptStorageKey(receipt.householdId),
-        JSON.stringify(receipt),
-      );
+      // In-memory only, scoped to this spender. Refresh, role switch, a
+      // new action, or Dismiss receipt clears it.
       setPaymentReceipt(receipt);
       window.setTimeout(() => {
         document
@@ -1085,7 +1191,7 @@ export function TestnetFlow() {
           </p>
         </div>
         <TestnetLabel />
-        <BannerView banner={banner} />
+        <BannerView banner={preHouseholdBanner} onDismiss={() => setPreHouseholdBanner(null)} />
         <Card>
           <div className="space-y-4">
             <Field id="payer-name" label="Payer first name">
@@ -1172,10 +1278,14 @@ export function TestnetFlow() {
       } else {
         setPin("");
         document.getElementById("role-switcher")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        setBanner({
-          kind: "info",
-          title: `Recover ${target.role} on this phone`,
-          detail: `Tap Recover ${target.role} below, then enter that role's PIN in the recovery card.`,
+        clearConfirmations();
+        setScopedBanner({
+          ...actor,
+          banner: {
+            kind: "info",
+            title: `Recover ${target.role} on this phone`,
+            detail: `Tap Recover ${target.role} below, then enter that role's PIN in the recovery card.`,
+          },
         });
       }
     }
@@ -1196,9 +1306,23 @@ export function TestnetFlow() {
         </p>
       </div>
       <TestnetLabel />
-      <BannerView banner={banner} />
+      <BannerView
+        banner={
+          scopedBanner &&
+          scopedBanner.householdId === actor.householdId &&
+          scopedBanner.actorId === actor.actorId &&
+          scopedBanner.role === actor.role
+            ? scopedBanner.banner
+            : null
+        }
+        onDismiss={dismissBanner}
+      />
       <div id="payment-receipt">
-        <BannerView banner={paymentReceipt} onDismiss={dismissPaymentReceipt} />
+        <BannerView
+          banner={isReceiptForActor(paymentReceipt, actor) ? paymentReceipt : null}
+          onDismiss={dismissPaymentReceipt}
+          dismissLabel="Dismiss receipt"
+        />
       </div>
 
       <Card>
