@@ -17,6 +17,13 @@ import {
   type AuthDigestSigner,
 } from "smart-account-kit";
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
+import {
+  accountContextKey,
+  externalVerifierOf,
+  mergeSorobanData,
+  simulationData,
+  verifierFootprintKeys,
+} from "@/lib/stellar/refusal-footprint";
 import { contractSigner } from "@/lib/auth/signer-identity";
 import { TESTNET, type SignerIdentity } from "./constants";
 import { plainChainError } from "./seller-readiness";
@@ -105,6 +112,83 @@ export async function signExternalAuthEntry(args: {
   return signed;
 }
 
+/**
+ * Footprint sources for a submitted refusal. Recording-mode simulation
+ * does not run `__check_auth`, so its footprint misses the auth
+ * storage (ContextRuleData/PolicyData/SignerData, guard allowlist,
+ * spending-limit history, verifier instance/code) and a refusal
+ * assembled from it alone dies with sceStorage:scecExceededLimit
+ * before either policy can refuse. These read simulations touch
+ * exactly that storage; their footprints are merged with the payment
+ * simulation's. Gathered before signing so the auth-expiry clock
+ * starts after the extra round trips. A read that fails is skipped —
+ * the remaining sources still cover most keys.
+ */
+async function authFootprintSources(args: {
+  relayerPublicKey: string;
+  account: string;
+  ruleId: number;
+  signer: AuthDigestSigner;
+}): Promise<{
+  datas: xdr.SorobanTransactionData[];
+  extraReadOnly: xdr.LedgerKey[];
+  extraReadWrite: xdr.LedgerKey[];
+}> {
+  const readOps = [
+    Operation.invokeContractFunction({
+      contract: args.account,
+      function: "get_context_rule",
+      args: [nativeToScVal(args.ruleId, { type: "u32" })],
+      auth: [],
+    }),
+    Operation.invokeContractFunction({
+      contract: TESTNET.recipientGuard,
+      function: "get_recipients",
+      args: [
+        Address.fromString(args.account).toScVal(),
+        nativeToScVal(args.ruleId, { type: "u32" }),
+      ],
+      auth: [],
+    }),
+    Operation.invokeContractFunction({
+      contract: TESTNET.spendingLimit,
+      function: "get_spending_limit_data",
+      args: [
+        nativeToScVal(args.ruleId, { type: "u32" }),
+        Address.fromString(args.account).toScVal(),
+      ],
+      auth: [],
+    }),
+  ];
+  const datas: xdr.SorobanTransactionData[] = [];
+  for (const op of readOps) {
+    try {
+      const sim = await server.simulateTransaction(
+        await build(args.relayerPublicKey, op),
+      );
+      const data = simulationData(sim);
+      if (data && !rpc.Api.isSimulationError(sim)) datas.push(data);
+    } catch {
+      // Skip: merged footprint keeps the other sources.
+    }
+  }
+  const verifier = externalVerifierOf(args.signer.signer);
+  const extraReadOnly = verifier
+    ? await verifierFootprintKeys(server, verifier)
+    : [];
+  return {
+    datas,
+    extraReadOnly,
+    // The spending-limit policy records spend history during
+    // enforcement, so its per-account entry must be read-write (as in
+    // a successful payment's footprint), not the read-only key the
+    // get_spending_limit_data simulation returns.
+    extraReadWrite: [
+      accountContextKey(TESTNET.spendingLimit, args.account, args.ruleId),
+    ],
+  };
+}
+
 async function signInvoke(args: {
   relayerPublicKey: string;
   account: string;
@@ -134,6 +218,14 @@ async function signInvoke(args: {
     return creds && Address.fromScAddress(creds.address).toString() === args.account;
   });
   if (!entry) throw new Error("simulation returned no smart-account auth entry");
+  const footprint = args.submitRefusal
+    ? await authFootprintSources({
+        relayerPublicKey: args.relayerPublicKey,
+        account: args.account,
+        ruleId: args.ruleId,
+        signer: args.signer,
+      })
+    : null;
   const expiration = (await server.getLatestLedger()).sequence + 100;
   const signed = args.walletMutation
     ? await signExternalAuthEntry({
@@ -157,22 +249,27 @@ async function signInvoke(args: {
     // over-cap/unapproved refusal, and never show the raw host error.
     const plain = plainChainError(sim1.error);
     if (!args.submitRefusal || plain !== sim1.error) throw new Error(plain);
-    const assembled = rpc.assembleTransaction(tx0, sim0).build();
+    // Assemble from the merged footprint (payment simulation + auth
+    // read simulations + any footprint the error response carried),
+    // never from the recording-mode simulation alone: that footprint
+    // lacks the __check_auth storage and the submitted transaction
+    // would trap on sceStorage:scecExceededLimit instead of being
+    // refused by the guard/spending-limit policy (4108/3221).
+    const datas = [
+      simulationData(sim0),
+      ...(footprint?.datas ?? []),
+      simulationData(sim1),
+    ].filter((data): data is xdr.SorobanTransactionData => data !== null);
+    const merged = mergeSorobanData(datas, {
+      extraReadOnly: footprint?.extraReadOnly,
+      extraReadWrite: footprint?.extraReadWrite,
+    });
     const refusal = new TransactionBuilder(await server.getAccount(args.relayerPublicKey), {
-      fee: assembled.fee,
+      fee: "1000000", // inclusion only; builder adds merged.resourceFee
       networkPassphrase: Networks.TESTNET,
     })
-      .addOperation(
-        Operation.invokeHostFunction({
-          func: (assembled.operations[0] as { func: xdr.HostFunction }).func,
-          auth: [signed],
-        }),
-      )
-      .setSorobanData(
-        ((assembled.toEnvelope() as xdr.TransactionEnvelopeTx).v1.tx.ext as {
-          sorobanData: xdr.SorobanTransactionData;
-        }).sorobanData,
-      )
+      .addOperation(op([signed]))
+      .setSorobanData(merged)
       .setTimeout(120)
       .build();
     return refusal.toXDR();
