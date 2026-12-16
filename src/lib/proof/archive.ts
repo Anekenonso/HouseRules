@@ -145,7 +145,7 @@ function provesLabel(kind: ProofKind, refusalCode?: number | null): string {
     case "simulated_refusal":
       return "Simulated only — proves nothing on-chain. No hash, never pitched as rejection proof.";
     case "seller_exit":
-      return "Proves the on-chain leg of the seller exit; any downstream naira payout is a separate, labelled leg.";
+      return "Proves the seller cash-out step on Stellar; any naira payout after that is a separate step and is marked separately.";
   }
 }
 

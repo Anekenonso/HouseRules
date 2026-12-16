@@ -145,7 +145,7 @@ export function SpenderPay() {
               receipt number here; the seller balance and payer feed have updated in this example.
             </p>
             <p className="mt-2 flex justify-center gap-4 text-sm font-bold text-pine">
-              <Link href="/seller/claim">See seller claim →</Link>
+              <Link href="/seller/claim">See seller balance →</Link>
               <Link href="/proof">See the receipt →</Link>
             </p>
         </ResultPanel>
@@ -158,7 +158,7 @@ export function SpenderPay() {
             <p className="mt-1 text-sm font-semibold">{result.verdict.nextStep}</p>
             <p className="mt-2 text-xs text-muted">
               Example refusal — no public receipt, balances unchanged. A
-              recorded refusal must be a deliberately submitted failed transaction (see the archived
+              saved refusal must be a real payment attempt the rules refused (see the saved
               testnet rows on the proof page).
             </p>
             <p className="mt-2 text-sm font-bold text-pine"><Link href="/proof">See proof of this refusal →</Link></p>

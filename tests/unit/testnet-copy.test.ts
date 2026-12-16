@@ -6,9 +6,9 @@ const doc = readFileSync("docs/TESTNET-REAL-FLOW.md", "utf8");
 
 describe("real testnet copy guard", () => {
   it("labels test value and proof limits", () => {
-    expect(ui).toContain("Testnet only: test USDC");
+    expect(ui).toContain("Test preview only: test dollars");
     expect(ui).toContain("no naira bank/OPay credit is claimed");
-    expect(ui).toContain("Simulated refusals elsewhere remain hashless");
+    expect(ui).toContain("Example refusals elsewhere have no public receipt");
     expect(doc).toContain("No mainnet and no tester money");
     expect(doc).toContain("WebAuthn verifier payment/admin signing");
     expect(doc).toContain("UNVERIFIED");
@@ -30,9 +30,9 @@ describe("handover cleanup", () => {
     expect(ui).toContain("Links stay hidden");
     expect(ui).toContain("writeSavedInvites(next.actor.householdId, restored)");
   });
-  it("hides controlled destination balance and full claim address", () => {
-    expect(ui).not.toContain("controlled test account (not an approved seller) claim balance");
+  it("hides controlled destination balance and full receiving address", () => {
+    expect(ui).not.toContain("controlled test account (not an approved seller) balance");
     expect(ui).toContain('probe === "unapproved" || sellerClaimBalance === null ? null');
-    expect(ui).toContain('Claim address: {short(actorRow');
+    expect(ui).toContain('Receiving address: {short(actorRow');
   });
 });

@@ -349,7 +349,7 @@ function BannerView({
 function TestnetLabel() {
   return (
     <p className="flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-2 text-xs font-bold text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-      Testnet only: test USDC, no real money, and no naira bank/OPay credit is claimed.
+      Test preview only: test dollars, no real money, and no naira bank/OPay credit is claimed.
     </p>
   );
 }
@@ -541,7 +541,7 @@ function SpenderPaymentCard({
   const trustlineBlocked = selectedSeller?.trustlineReady === false;
   return (
     <Card>
-      <div id="pay-approved-seller">
+      <div id="pay-approved-seller" className="scroll-mt-24">
         <h2 className="text-[17px] font-extrabold leading-[1.2]">Pay a seller</h2>
         <p className="mt-1 text-sm text-muted">
           Choose the seller and amount first. Enter your PIN last, just before you confirm.
@@ -576,7 +576,7 @@ function SpenderPaymentCard({
             <PinField
               id="spender-pin"
               label="3. Spender PIN"
-              hint={`Enter ${spenderName}'s spender PIN last. It clears after signing and when you switch role.`}
+              hint={`Enter ${spenderName}'s spender PIN last. It clears after you confirm and when you switch role.`}
               pin={pin}
               setPin={setPin}
               disabled={busy}
@@ -599,7 +599,7 @@ function SpenderPaymentCard({
             </Button>
           </div>
           <p className="text-sm text-muted">
-            Optional: try a payment the rules must refuse and keep the public receipt. Amounts are fixed. Enter your PIN again before each check. Simulated refusals elsewhere remain hashless.
+            Optional: try a payment the rules must refuse and keep the public receipt. Amounts are fixed. Enter your PIN again before each check. Example refusals elsewhere have no public receipt.
           </p>
         </div>
       </div>
@@ -880,7 +880,7 @@ export function TestnetFlow() {
       return {
         kind: "success",
         title: "✓ Household created",
-        detail: "Next: invite the spender, then invite a seller. Activation deploys the ruled account.",
+        detail: "Next: invite the spender, then invite a seller. Then switch on the household account.",
       };
     });
   }
@@ -1020,7 +1020,7 @@ export function TestnetFlow() {
   }
 
   async function activate() {
-    await run("Deploying + funding ruled account…", async () => {
+    await run("Setting up household account…", async () => {
       const result = await api<{ smartAccount: string; deployTxHash: string | null; fundTxHash: string | null }>(
         "/api/testnet/activate",
         {},
@@ -1397,6 +1397,7 @@ export function TestnetFlow() {
 
           {!bundle.household.smartAccount ? (
             <Card>
+              <div id="household-rules" className="scroll-mt-24">
               <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch on the rules</h2>
               <p className="mt-1 text-sm text-muted">
                 Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars. No PIN or fingerprint is needed for this step.
@@ -1404,10 +1405,11 @@ export function TestnetFlow() {
               <Button className="mt-3 w-full" disabled={busy || !spender || approvedSellers.length === 0} onClick={() => void activate()}>
                 Switch on and add 10 test dollars
               </Button>
+              </div>
             </Card>
           ) : (
             <Card>
-              <div id="payer-controls"><h2 className="text-[17px] font-extrabold leading-[1.2]">Your controls</h2>
+              <div id="payer-controls" className="scroll-mt-24"><h2 className="text-[17px] font-extrabold leading-[1.2]">Your controls</h2>
               <p className="mt-1 text-sm text-muted">
                 Pause stops payments straight away. Resume allows them again. Revoke ends this spender’s access. Enter your PIN last.
               </p>
@@ -1416,7 +1418,7 @@ export function TestnetFlow() {
                   <PinField
                     id="payer-pin"
                     label="Payer PIN"
-                    hint={`Enter ${actorName}'s payer PIN last. It clears after the control is signed and when you switch role.`}
+                    hint={`Enter ${actorName}'s payer PIN last. It clears after you confirm and when you switch role.`}
                     pin={pin}
                     setPin={setPin}
                     disabled={busy}
@@ -1479,10 +1481,10 @@ export function TestnetFlow() {
 
       {actor.role === "seller" ? (
         <Card>
-          <div id="seller-claim">
+          <div id="seller-claim" className="scroll-mt-24">
           <h2 className="text-[17px] font-extrabold leading-[1.2]">Money waiting for you</h2>
           <p className="mt-1 text-sm font-semibold">
-            Claim address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
+            Receiving address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
           </p>
           {ownSeller?.trustlineReady === true ? (
             <p role="status" className="mt-3 rounded-2xl border-2 border-pine bg-mint px-4 py-3 text-sm font-bold text-pine-dark">
@@ -1507,7 +1509,7 @@ export function TestnetFlow() {
               <PinField
                 id="seller-pin"
                 label="Seller PIN"
-                hint={`Enter ${actorName}'s seller PIN last, just before signing. It clears after signing and when you switch role.`}
+                hint={`Enter ${actorName}'s seller PIN last, just before you confirm. It clears after you confirm and when you switch role.`}
                 pin={pin}
                 setPin={setPin}
                 disabled={busy}

@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       : undefined;
     if (body.sellerId && !seller) throw new Error("seller is not in this household");
     const destination = seller?.claimAddress ?? body.destination;
-    if (!destination) throw new Error("seller claim address is missing");
+    if (!destination) throw new Error("seller receiving address is missing");
     if (body.purpose === "payment" && (!seller || seller.status !== "approved")) {
       throw new Error("approved seller required for a payment; use recorded refusal to probe rules");
     }
@@ -175,7 +175,7 @@ export async function POST(request: Request) {
           kind === "recorded_refusal" ? (result.refusal?.code ?? null) : null,
         attestation:
           kind === "payment"
-            ? "Testnet USDC payment to seller claim address; no naira bank credit claimed."
+            ? "Test dollars paid to the seller; no naira bank credit claimed."
             : result.refusal
               ? "Recorded testnet refusal; balances unchanged apart from fee."
               : "Recorded testnet refusal; refusal reason not decoded from diagnostics; balances unchanged apart from fee.",

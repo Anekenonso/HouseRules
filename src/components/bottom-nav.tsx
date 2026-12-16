@@ -1,12 +1,14 @@
 "use client";
 /**
- * Bottom navigation mirroring the mockup's five destinations:
- * Home, Rules, Pay, Seller, Proof. Pricing is off-tab via the
- * home teaser; the real testnet household and enrol test are reached
- * from home, exactly as pricing is reached off-tab in the mockup.
+ * One bottom navigation everywhere, mirroring the mockup's five
+ * destinations: Home, Rules, Pay, Seller, Proof. On the real
+ * household routes the same five tabs anchor into the household
+ * sections instead of leaving for the example screens, so the
+ * premium mockup system and the real flow share one nav.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const ICONS = {
   Home: <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1Z" />,
@@ -16,24 +18,58 @@ const ICONS = {
   Proof: <><path d="M12 3 5 5.5v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10v-5Z" /><path d="m9 11.5 2 2 4-4.5" strokeLinecap="round" strokeLinejoin="round" /></>,
 } as const;
 
-const NAV = [
+type Label = keyof typeof ICONS;
+
+const DEMO_NAV: ReadonlyArray<readonly [Label, string]> = [
   ["Home", "/"],
   ["Rules", "/payer/rules"],
   ["Pay", "/spender/pay"],
   ["Seller", "/seller/claim"],
   ["Proof", "/proof"],
-] as const;
+];
+
+/** Same five tabs; Rules/Pay/Seller jump to the household sections. */
+const HOUSEHOLD_NAV: ReadonlyArray<readonly [Label, string]> = [
+  ["Home", "/"],
+  ["Rules", "/testnet#payer-controls"],
+  ["Pay", "/testnet#pay-approved-seller"],
+  ["Seller", "/testnet#seller-claim"],
+  ["Proof", "/proof"],
+];
 
 export function BottomNav() {
   const pathname = usePathname();
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [pathname]);
+
+  const household = pathname.startsWith("/testnet") || pathname.startsWith("/enrol");
+  const nav = household ? HOUSEHOLD_NAV : DEMO_NAV;
+
+  function isActive(label: Label, href: string): boolean {
+    if (label === "Home") return pathname === "/" || pathname === "/payer";
+    if (label === "Proof") return pathname === "/proof" || pathname.startsWith("/proof/");
+    if (household) {
+      if (!pathname.startsWith("/testnet")) return false;
+      const anchor = href.split("#")[1];
+      if (label === "Rules") return hash === "" || hash === `#${anchor}` || hash === "#household-rules";
+      return hash === `#${anchor}`;
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 border-t-[1.5px] border-line bg-card">
       <div className="mx-auto grid max-w-[402px] grid-cols-5 gap-0.5 px-2 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
-        {NAV.map(([label, href]) => {
-          const active = href === "/" ? pathname === "/" || pathname === "/payer" : pathname === href || pathname.startsWith(`${href}/`);
+        {nav.map(([label, href]) => {
+          const active = isActive(label, href);
           return (
             <Link
-              key={href}
+              key={label}
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-[54px] flex-col items-center justify-center gap-[3px] rounded-[14px] px-0.5 py-[7px] text-center text-xs font-extrabold transition-colors ${

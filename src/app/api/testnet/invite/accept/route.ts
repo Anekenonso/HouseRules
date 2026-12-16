@@ -30,13 +30,13 @@ export async function POST(request: Request) {
     if (!invite) return errorJson(404, "invite_invalid", "invite is invalid, expired, or already used");
     if (invite.role === "seller") {
       if (body.signer.kind !== "pin-ed25519") {
-        throw new Error("seller claim needs the PIN device key so the claim address can hold testnet USDC");
+        throw new Error("seller setup needs a PIN on this phone so payments can be received");
       }
       if (!body.claimAddress || !StrKey.isValidEd25519PublicKey(body.claimAddress)) {
-        throw new Error("seller claim address is invalid");
+        throw new Error("seller receiving address is invalid");
       }
       const expected = StrKey.encodeEd25519PublicKey(Buffer.from(body.signer.publicKey, "base64url"));
-      if (expected !== body.claimAddress) throw new Error("seller claim address does not match PIN key");
+      if (expected !== body.claimAddress) throw new Error("seller receiving address does not match this phone PIN");
       await createSellerClaimAccount(body.claimAddress);
     }
     const preserved = await resolveSessionEntry(request).catch(() => null);

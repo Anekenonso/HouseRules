@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       ? bundle.sellers.find((candidate) => candidate.id === body.sellerId)
       : undefined;
     if ((body.action === "add-seller" || body.action === "remove-seller") && !seller?.claimAddress) {
-      throw new Error("seller with an enrolled claim address is required");
+      throw new Error("choose a seller who has finished setup");
     }
 
     const result = await submitAdminEnvelope({

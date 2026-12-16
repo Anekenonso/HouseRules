@@ -65,7 +65,7 @@ const STEPS: Step[] = [
   {
     title: "Proof, with its limits stated",
     do: "Open the proof page: compare these example rows with saved test receipts anyone can check.",
-    expect: "Approved testnet payment succeeded; unapproved and over-cap submissions failed with balances unchanged. A hash never proves naira landed in a bank.",
+    expect: "Approved testnet payment succeeded; unapproved and over-cap submissions failed with balances unchanged. A receipt never proves naira landed in a bank.",
     href: "/proof",
     cta: "Open proof page",
   },
@@ -85,7 +85,7 @@ export function JudgeDemo() {
         <p className="mt-1 text-sm text-white/80">
           Each step happens on the real demo screens and carries over — pause as payer and the
           spender is refused. Example payments and refusals have no public receipt; the only saved receipts are
-          the archived testnet rows in step 7.
+          the saved test receipts in step 7.
         </p>
         <p className="mt-3 text-sm font-bold" aria-live="polite">
           {doneCount} of {STEPS.length} steps done

@@ -17,13 +17,39 @@ describe("UI copy", () => {
     const chrome = readFileSync("src/components/app-chrome.tsx", "utf8");
     assert.ok(layout.includes("<AppHeader />"));
     assert.ok(layout.includes("<RouteAwareNav />"));
-    assert.ok(chrome.includes("return <AppNav />"));
     assert.ok(chrome.includes("return <BottomNav />"));
+    assert.ok(!chrome.includes("AppNav"));
     assert.ok(chrome.includes("Testnet · no real money"));
     assert.ok(chrome.includes("Demo · no real money"));
-    assert.ok(chrome.includes('["Household", "/testnet"]'));
-    assert.ok(!chrome.includes('["Payer", "/payer"]'));
-    assert.ok(!chrome.includes('["Enrol", "/enrol"]'));
+    const nav = readFileSync("src/components/bottom-nav.tsx", "utf8");
+    for (const label of ["Home", "Rules", "Pay", "Seller", "Proof"]) {
+      assert.ok(nav.includes(`["${label}",`), `missing ${label} tab`);
+    }
+    // Household routes keep the same five tabs, anchored into sections.
+    assert.ok(nav.includes('["Rules", "/testnet#payer-controls"]'));
+    assert.ok(nav.includes('["Pay", "/testnet#pay-approved-seller"]'));
+    assert.ok(nav.includes('["Seller", "/testnet#seller-claim"]'));
+    assert.ok(!nav.includes('"Household"'));
+    assert.ok(!nav.includes('"Demo"'));
+  });
+
+  it("keeps surviving jargon out of user-facing copy", () => {
+    const files = [
+      "src/lib/demo-data.ts",
+      "src/lib/testnet/payment-receipt.ts",
+      "src/components/bottom-nav.tsx",
+      "src/components/app-chrome.tsx",
+      "src/components/seller-claim.tsx",
+      "src/components/spender-pay.tsx",
+    ];
+    for (const file of files) {
+      const source = readFileSync(file, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      for (const jargon of ["claim balance", "downstream", "hashless", "ruled account", "claim address"]) {
+        assert.ok(!source.toLowerCase().includes(jargon), `${file} still says "${jargon}"`);
+      }
+    }
   });
 
   it("has no literal unicode escapes in JSX text", () => {

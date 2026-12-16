@@ -53,9 +53,9 @@ export function buildPaymentReceipt(input: {
       : refused
         ? `Attempted ${input.amountLabel}; the rules refused it on-chain.`
         : `Attempted ${input.amountLabel} to ${input.sellerName}; status: ${input.status}.`,
-    `Ruled account balance: ${input.ruledBalanceLabel ?? "refresh household to check"}.`,
+    `Household balance: ${input.ruledBalanceLabel ?? "refresh household to check"}.`,
     ...(input.sellerBalanceLabel
-      ? [`${input.sellerName} claim balance: ${input.sellerBalanceLabel}.`]
+      ? [`${input.sellerName} HouseRules balance: ${input.sellerBalanceLabel}.`]
       : []),
   ];
   return {
@@ -75,20 +75,20 @@ export function buildPaymentReceipt(input: {
     // hash with no proof row must say so, never borrow the claim.
     detail: submitted
       ? input.proofArchived
-        ? "Testnet USDC moved to the seller claim address and a proof row was archived. No naira bank/OPay credit is claimed."
-        : "Testnet USDC moved to the seller claim address, but the proof row was NOT archived — keep this hash and check the proof board. No naira bank/OPay credit is claimed."
+        ? "Test dollars moved to the seller and the receipt was saved on the proof page. No naira bank/OPay credit is claimed."
+        : "Test dollars moved to the seller, but the receipt was not saved on the proof page — keep this receipt number and check the proof page. No naira bank/OPay credit is claimed."
       : refused
         ? input.proofArchived
           ? input.refusal
-            ? "Submitted refusal hash archived as proof; balances unchanged apart from the network fee."
-            : "Submitted refusal hash archived as proof; refusal reason not decoded from diagnostics, so the hash alone does not prove which rule refused it. Balances unchanged apart from the network fee."
-          : "Submitted refusal hash was NOT archived as proof — keep this hash and check the proof board before retrying. Balances unchanged apart from the network fee."
-        : "Check the proof hash before retrying, so the same payment is not sent twice.",
+            ? "Refusal receipt saved on the proof page; balances unchanged apart from the network fee."
+            : "Refusal receipt saved on the proof page; the reason could not be read, so the receipt alone does not prove which rule refused it. Balances unchanged apart from the network fee."
+          : "Refusal receipt was not saved on the proof page — keep this receipt number and check the proof page before retrying. Balances unchanged apart from the network fee."
+        : "Check the receipt before retrying, so the same payment is not sent twice.",
     lines,
     nextStep: submitted
       ? input.paymentCountAfter && input.paymentCountAfter > 1
-        ? "Next: pay another approved seller, switch to seller to see the claim balance, or open the proof board."
-        : "Next: switch to seller to see the claim balance, or record the refusal checks."
+        ? "Next: pay another approved seller, switch to seller to see the balance, or open the proof page."
+        : "Next: switch to seller to see the balance, or try the refusal checks."
       : refused
         ? "Next: pay an approved seller within the cap, or switch to payer to pause/resume."
         : "Next: refresh the household and check the proof board before retrying.",
