@@ -1,4 +1,4 @@
-# HouseRules spike gate status (2026-12-15, gate moment 16 Dec evening)
+# HouseRules spike gate status (updated 2026-12-16, gate moment 16 Dec evening)
 
 Testnet only. No tester money before the gate passes. This doc is the
 honest ledger: closed items link evidence, open items stay UNVERIFIED.
@@ -26,7 +26,14 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
 - **Passkey/fallback implementation ready for real-phone test** —
   WebAuthn enrol/sign, webview detection + Chrome handoff, RP-ID
   domain-freeze tripwire, Ed25519 device key + PIN encrypted at rest.
-  `src/lib/auth/`, 32/32 standalone tests. Real-phone proof pending.
+  `src/lib/auth/`, 32/32 standalone tests.
+- **Real-phone passkey + PIN fallback (one phone, 2026-12-16)** —
+  payer passkey enrol PASS 10:34:06 WAT, sign test PASS 10:34:36,
+  weak PIN rejected, PIN fallback enrol PASS 10:35:21, wrong PIN
+  refused, PIN unlock+sign PASS 10:35:53; screenshot evidence,
+  frozen origin. Phone model/Android/Chrome not recorded and
+  lowest-end-roster status UNVERIFIED, so the roster-phone gate
+  item below stays open. `docs/REAL-PHONE-PASSKEY-TEST.md`.
 - **Seller claim enrolment flow** — sponsored classic claim (seller
   holds 0 XLM) + smart-passkey variant, sequencing guards, platform
   cannot-move-principal op allowlist, exact-net arithmetic refusing
@@ -41,7 +48,8 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
 
 ## Still UNVERIFIED (gate blockers if not closed by 16 Dec evening)
 
-1. Passkey enrolment/signing on roster phones incl. lowest-end phone,
+1. Passkey enrolment/signing on roster phones incl. lowest-end phone
+   (one phone passed 2026-12-16, model unknown — see above),
    WhatsApp → Chrome handoff; Ed25519 WebCrypto support on those phones.
 2. Roster: 4 family pairs + 2 sellers committed, phone/Android/browser
    per person, dignity check. **Austin TODO.**
