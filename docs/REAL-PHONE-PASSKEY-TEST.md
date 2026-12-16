@@ -50,7 +50,17 @@ on-chain, no money moved.
 
 | Step | Phone | Pass/fail | Time | Notes / evidence |
 |---|---|---|---|---|
-| 1–10 | | | | |
+| 2 (payer passkey enrol) | model unknown | PASS | 2026-12-16 10:34:06 WAT | Screenshot: green "Passkey enrolled" banner, Payer role, frozen origin `houserules-pay.vercel.app`, truncated credential ID shown |
+| 3 (payer sign test) | model unknown | PASS | 2026-12-16 10:34:36 WAT | Screenshot: green "Sign test passed" banner after fingerprint approval. Device proof only; rule-change signing on-chain not yet tested |
+| 7 (PIN fallback) | model unknown | PASS | 2026-12-16 10:34:59–10:35:53 WAT | Screenshots: weak PIN rejected, PIN fallback enrolled 10:35:21, wrong PIN refused 10:35:32, correct PIN "PIN fallback sign passed" 10:35:53 |
+| 1, 4–6, 8–10 | model unknown | UNVERIFIED | — | Not run in this session: WhatsApp handoff, spender/seller enrolment, payments, claim, kill/airplane recovery |
+
+Phone model, Android version and Chrome version were not recorded for
+the 2026-12-16 run, and whether this was the lowest-end roster phone
+is UNVERIFIED. The passkey/PIN mechanism is proven on one real phone;
+the lowest-end roster-phone gate item stays open until the roster
+phone matrix is recorded and, if this was not the lowest-end phone,
+the script is re-run there.
 
 Any step failing on the lowest-end phone = gate blocker until fixed
 or the fallback path covers it and is re-tested end to end.

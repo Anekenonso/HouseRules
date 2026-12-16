@@ -18,6 +18,9 @@ risk in writing. Open items stay **UNVERIFIED** — never a pass.
 - [ ] Real-phone passkey + device-key proof on the lowest-end roster
       phone, WhatsApp → Chrome handoff included
       (`docs/REAL-PHONE-PASSKEY-TEST.md` script, results recorded).
+      Partial 2026-12-16: payer passkey enrol/sign + PIN fallback
+      (weak/wrong PIN refused) PASS on one real phone, model unknown;
+      lowest-end status + WhatsApp handoff still UNVERIFIED.
 - [ ] Live Busha exact-net exit rehearsal recorded
       (`docs/BUSHA-EXIT-REHEARSAL.md`); until then no bank-payout or
       ₦9,800 recruitment claim — claim balance is the only claim.
