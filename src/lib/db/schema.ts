@@ -50,6 +50,17 @@ export const households = pgTable("households", {
   capWindowHours: integer("cap_window_hours"),
   rulesExpiresAt: timestamp("rules_expires_at", { withTimezone: true }),
   rulesUpdatedAt: timestamp("rules_updated_at", { withTimezone: true }),
+  // Real testnet chain state (null until activation deploys the account).
+  smartAccount: text("smart_account"),
+  token: text("token"),
+  capStroops: text("cap_stroops"),
+  spenderRuleId: integer("spender_rule_id"),
+  deployTxHash: text("deploy_tx_hash"),
+  fundTxHash: text("fund_tx_hash"),
+  chainStatus: text("chain_status")
+    .$type<"draft" | "active" | "paused" | "revoked">()
+    .notNull()
+    .default("draft"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -67,6 +78,9 @@ export const members = pgTable(
     status: text("status").$type<MemberStatus>().notNull().default("invited"),
     invitedAt: timestamp("invited_at", { withTimezone: true }).defaultNow().notNull(),
     joinedAt: timestamp("joined_at", { withTimezone: true }),
+    signerKind: text("signer_kind").$type<"passkey" | "pin-ed25519">(),
+    signerPublicKey: text("signer_public_key"),
+    credentialId: text("credential_id"),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -91,6 +105,10 @@ export const sellers = pgTable(
     coolingUntil: timestamp("cooling_until", { withTimezone: true }).notNull(),
     /** Claim enrolment completed (seller holds her own key; no secret stored). */
     claimEnrolled: boolean("claim_enrolled").notNull().default(false),
+    claimAddress: text("claim_address"),
+    signerKind: text("signer_kind").$type<"passkey" | "pin-ed25519">(),
+    signerPublicKey: text("signer_public_key"),
+    credentialId: text("credential_id"),
     addedAt: timestamp("added_at", { withTimezone: true }).defaultNow().notNull(),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -243,5 +261,51 @@ export const alerts = pgTable(
   (t) => [
     index("alerts_household_idx").on(t.householdId),
     index("alerts_household_created_idx").on(t.householdId, t.createdAt),
+  ],
+);
+
+/** Single-use invite tokens; only SHA-256 hashes are stored. */
+export const invites = pgTable(
+  "invites",
+  {
+    id: text("id").primaryKey(),
+    householdId: text("household_id")
+      .notNull()
+      .references(() => households.id),
+    role: text("role").$type<"spender" | "seller">().notNull(),
+    memberId: text("member_id"),
+    sellerId: text("seller_id"),
+    tokenHash: text("token_hash").notNull(),
+    status: text("status")
+      .$type<"pending" | "accepted" | "revoked" | "expired">()
+      .notNull()
+      .default("pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("invites_token_hash_unique").on(t.tokenHash),
+    index("invites_household_idx").on(t.householdId),
+  ],
+);
+
+/** Browser sessions; cookie carries the raw token, DB stores its hash. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    householdId: text("household_id")
+      .notNull()
+      .references(() => households.id),
+    actorId: text("actor_id").notNull(),
+    role: text("role").$type<"payer" | "spender" | "seller">().notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("sessions_token_hash_unique").on(t.tokenHash),
+    index("sessions_household_idx").on(t.householdId),
   ],
 );
