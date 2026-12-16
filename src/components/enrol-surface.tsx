@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, Eyebrow, Field, inputClass } from "@/components/ui";
+import { Badge, Button, Card, Field, inputClass } from "@/components/ui";
 import { BusyOverlay } from "@/components/busy-overlay";
 import {
   assertRpFrozen,
@@ -116,17 +116,17 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         if (cancelled) return;
         setStatus(
           decided.kind === "passkey"
-            ? "This phone can use a passkey. Enrol below, then sign once to prove it."
+            ? "This phone can use fingerprint setup. Set it up below, then check it once."
             : decided.kind === "handoff-to-browser"
               ? decided.reason
-              : `Passkey route unavailable: ${decided.reason} Use the PIN fallback below.`,
+              : `Fingerprint setup is unavailable: ${decided.reason} Use a PIN below.`,
         );
       } catch (err) {
         if (!cancelled) {
           setRoute(null);
           setDeviceSupported(false);
           setStatus(
-            `Could not finish checking this phone: ${err instanceof Error ? err.message : "unknown error"}. Try the PIN fallback below.`,
+            `Could not finish checking this phone: ${err instanceof Error ? err.message : "unknown error"}. Try a PIN below.`,
           );
         }
       } finally {
@@ -160,7 +160,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         kind === "user-cancelled-or-timeout"
           ? "Cancelled or timed out. Nothing changed."
           : kind === "already-enrolled"
-            ? "This phone already has a HouseRules passkey for this role."
+            ? "This phone is already set up for this role."
             : err instanceof Error
               ? err.message
               : "Something failed. Nothing changed.";
@@ -170,8 +170,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         detail,
         nextStep:
           kind === "already-enrolled"
-            ? "Next: tap “Sign test” and approve again."
-            : "Next: try once more, or use the PIN fallback below.",
+            ? "Next: tap “Check it works” and approve again."
+            : "Next: try once more, or use a PIN below.",
         atMs: Date.now(),
       });
       setStatus(detail);
@@ -181,8 +181,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
   }
 
   function enrol() {
-    void run("Enrolling passkey…", async () => {
-      if (!origin || origin.kind === "blocked") throw new Error(origin?.reason ?? "Checking origin…");
+    void run("Setting up fingerprint…", async () => {
+      if (!origin || origin.kind === "blocked") throw new Error(origin?.reason ?? "Checking this page…");
       assertRpFrozen({
         appUrl: window.location.origin,
         frozenRpId: FROZEN_RP_ID,
@@ -222,9 +222,9 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       setStored(record);
       return {
         kind: "success",
-        title: "✓ Passkey enrolled",
-        detail: `Passkey enrolled for ${ROLE_LABEL[role]} on this phone, public key captured for the testnet account. No money moved yet.`,
-        nextStep: "Next: tap “Sign test” and approve with fingerprint/PIN again.",
+        title: "✓ Fingerprint set up",
+        detail: `Fingerprint set up for ${ROLE_LABEL[role]} on this phone. No money moved.`,
+        nextStep: "Next: tap “Check it works” and approve with fingerprint/PIN again.",
         atMs: record.createdAtMs,
         credentialId: record.credentialId,
       };
@@ -233,7 +233,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
 
   function signTest() {
     void run("Waiting for fingerprint/PIN…", async () => {
-      if (!origin || origin.kind === "blocked") throw new Error(origin?.reason ?? "Checking origin…");
+      if (!origin || origin.kind === "blocked") throw new Error(origin?.reason ?? "Checking this page…");
       const challenge = await fetchChallenge();
       const options = buildAuthenticationOptions({
         rpId,
@@ -261,7 +261,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       }
       return {
         kind: "success",
-        title: "✓ Sign test passed",
+        title: "✓ Check it works passed",
         detail: `Fingerprint/PIN on this phone approved as ${ROLE_LABEL[role]}. Testnet device proof only — no payment was made.`,
         nextStep: "Next: report phone model + this result. Phone gate step done for this role.",
         atMs: Date.now(),
@@ -271,7 +271,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
   }
 
   function enrolFallback() {
-    void run("Enrolling PIN fallback…", async () => {
+    void run("Setting up PIN…", async () => {
       if (blocked) throw new Error(origin.reason);
       const verdict = validatePin(pin);
       if (!verdict.ok) throw new Error(verdict.reason);
@@ -281,9 +281,9 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       setPin("");
       return {
         kind: "success",
-        title: "✓ PIN fallback enrolled",
-        detail: `PIN fallback enrolled for ${ROLE_LABEL[role]}. Key stays on this phone, encrypted under your PIN.`,
-        nextStep: "Next: enter the PIN again and tap “Unlock + sign”.",
+        title: "✓ PIN set up",
+        detail: `PIN set up for ${ROLE_LABEL[role]}. It only works on this phone.`,
+        nextStep: "Next: enter the PIN again and tap “Check PIN”.",
         atMs: record.createdAtMs,
         credentialId: record.publicKey,
       };
@@ -291,8 +291,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
   }
 
   function unlockFallback() {
-    void run("Unlocking PIN fallback…", async () => {
-      if (!deviceRecord) throw new Error("No PIN fallback enrolled on this phone yet.");
+    void run("Checking PIN…", async () => {
+      if (!deviceRecord) throw new Error("No PIN is set up on this phone yet.");
       const unlocked = await unlockDeviceKey({ record: deviceRecord, pin });
       const message = new TextEncoder().encode(`HouseRules ${role} sign test`);
       const signature = await unlocked.sign(message);
@@ -305,8 +305,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       if (!ok) throw new Error("Fallback signature did not verify.");
       return {
         kind: "success",
-        title: "✓ PIN fallback sign passed",
-        detail: `PIN fallback unlock + sign passed for ${ROLE_LABEL[role]}. Device test only — no payment was made.`,
+        title: "✓ PIN check passed",
+        detail: `PIN check passed for ${ROLE_LABEL[role]}. Phone check only — no payment was made.`,
         nextStep: "Next: report phone model + this result.",
         atMs: Date.now(),
         credentialId: deviceRecord.publicKey,
@@ -321,12 +321,12 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
     setDeviceRecord(null);
     setBanner({
       kind: "info",
-      title: "Test enrolment cleared",
-      detail: "Cleared from this browser. The passkey itself may still exist in your phone credential manager.",
-      nextStep: "Next: enrol again above if you want to retest.",
+      title: "Phone setup cleared",
+      detail: "Cleared from this browser. Your phone may still keep its own fingerprint record.",
+      nextStep: "Next: set up again above if you want to retest.",
       atMs: Date.now(),
     });
-    setStatus("Test enrolment cleared from this browser.");
+    setStatus("Phone setup cleared from this browser.");
   }
 
   const handoff =
@@ -335,7 +335,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-[14px]">
       <BusyOverlay
         busy={
           busyLabel
@@ -347,11 +347,10 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         }
       />
       <div>
-        <Eyebrow>Enrol · testnet device test</Eyebrow>
-        <h1 className="mt-1 text-3xl font-extrabold">Enrol this phone</h1>
-        <p className="mt-2 text-base text-black/70">
-          Fingerprint/PIN passkey first, PIN fallback if the phone cannot. This proves the phone
-          only — no account is funded and no money moves.
+        <p className="text-[15px] font-bold text-muted">Phone setup · test preview</p>
+        <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">Set up this phone</h1>
+        <p className="mt-2 text-base text-muted">
+          Use your fingerprint if this phone supports it, or a PIN. This only checks the phone — no money moves.
         </p>
       </div>
 
@@ -361,12 +360,12 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
           tabIndex={-1}
           role={banner.kind === "error" ? "alert" : "status"}
           aria-live={banner.kind === "error" ? "assertive" : "polite"}
-          className={`rounded-3xl border-2 p-5 outline-none ${
+          className={`rounded-[22px] border-2 px-[18px] py-[22px] outline-none ${
             banner.kind === "success"
               ? "border-pine bg-mint text-pine-dark"
               : banner.kind === "error"
                 ? "border-clay bg-clay-soft text-clay"
-                : "border-black/20 bg-white text-ink"
+                : "border-line bg-card text-ink"
           }`}
         >
           <p className="text-2xl font-extrabold">{banner.title}</p>
@@ -388,7 +387,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
             onClick={() => { setRole(r); setBanner(null); }}
             aria-pressed={role === r}
             className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-              role === r ? "bg-pine text-white" : "border border-black/15 bg-white text-ink"
+              role === r ? "bg-pine text-white" : "border-[1.5px] border-line bg-card-2 text-ink"
             }`}
           >
             {ROLE_LABEL[r]}
@@ -400,52 +399,52 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         <div className="flex flex-wrap gap-2">
           <Badge tone={blocked ? "clay" : "mint"}>
             {origin === null
-              ? "Checking origin…"
+              ? "Checking this page…"
               : origin.kind === "frozen"
-                ? `Frozen origin ✓ ${FROZEN_RP_ID}`
+                ? `Correct page ✓ ${FROZEN_RP_ID}`
                 : origin.kind === "localhost-rehearsal"
-                  ? "Localhost rehearsal only"
-                  : "Wrong origin — enrolment blocked"}
+                  ? "Local rehearsal only"
+                  : "Wrong page — setup blocked"}
           </Badge>
           <Badge tone="amber">Testnet · no real money</Badge>
-          {stored ? <Badge>Passkey on this phone ✓</Badge> : null}
-          {deviceRecord ? <Badge>PIN fallback on this phone ✓</Badge> : null}
+          {stored ? <Badge>Fingerprint set up ✓</Badge> : null}
+          {deviceRecord ? <Badge>PIN set up ✓</Badge> : null}
         </div>
         <p className="mt-3 text-sm font-semibold" aria-live="polite">{status}</p>
         {blocked ? (
           <a href={`${FROZEN_ORIGIN}${enrolPath(role)}`} className="mt-3 block rounded-2xl bg-pine px-5 py-4 text-center text-base font-bold text-white">
-            Open frozen origin to enrol
+            Open the correct page
           </a>
         ) : null}
         {handoff ? (
           <a href={handoff.href} className="mt-3 block rounded-2xl bg-pine px-5 py-4 text-center text-base font-bold text-white">
-            Open in Chrome to enrol
+            Open in Chrome
           </a>
         ) : null}
-        {handoff ? <p className="mt-2 text-xs text-black/60">{handoff.instruction}</p> : null}
+        {handoff ? <p className="mt-2 text-xs text-muted">{handoff.instruction}</p> : null}
       </Card>
 
       <Card>
-        <h2 className="text-lg font-bold">1 · Passkey (fingerprint / phone PIN)</h2>
-        <p className="mt-1 text-sm text-black/70">
-          Tap Enrol, approve with fingerprint or phone PIN, then Sign test and approve again.
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">1 · Fingerprint or phone PIN</h2>
+        <p className="mt-1 text-sm text-muted">
+          Tap Set up, approve on this phone, then tap Check and approve again.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button onClick={enrol} disabled={busy || blocked || route?.kind === "handoff-to-browser"}>
-            Enrol passkey
+            Set up fingerprint
           </Button>
           <Button variant="ghost" onClick={signTest} disabled={busy || blocked || route?.kind === "handoff-to-browser"}>
-            Sign test
+            Check it works
           </Button>
         </div>
       </Card>
 
       <Card>
-        <h2 className="text-lg font-bold">2 · PIN fallback (no passkey)</h2>
-        <p className="mt-1 text-sm text-black/70">
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">2 · PIN instead</h2>
+        <p className="mt-1 text-sm text-muted">
           {deviceSupported === false
-            ? "This browser cannot create the Ed25519 device key. Use passkey or another phone."
-            : "Choose a 4–6 digit PIN that is not easy to guess. It only unlocks the key on this phone."}
+            ? "This browser cannot set up a PIN here. Use fingerprint or another phone."
+            : "Choose a 4–6 digit PIN that is not easy to guess. It only works on this phone."}
         </p>
         <div className="mt-3">
           <Field id="enrol-pin" label="PIN">
@@ -464,26 +463,24 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button onClick={enrolFallback} disabled={busy || blocked || deviceSupported === false}>
-            Enrol PIN fallback
+            Set up PIN
           </Button>
           <Button variant="ghost" onClick={unlockFallback} disabled={busy || blocked || !deviceRecord}>
-            Unlock + sign
+            Check PIN
           </Button>
         </div>
       </Card>
 
       <Card>
-        <h2 className="text-lg font-bold">What this does not do yet</h2>
-        <p className="mt-1 text-sm text-black/70">
-          No smart account is deployed, no signer is registered on-chain, and no seller balance is
-          created by this test. Those steps come after the phone gate passes. Wrong PINs and
-          cancelled prompts are findings — record them, do not call them passes.
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">What this does not do yet</h2>
+        <p className="mt-1 text-sm text-muted">
+          No household is created and no seller balance is added by this check. Those steps come later. A wrong PIN or cancelled prompt means setup did not pass.
         </p>
         <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-pine">
           <Link href="/payer">Payer →</Link>
           <Link href="/spender">Spender →</Link>
-          <Link href="/seller/claim">Seller claim →</Link>
-          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:opacity-40">Clear test enrolment</button>
+          <Link href="/seller/claim">Seller →</Link>
+          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:opacity-40">Clear this setup</button>
         </div>
       </Card>
     </div>

@@ -49,3 +49,48 @@ live https://houserules-pay.vercel.app and `main` at `9317f97`.
 - Dark mode exists in the mockup source only; live app is light-only.
 
 <!-- Preview retriggered 2026-12-16 after Neon preview-branch cleanup. -->
+
+## Second parity pass — logo branch (2026-12-16 evening)
+
+Austin chose the bottom-right premium logo concept: bold deep-pine house
+frame, lime check inside, lime coin with money sign overlapping lower
+right. It is recreated as clean vector geometry and placed in the header,
+favicon, Apple touch icon, PWA manifest/icons, Open Graph/share image,
+proof share card, and README.
+
+This pass applies the mockup system more exactly across demo, testnet, and
+phone-setup screens:
+
+- Exact light palette tokens (`#dcefe2`, `#c9e6d3`, `#0b2e21`, `#3d5c4d`,
+  `#ffffff`, `#f2f8f3`, `#cfe0d4`, pine `#0b5c3f`→`#073d2a`, lime
+  `#c8f169`, amber `#ffb43a`) and dark-mode token overrides.
+- Flat white cards: 20px radius, 1.5px line border, 16px padding, 14px
+  block gaps; pine gradient balance heroes at 24px radius/20px padding.
+- Typography: Bricolage Grotesque headings/money, Manrope UI with minimum
+  semibold weight, IBM Plex Mono for public references; 27px screen titles,
+  44px balances, 17px card headings/buttons, 15px context lines, tight
+  1.05 heading line-height.
+- Navigation: five mockup tabs with line icons and mint active pill on
+  product/demo surfaces; flat Home/Household/Proof/Demo nav on testnet and
+  phone-setup routes.
+- Motion: 0.25s screen fade/rise, 0.3s result reveal, 0.4s cap-bar width,
+  instant 0.985 press scale, reduced-motion disables animation.
+- Wording: plain premium fintech language. User-facing crypto/dev terms
+  such as trustline, smart account, relayer, claim balance, passkey
+  enrolment, hashless, and downstream were replaced with ready to receive,
+  household money, network fee covered, money waiting for you, fingerprint
+  setup, no public receipt, and plain consequence copy.
+- Honest labels retained until mainnet: demo/testnet/no-real-money wording
+  remains as a subtle header badge and pill, including that example
+  refusals have no public receipt and test dollars are not naira bank/OPay
+  credit.
+- Testnet adaptation: role-specific plain titles, pine house-money/seller
+  balance hero, seller → amount → PIN → confirm order preserved, centred
+  result styling, and role-scoped receipts unchanged.
+
+Verification in this pass: mobile screenshots at 390×844 for home, payer,
+rules, pay, seller, proof, testnet, about, and demo before/after; unit
+tests, typecheck, lint, and production build run locally. Remaining honest
+gaps: real-phone visual check of this branch, dark-mode screenshot proof,
+seller cash-out exact-net rehearsal, tester proof, and willingness to pay
+remain UNVERIFIED. Demo figures remain examples, not live results.

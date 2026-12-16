@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { Badge, Button, Card, Eyebrow } from "./ui";
+import { HouseRulesLogo } from "./logo";
 
 export function ShareCard() {
   const [status, setStatus] = useState<string | null>(null);
@@ -38,15 +39,18 @@ export function ShareCard() {
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-3">
+          <HouseRulesLogo className="h-11 w-11 shrink-0" />
+          <div>
           <Eyebrow>Share</Eyebrow>
-          <h2 className="mt-1 text-lg font-bold">Share HouseRules</h2>
+          <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Share HouseRules</h2>
+          </div>
         </div>
         <Badge tone="amber">testnet demo</Badge>
       </div>
-      <p className="mt-1 text-sm text-black/60">
+      <p className="mt-1 text-sm text-muted">
         The card carries the name, the pitch, and the honest label: testnet
-        demo, no real money, simulated refusals have no hash.
+        demo, no real money, example refusals have no public receipt.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={share}>Share / copy link</Button>
@@ -58,7 +62,7 @@ export function ShareCard() {
           Download card image
         </a>
       </div>
-      {status ? <p className="mt-2 break-all text-sm text-black/60">{status}</p> : null}
+      {status ? <p className="mt-2 break-all text-sm text-muted">{status}</p> : null}
     </Card>
   );
 }

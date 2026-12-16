@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.svg" alt="HouseRules logo" width="112" height="112" />
+</p>
+
 # HouseRules — family spending with the rules in the account
 
 > **HouseRules lets a payer give a family member spending power that

@@ -37,11 +37,11 @@ export function SpenderPay() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[14px]">
       <Card>
         <Eyebrow>Spender · pick – amount – confirm</Eyebrow>
-        <p className="mt-2 text-sm text-black/60">Left to spend now</p>
-        <p className="text-4xl font-extrabold">{formatNaira(leftNow)}</p>
+        <p className="mt-2 text-sm text-muted">Left to spend now</p>
+        <p className="font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(leftNow)}</p>
         {state.spenderStatus !== "active" && (
           <p className="mt-2 rounded-2xl bg-clay-soft px-4 py-3 text-sm font-semibold">
             Spending is {state.spenderStatus} by your payer — confirming will be refused, which is
@@ -55,15 +55,15 @@ export function SpenderPay() {
             {state.sellers.map((s, i) => (
               <label
                 key={s.id}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
-                  seller?.id === s.id ? "border-pine bg-mint" : "border-black/10"
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-[18px] border-2 px-[14px] py-[13px] transition-colors ${
+                  seller?.id === s.id ? "border-pine bg-mint" : "border-line bg-card"
                 }`}
               >
                 <span className="flex items-center gap-3">
                   <Avatar name={s.name} index={i} />
                   <span>
                   <span className="block font-semibold">{s.name}</span>
-                  <span className="block text-sm text-black/60">{s.detail}</span>
+                  <span className="block text-sm text-muted">{s.detail}</span>
                   <span className="mt-1 block">
                     <Badge tone={s.status === "approved" ? "mint" : s.status === "unapproved" ? "clay" : "amber"}>
                       {sellerStatusLabel(s.status)}
@@ -99,13 +99,14 @@ export function SpenderPay() {
             setAmount(e.target.value);
             setResult(null);
           }}
-          className={`${inputClass} font-display text-3xl font-extrabold`}
+          className={`${inputClass} font-display text-[34px] font-extrabold leading-[1.05]`}
         />
         <div className="mt-2 flex flex-wrap gap-2">
           {QUICK_AMOUNTS.map((n) => (
             <Button
               key={n}
               variant="ghost"
+              className="min-h-[46px] px-4 py-2 text-[15px]"
               onClick={() => {
                 setAmount(String(n));
                 setResult(null);
@@ -115,7 +116,7 @@ export function SpenderPay() {
             </Button>
           ))}
         </div>
-        <p className="mt-2 text-sm text-black/70">
+        <p className="mt-2 text-sm text-muted">
           Left after this: <strong>{formatNaira(leftAfter)}</strong>
           {leftAfter < 0 ? " — over the cap" : ""}
           {preview && !preview.ok && amountKobo > 0 ? (
@@ -126,9 +127,9 @@ export function SpenderPay() {
         </p>
 
         <Button className="mt-4 w-full py-4 text-base" onClick={confirm}>
-          Confirm payment (demo)
+          Confirm payment
         </Button>
-        <p className="mt-2 text-xs text-black/60">
+        <p className="mt-2 text-xs text-muted">
           No cash in hand, no change to argue over. Money would go directly to the approved seller;
           the spender never holds it. Try the unlisted seller, an amount over {formatNaira(leftNow)},
           or pause spending as the payer — each refusal is the rules working.
@@ -136,12 +137,12 @@ export function SpenderPay() {
       </Card>
 
       {result?.verdict.ok && (
-        <ResultPanel ok title="Paid (demo)">
-          <p className="font-display mt-1 text-4xl font-extrabold">{formatNaira(result.amountKobo)}</p>
+        <ResultPanel ok title="Paid">
+          <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(result.amountKobo)}</p>
             <p className="mt-1 text-sm">
-              {formatNaira(result.amountKobo)} to {result.sellerName}. Simulated — no hash, no real
+              {formatNaira(result.amountKobo)} to {result.sellerName}. Example — no public receipt, no real
               payment, and no naira landed anywhere. A real approved payment would show its public
-              receipt number here; the seller claim balance and payer feed have updated in this demo.
+              receipt number here; the seller balance and payer feed have updated in this example.
             </p>
             <p className="mt-2 flex justify-center gap-4 text-sm font-bold text-pine">
               <Link href="/seller/claim">See seller claim →</Link>
@@ -151,12 +152,12 @@ export function SpenderPay() {
       )}
       {result && !result.verdict.ok && (
         <ResultPanel ok={false} title="Payment refused">
-          <p className="font-display mt-1 text-4xl font-extrabold">{formatNaira(result.amountKobo)}</p>
+          <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(result.amountKobo)}</p>
           <p className="mt-1 font-bold">{result.verdict.title}</p>
             <p className="mt-1 text-sm">{result.verdict.plain}</p>
             <p className="mt-1 text-sm font-semibold">{result.verdict.nextStep}</p>
-            <p className="mt-2 text-xs text-black/60">
-              Simulated refusal — no hash, balances unchanged, never pitched as rejection proof. A
+            <p className="mt-2 text-xs text-muted">
+              Example refusal — no public receipt, balances unchanged. A
               recorded refusal must be a deliberately submitted failed transaction (see the archived
               testnet rows on the proof page).
             </p>

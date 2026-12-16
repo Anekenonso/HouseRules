@@ -62,7 +62,7 @@ describe("testnet next step", () => {
         sellers: approvedSeller(false),
       }),
     ).toMatchObject({
-      title: "Seller trustline needed",
+      title: "Seller not ready to receive",
       action: "switch-seller",
     });
     expect(
@@ -80,7 +80,7 @@ describe("testnet next step", () => {
         members: activeMembers,
         sellers: approvedSeller(false),
       }),
-    ).toMatchObject({ title: "Next: sign the USDC trustline", action: "trustline" });
+    ).toMatchObject({ title: "Next: make ready to receive", action: "trustline" });
   });
 
   it("still gates when a duplicate cooling seller invite is present", () => {
@@ -131,15 +131,15 @@ describe("testnet next step", () => {
     ).toMatchObject({ action: "pay" });
   });
 
-  it("disables Sign + pay and over-cap, warns, and shows seller trustline state in UI", () => {
+  it("disables payment and over-cap check, warns, and shows seller readiness in UI", () => {
     expect(ui).toContain("const trustlineBlocked = selectedSeller?.trustlineReady === false");
     expect(ui).toContain("disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)}");
     // Both the payment button and the over-cap probe carry the gate.
     expect(ui.match(/trustlineBlocked \|\| \(needsPin/g)).toHaveLength(2);
-    expect(ui).toContain("Seller trustline not ready");
-    expect(ui).toContain("Sign + pay and the over-cap probe are disabled");
-    expect(ui).toContain("✓ Trustline ready — this claim address can receive testnet USDC.");
-    expect(ui).toContain("✕ Trustline not ready — this claim address cannot receive testnet USDC yet.");
+    expect(ui).toContain("is not ready to receive yet");
+    expect(ui).toContain("so payment is paused here");
+    expect(ui).toContain("✓ Ready to receive test dollars.");
+    expect(ui).toContain("Not ready to receive yet.");
     expect(ui).toContain("trustlineReady?: boolean | null");
   });
 
@@ -152,7 +152,7 @@ describe("testnet next step", () => {
   });
 
   it("renders the approved-seller payment card once", () => {
-    expect(ui.match(/Pay approved seller/g)).toHaveLength(1);
+    expect(ui.match(/>Pay a seller<\/h2>/g)).toHaveLength(1);
     expect(ui.match(/<SpenderPaymentCard/g)).toHaveLength(1);
     expect(ui).toContain("Switch role on this phone");
     expect(ui).toContain("Pending invites");
@@ -162,9 +162,9 @@ describe("testnet next step", () => {
 describe("testnet PIN placement and clearing", () => {
   it("puts spender PIN after seller and amount, immediately before signing", () => {
     const seller = ui.indexOf('label="1. Approved seller"');
-    const amount = ui.indexOf('label="2. Amount (testnet USDC)"');
+    const amount = ui.indexOf('label="2. Amount (test dollars)"');
     const pin = ui.indexOf('label="3. Spender PIN"');
-    const sign = ui.indexOf("4. Sign + pay seller");
+    const sign = ui.indexOf("4. Confirm payment");
     expect(seller).toBeGreaterThan(-1);
     expect(amount).toBeGreaterThan(seller);
     expect(pin).toBeGreaterThan(amount);
@@ -173,14 +173,14 @@ describe("testnet PIN placement and clearing", () => {
     expect(ui).not.toContain('id="unlock-pin"');
   });
 
-  it("uses role-specific PIN fields inside trustline, payer, and recovery cards", () => {
+  it("uses role-specific PIN fields inside seller, payer, and recovery cards", () => {
     expect(ui).toContain('id="seller-pin"');
     expect(ui).toContain('label="Seller PIN"');
     expect(ui).toContain('id="payer-pin"');
     expect(ui).toContain('label="Payer PIN"');
     expect(ui).toContain('label={`${activeRecoveryTarget.role} PIN`}');
     expect(ui.indexOf('label="Seller PIN"')).toBeLessThan(
-      ui.lastIndexOf("Sign USDC trustline with PIN"),
+      ui.lastIndexOf("Make ready to receive"),
     );
     expect(ui.indexOf('id="payer-pin"')).toBeLessThan(ui.indexOf('admin("pause")'));
   });
@@ -195,13 +195,13 @@ describe("testnet PIN placement and clearing", () => {
   it("shows next step and role action before household status and role switcher", () => {
     const next = ui.indexOf("{nextStep.title}");
     const payment = ui.indexOf("<SpenderPaymentCard");
-    const status = ui.indexOf("Household status");
+    const status = ui.indexOf("People and sellers");
     const switcher = ui.indexOf("<RoleSwitcher");
     expect(next).toBeGreaterThan(-1);
     expect(payment).toBeGreaterThan(next);
     expect(status).toBeGreaterThan(payment);
     expect(switcher).toBeGreaterThan(status);
-    expect(ui).toContain("{actorName} · {actor.role}");
+    expect(ui).toContain("{actorName} · {actor.role} · test preview");
     expect(ui).not.toContain("Now acting as");
   });
 });

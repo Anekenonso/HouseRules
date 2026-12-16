@@ -22,22 +22,22 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: "Payer sets the rules",
-    do: "Open payer home: check the set-aside balance and rolling cap, fund with the demo quote, then open Set rules and add a seller — notice the 24h cooling and ₦1,000 first-payment cap.",
-    expect: "New seller sits in “cooling”; the feed records each action as a hashless demo row.",
+    do: "Open payer home: check the set-aside balance and rolling cap, fund with the demo quote, then open Set rules and add a seller — notice the 24-hour wait and ₦1,000 first-payment cap.",
+    expect: "New seller waits 24 hours; the feed records each example action without a public receipt.",
     href: "/payer",
     cta: "Open payer home",
   },
   {
     title: "Spender pays an approved seller",
     do: "As the spender, pay Adaeze Fabrics ₦2,450 (pick → amount → confirm).",
-    expect: "Approved in the demo; left-to-spend drops, the payer feed and seller claim balance grow. No hash — simulated.",
+    expect: "Approved in the demo; left-to-spend drops, the payer feed and seller money grow. Example only — no public receipt.",
     href: "/spender/pay",
     cta: "Open spender pay",
   },
   {
     title: "Unapproved seller is refused",
     do: "Try paying the Unlisted seller any amount.",
-    expect: "Refused: seller not approved, balances unchanged, simulated refusal with no hash.",
+    expect: "Refused: seller not approved, balances unchanged, example refusal with no public receipt.",
     href: "/spender/pay",
     cta: "Try the refusal",
   },
@@ -57,14 +57,14 @@ const STEPS: Step[] = [
   },
   {
     title: "Seller sees exact net before exit",
-    do: "Open the seller claim balance, then the exit screen: gross, the seller's own cash-out fee, and the exact net are shown before confirm.",
+    do: "Open the seller money screen, then cash out: balance, the seller's own fee, and the exact amount received are shown before confirm.",
     expect: "Exact net up front; confirming records a demo exit only — partner payout is not live and no naira landed.",
     href: "/seller/exit",
     cta: "Open seller exit",
   },
   {
     title: "Proof, with its limits stated",
-    do: "Open the proof page: compare this session's hashless demo rows with the archived testnet-spike hashes and their explorer links.",
+    do: "Open the proof page: compare these example rows with saved test receipts anyone can check.",
     expect: "Approved testnet payment succeeded; unapproved and over-cap submissions failed with balances unchanged. A hash never proves naira landed in a bank.",
     href: "/proof",
     cta: "Open proof page",
@@ -78,20 +78,20 @@ export function JudgeDemo() {
   const doneCount = done.filter(Boolean).length;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[14px]">
       <Card className="bg-pine-dark text-white">
-        <Eyebrow className="text-mint">Judge demo · simulated</Eyebrow>
+        <Eyebrow className="text-mint">Guided example</Eyebrow>
         <h2 className="mt-1 text-2xl font-extrabold">Seven steps, one shared demo</h2>
         <p className="mt-1 text-sm text-white/80">
           Each step happens on the real demo screens and carries over — pause as payer and the
-          spender is refused. Simulated payments and refusals have no hash; the only real hashes are
+          spender is refused. Example payments and refusals have no public receipt; the only saved receipts are
           the archived testnet rows in step 7.
         </p>
         <p className="mt-3 text-sm font-bold" aria-live="polite">
           {doneCount} of {STEPS.length} steps done
         </p>
         <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-          <div className="h-full bg-white" style={{ width: `${(doneCount / STEPS.length) * 100}%` }} />
+          <div className="cap-fill h-full bg-lime" style={{ width: `${(doneCount / STEPS.length) * 100}%` }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
@@ -112,20 +112,20 @@ export function JudgeDemo() {
         )}
       </Card>
 
-      <ol className="space-y-3">
+      <ol className="space-y-[14px]">
         {STEPS.map((step, i) => (
           <li key={step.title}>
             <Card className={done[i] ? "ring-2 ring-pine" : ""}>
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-lg font-bold">
+                <h3 className="text-[17px] font-extrabold leading-[1.2]">
                   {i + 1}. {step.title}
                 </h3>
                 <Badge tone={done[i] ? "mint" : "neutral"}>{done[i] ? "done" : "to do"}</Badge>
               </div>
-              <p className="mt-1 text-sm text-black/70">
+              <p className="mt-1 text-sm text-muted">
                 <strong>Do:</strong> {step.do}
               </p>
-              <p className="mt-1 text-sm text-black/70">
+              <p className="mt-1 text-sm text-muted">
                 <strong>Expect:</strong> {step.expect}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -149,7 +149,7 @@ export function JudgeDemo() {
 
       <Card>
         <h2 className="font-bold">What this demo does not claim</h2>
-        <p className="mt-1 text-sm text-black/70">
+        <p className="mt-1 text-sm text-muted">
           No real money, no bank/OPay payout, no tester rows, and no willingness-to-pay claim.
           Pricing is a payer subscription — ₦1,500/month family, ₦5,000/month business — with no
           percentage fee; the seller bears only her own cash-out cost, shown exact before she

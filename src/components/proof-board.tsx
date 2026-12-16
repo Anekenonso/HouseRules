@@ -15,21 +15,19 @@ import { Badge, Card, Eyebrow } from "./ui";
 export function ProofBoard() {
   const { state } = useDemo();
   return (
-    <div className="space-y-3">
+    <div className="space-y-[14px]">
       <ProofReceipt />
 
       <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <Eyebrow>Archived evidence · testnet spike</Eyebrow>
-            <h2 className="mt-1 text-lg font-bold">Real testnet hashes</h2>
+            <Eyebrow>Saved test receipts</Eyebrow>
+            <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Receipts anyone can check</h2>
           </div>
           <Badge tone="amber">testnet · no real money</Badge>
         </div>
-        <p className="mt-1 text-sm text-black/60">
-          From the contract spike: an approved payment succeeded, and unapproved and over-cap
-          payments were submitted and failed with balances unchanged. Testnet XLM only — not tester
-          proof, not mainnet, and a failed hash alone does not prove the refusal reason.
+        <p className="mt-1 text-sm text-muted">
+          An approved payment went through. Unapproved and over-cap payments were refused and balances stayed unchanged. Test value only — not real money, and a refused receipt alone does not prove why it was refused.
         </p>
         <ul className="mt-2 divide-y divide-black/5">
           {ARCHIVED_PROOF.map((row) => (
@@ -38,7 +36,7 @@ export function ProofBoard() {
                 <p className="font-semibold">{row.label}</p>
                 <Badge tone={row.outcome === "approved" ? "mint" : "clay"}>{row.outcome}</Badge>
               </div>
-              <p className="text-sm text-black/60">{row.detail}</p>
+              <p className="text-sm text-muted">{row.detail}</p>
               <p className="mt-1 break-all font-mono text-xs">{row.hash}</p>
               <a
                 className="mt-1 inline-block text-sm font-bold text-pine underline"
@@ -46,7 +44,7 @@ export function ProofBoard() {
                 target="_blank"
                 rel="noreferrer"
               >
-                View on Stellar explorer (testnet) →
+                Check this receipt →
               </a>
             </li>
           ))}
@@ -56,10 +54,10 @@ export function ProofBoard() {
       <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <Eyebrow>This demo session</Eyebrow>
-            <h2 className="mt-1 text-lg font-bold">Simulated rows</h2>
+            <Eyebrow>This example</Eyebrow>
+            <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Example activity</h2>
           </div>
-          <Badge tone="amber">no hash · proves nothing</Badge>
+          <Badge tone="amber">example · no public receipt</Badge>
         </div>
         <ul className="mt-2 divide-y divide-black/5">
           {state.records.slice(0, 10).map((r) => (
@@ -70,13 +68,13 @@ export function ProofBoard() {
                   <p className="shrink-0 font-bold">{formatNaira(r.amountKobo)}</p>
                 )}
               </div>
-              <p className="text-sm text-black/60">{r.detail}</p>
-              <p className="mt-1 flex items-center gap-2 text-xs text-black/50">
+              <p className="text-sm text-muted">{r.detail}</p>
+              <p className="mt-1 flex items-center gap-2 text-xs text-muted">
                 <span>{r.at}</span>
                 <Badge tone={r.status === "approved" ? "mint" : r.status === "refused" ? "clay" : "neutral"}>
                   {r.status}
                 </Badge>
-                <span>hash: none (simulated)</span>
+                <span>no public receipt</span>
               </p>
             </li>
           ))}
@@ -84,13 +82,9 @@ export function ProofBoard() {
       </Card>
 
       <Card>
-        <h2 className="font-bold">Honest labels</h2>
-        <p className="mt-1 text-sm text-black/70">
-          Claim balance is dollars in the seller&apos;s on-chain claim address, not naira in a
-          bank/OPay account. Partner payout is pending. The custom recipient-guard policy and
-          smart-account-kit are unaudited. Payment amounts and destinations are public on-chain. No
-          tester rows are claimed in this preview, and subscription willingness is claimed only
-          where a real prepayment exists.
+        <h2 className="font-bold">What to know</h2>
+        <p className="mt-1 text-sm text-muted">
+          Money waiting for a seller is in test dollars, not naira in a bank or OPay account. Bank payout is not live yet. Amounts and destinations on public receipts can be seen by anyone. No tester results are claimed here.
         </p>
       </Card>
 

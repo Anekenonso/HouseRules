@@ -73,7 +73,7 @@ export async function sellerTrustlineReady(
 }
 
 export const TRUSTLINE_NEXT_STEP =
-  "Seller cannot receive testnet USDC yet: switch to seller, enter the seller PIN, tap “Sign USDC trustline with PIN”, then switch back to spender and pay again. No payment was made.";
+  "Seller is not ready to receive yet: switch to seller, enter the seller PIN, tap “Make ready to receive”, then switch back to spender and pay again. No money moved.";
 
 export function plainChainError(message: string): string {
   if (

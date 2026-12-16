@@ -35,42 +35,42 @@ export function SetRules() {
   const listed = state.sellers.filter((s) => s.status !== "requested" && s.status !== "unapproved");
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[14px]">
       <Card>
         <Eyebrow>Set rules</Eyebrow>
         <h2 className="mt-1 text-2xl font-extrabold">Only approved sellers, under a cap.</h2>
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-[14px]">
           <div>
             <p className="text-sm font-bold">Daily cap for {DEMO.spender.name.split(",")[0]} (₦, rolling window)</p>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <button type="button" aria-label="Lower cap by ₦1,000" className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full border-2 border-pine text-2xl font-extrabold text-pine" onClick={() => { setCap(String(Math.max(1000, (capKobo / 100) - 1000))); setSaved(false); }}>−</button>
+              <button type="button" aria-label="Lower cap by ₦1,000" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-line bg-card-2 text-[26px] font-extrabold text-pine" onClick={() => { setCap(String(Math.max(1000, (capKobo / 100) - 1000))); setSaved(false); }}>−</button>
               <div className="text-center">
-                <input id="cap" aria-label="Rolling spending cap in naira" inputMode="numeric" value={cap} onChange={(e) => { setCap(e.target.value); setSaved(false); }} className="w-36 bg-transparent text-center font-display text-4xl font-extrabold outline-none" />
-                <p className="text-xs text-black/60">per window, total · steps of ₦1,000</p>
+                <input id="cap" aria-label="Rolling spending cap in naira" inputMode="numeric" value={cap} onChange={(e) => { setCap(e.target.value); setSaved(false); }} className="w-36 bg-transparent text-center font-display text-[34px] font-extrabold leading-[1.05] outline-none" />
+                <p className="text-xs text-muted">per window, total · steps of ₦1,000</p>
               </div>
-              <button type="button" aria-label="Raise cap by ₦1,000" className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full border-2 border-pine text-2xl font-extrabold text-pine" onClick={() => { setCap(String(Math.min(100000, (capKobo / 100) + 1000))); setSaved(false); }}>+</button>
+              <button type="button" aria-label="Raise cap by ₦1,000" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-line bg-card-2 text-[26px] font-extrabold text-pine" onClick={() => { setCap(String(Math.min(100000, (capKobo / 100) + 1000))); setSaved(false); }}>+</button>
             </div>
-            <p className="mt-1 text-sm text-black/60">Payments that would pass this amount are refused.</p>
+            <p className="mt-1 text-sm text-muted">Payments that would pass this amount are refused.</p>
           </div>
           <div>
             <p className="text-sm font-bold">These rules last until</p>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Cap window">
               {WINDOWS.map((w) => (
-                <button key={w} type="button" aria-pressed={windowLabel === w} onClick={() => { setWindowLabel(w); setSaved(false); }} className={`min-h-12 rounded-full px-4 py-2 text-sm font-bold ${windowLabel === w ? "bg-pine text-white" : "border border-black/15 bg-white"}`}>
+                <button key={w} type="button" aria-pressed={windowLabel === w} onClick={() => { setWindowLabel(w); setSaved(false); }} className={`min-h-[46px] rounded-full px-4 py-[11px] text-[15px] font-extrabold transition-colors ${windowLabel === w ? "bg-pine text-white" : "border-[1.5px] border-line bg-card-2"}`}>
                   {w.replace("rolling ", "")}
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-xs text-black/60">Rolling window, not a calendar reset. After it, your spender cannot pay until you renew.</p>
+            <p className="mt-1 text-xs text-muted">Rolling window, not a calendar reset. After it, your spender cannot pay until you renew.</p>
           </div>
-          <p className="text-sm text-black/70">
+          <p className="text-sm text-muted">
             Plain meaning: {DEMO.spender.name.split(",")[0]} can pay approved sellers up to{" "}
             <strong>{formatNaira(capKobo)}</strong> in any {windowLabel.replace("rolling ", "")} stretch.
             Anything unapproved or over the cap is refused by the account itself — no cash, no accusation.
           </p>
           <ul className="space-y-1 text-sm">
             <li>✓ New seller: {DEMO.newSeller.coolingLabel} + first payment capped at {formatNaira(DEMO.newSeller.firstPaymentCapKobo)}</li>
-            <li>✓ Any seller detail change = new seller, re-verify + cooling</li>
+            <li>✓ Any seller detail change = new seller, check again + 24-hour wait</li>
             <li>✓ Pause or revoke in one tap; unused money stays yours</li>
           </ul>
           <Button
@@ -81,11 +81,11 @@ export function SetRules() {
               setSaved(true);
             }}
           >
-            Save rules — apply straight away (demo)
+            Save rules
           </Button>
           {saved && (
             <p role="status" className="rounded-2xl bg-mint px-4 py-3 text-sm font-semibold">
-              Demo only — nothing was written on-chain. The spender screen now uses this cap.
+              Saved for this example. Chidi’s screen now uses this cap, straight away.
             </p>
           )}
         </div>
@@ -94,15 +94,15 @@ export function SetRules() {
       {requests.length > 0 && (
         <Card>
           <Eyebrow>Seller requests</Eyebrow>
-          <h2 className="mt-1 text-lg font-bold">Your spender asked for these</h2>
+          <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Your spender asked for these</h2>
           <ul className="mt-2 divide-y divide-black/5">
             {requests.map((s) => (
               <li key={s.id} className="py-3">
                 <p className="font-semibold">{s.name}</p>
-                <p className="text-sm text-black/60">{s.detail}</p>
+                <p className="text-sm text-muted">{s.detail}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button onClick={() => dispatch({ type: "approve-request", sellerId: s.id, at: nowLabel() })}>
-                    Approve → cooling
+                    Approve → 24-hour wait
                   </Button>
                   <Button variant="ghost" onClick={() => dispatch({ type: "remove-seller", sellerId: s.id, at: nowLabel() })}>
                     Decline
@@ -111,7 +111,7 @@ export function SetRules() {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-black/60">
+          <p className="text-xs text-muted">
             Approving starts {DEMO.newSeller.coolingLabel}; the first payment is then capped at{" "}
             {formatNaira(DEMO.newSeller.firstPaymentCapKobo)}.
           </p>
@@ -120,8 +120,8 @@ export function SetRules() {
 
       <Card>
         <Eyebrow>Add a seller</Eyebrow>
-        <h2 className="mt-1 text-lg font-bold">Approved sellers only</h2>
-        <div className="mt-3 space-y-3">
+        <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Approved sellers only</h2>
+        <div className="mt-3 space-y-[14px]">
           <Field id="seller-name" label="Seller name">
             <input
               id="seller-name"
@@ -136,7 +136,7 @@ export function SetRules() {
               id="seller-detail"
               value={sellerDetail}
               onChange={(e) => setSellerDetail(e.target.value)}
-              placeholder="Digital seller · claim balance"
+              placeholder="Digital seller"
               className={inputClass}
             />
           </Field>
@@ -148,9 +148,9 @@ export function SetRules() {
               setSellerDetail("");
             }}
           >
-            Add seller — starts cooling (demo)
+            Add seller — starts 24-hour wait
           </Button>
-          <p className="text-xs text-black/60">
+          <p className="text-xs text-muted">
             Cooling protects against a rushed or coerced add: no payment can reach a new seller for{" "}
             {DEMO.newSeller.coolingLabel.replace(" cooling", "")}, and the first payment is capped at{" "}
             {formatNaira(DEMO.newSeller.firstPaymentCapKobo)}.
@@ -159,7 +159,7 @@ export function SetRules() {
       </Card>
 
       <Card>
-        <h2 className="text-lg font-bold">Your sellers</h2>
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">Your sellers</h2>
         <ul className="mt-2 divide-y divide-black/5">
           {listed.map((s, i) => (
             <li key={s.id} className="py-3">
@@ -168,7 +168,7 @@ export function SetRules() {
                   <Avatar name={s.name} index={i} />
                   <div>
                   <p className="font-semibold">{s.name}</p>
-                  <p className="text-sm text-black/60">
+                  <p className="text-sm text-muted">
                     {s.detail}
                     {s.firstPaymentCapKobo !== undefined && s.status === "approved"
                       ? ` · first payment ≤ ${formatNaira(s.firstPaymentCapKobo)}`
@@ -181,7 +181,7 @@ export function SetRules() {
               <div className="mt-2 flex flex-wrap gap-2">
                 {s.status === "cooling" && (
                   <Button variant="ghost" onClick={() => dispatch({ type: "complete-cooling", sellerId: s.id, at: nowLabel() })}>
-                    Simulate cooling complete
+                    Finish wait (example)
                   </Button>
                 )}
                 <Button variant="ghost" onClick={() => dispatch({ type: "remove-seller", sellerId: s.id, at: nowLabel() })}>

@@ -25,7 +25,7 @@ describe("seller readiness", () => {
 
   it("maps Contract #13 to a plain next step", () => {
     expect(plainChainError("HostError: Error(Contract, #13)")).toContain(
-      "Sign USDC trustline with PIN",
+      "Make ready to receive",
     );
     expect(normalizeSellerName(" Mama  Ebuka ")).toBe("mama ebuka");
   });
