@@ -4,6 +4,8 @@ import { paymentIntents, proofRows } from "@/lib/db/schema";
 import { validateProofRow } from "@/lib/proof/archive";
 import { relayPayment } from "@/lib/stellar/relayer";
 import { TESTNET } from "@/lib/testnet/constants";
+import { sponsorKeypair } from "@/lib/testnet/chain-server";
+import { PROBE_REFUSAL_CODE, probeRequestError } from "@/lib/testnet/probes";
 import {
   plainChainError,
   sellerTrustlineReady,
@@ -22,6 +24,7 @@ const bodySchema = z.object({
   amountStroops: z.string().regex(/^[1-9]\d*$/),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
   purpose: z.enum(["payment", "recorded_refusal"]).default("payment"),
+  probe: z.enum(["unapproved", "over-cap"]).optional(),
   expectedRefusalCode: z.number().int().optional(),
   signedEnvelopeXdr: z.string().min(40).max(200_000),
 });
@@ -57,9 +60,31 @@ export async function POST(request: Request) {
     if (body.purpose === "payment" && (!seller || seller.status !== "approved")) {
       throw new Error("approved seller required for a payment; use recorded refusal to probe rules");
     }
-    // Unapproved probe pays the relayer address and must still reach the
-    // guard; every seller-address payment/probe needs a trustline first.
-    if (seller && (await sellerTrustlineReady(destination)) === false) {
+    // Refusal probes use fixed amounts. The unapproved probe pays the
+    // controlled sponsor account (trustline ensured at activation, never
+    // an approved seller) and bypasses the seller trustline gate, so it
+    // reaches the recipient guard instead of dying on Contract #13.
+    // Payments and the over-cap probe still need seller trustline first.
+    if (body.purpose === "recorded_refusal") {
+      if (!body.probe) throw new Error("choose the unapproved or over-cap check");
+      let probeDestination: string | null = null;
+      try { probeDestination = sponsorKeypair().publicKey(); } catch { probeDestination = null; }
+      const probeError = probeRequestError({
+        probe: body.probe,
+        sellerId: body.sellerId,
+        destination: body.destination,
+        amountStroops: amount,
+        capStroops: BigInt(bundle.household.capStroops ?? "0"),
+        probeDestination,
+        sellerApproved: seller?.status === "approved",
+      });
+      if (probeError) throw new Error(probeError);
+      if (body.expectedRefusalCode !== PROBE_REFUSAL_CODE[body.probe]) {
+        throw new Error("refusal check code does not match the chosen check");
+      }
+    }
+    const trustlineGateApplies = !(body.purpose === "recorded_refusal" && body.probe === "unapproved");
+    if (trustlineGateApplies && seller && (await sellerTrustlineReady(destination)) === false) {
       return errorJson(409, "seller_trustline_missing", TRUSTLINE_NEXT_STEP);
     }
 
