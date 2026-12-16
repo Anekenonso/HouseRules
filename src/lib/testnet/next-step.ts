@@ -71,8 +71,8 @@ export function householdNextStep(input: NextStepInput): NextStep {
     return input.actorRole === "payer"
       ? {
           title: "Payments paused",
-          detail: "The spender cannot pay until you resume access in Payer controls.",
-          actionLabel: "Go to payer controls",
+          detail: "The spender cannot pay until you resume access in your controls.",
+          actionLabel: "Go to controls",
           action: "resume",
         }
       : input.actorRole === "spender"
@@ -114,7 +114,7 @@ export function householdNextStep(input: NextStepInput): NextStep {
     if (pendingSeller) {
       return {
         title: "Waiting for the seller to accept",
-        detail: "The seller invite has not been accepted yet. After acceptance, the seller signs the USDC trustline.",
+        detail: "The seller invite has not been accepted yet. After acceptance, the seller makes their account ready to receive.",
         action: "none",
       };
     }
@@ -135,14 +135,14 @@ export function householdNextStep(input: NextStepInput): NextStep {
   if (approvedSeller.trustlineReady === false) {
     return input.actorRole === "seller"
       ? {
-          title: "Next: sign the USDC trustline",
-          detail: "Enter the seller PIN in the Seller claim card and tap “Sign USDC trustline with PIN”. Payment stays blocked until this is done.",
-          actionLabel: "Go to trustline",
+          title: "Next: make ready to receive",
+          detail: "Enter your PIN in the money card and tap “Make ready to receive”. Payment stays blocked until this is done.",
+          actionLabel: "Make ready",
           action: "trustline",
         }
       : {
-          title: "Seller trustline needed",
-          detail: "The approved seller cannot receive testnet USDC yet. Switch to seller and sign the trustline first.",
+          title: "Seller not ready to receive",
+          detail: "The approved seller cannot receive test dollars yet. Switch to seller and make the account ready first.",
           actionLabel: "Switch to seller",
           action: "switch-seller",
         };
@@ -150,14 +150,14 @@ export function householdNextStep(input: NextStepInput): NextStep {
   if (!input.smartAccount) {
     return input.actorRole === "payer"
       ? {
-          title: "Next: deploy + fund the ruled account",
-          detail: "Spender and approved seller are ready. Activation builds the cap and approved sellers into the account.",
-          actionLabel: "Deploy + fund",
+          title: "Next: switch on the rules",
+          detail: "Spender and approved seller are ready. Switching on adds the cap and approved sellers.",
+          actionLabel: "Switch on",
           action: "deploy",
         }
       : {
-          title: "Next: switch to payer and deploy the ruled account",
-          detail: "Spender and seller are ready; payer activation is the remaining setup step.",
+          title: "Next: switch to payer and switch on the rules",
+          detail: "Spender and seller are ready; the payer switching on the rules is the last setup step.",
           actionLabel: "Switch to payer",
           action: "switch-payer",
         };
@@ -165,7 +165,7 @@ export function householdNextStep(input: NextStepInput): NextStep {
   if (input.actorRole === "spender") {
     return {
       title: paymentCount > 0 ? "Pay an approved seller" : "Next: make the first payment",
-      detail: "Choose the seller and amount, enter your PIN last, then sign.",
+      detail: "Choose the seller and amount, enter your PIN last, then confirm.",
       actionLabel: "Go to payment",
       action: "pay",
     };
@@ -173,14 +173,14 @@ export function householdNextStep(input: NextStepInput): NextStep {
   if (input.actorRole === "seller") {
     return paymentCount > 0
       ? {
-          title: "Seller claim is receiving payments",
-          detail: "Your claim balance below is testnet USDC, not naira bank/OPay credit. Switch to spender only to make another payment.",
+          title: "You are receiving payments",
+          detail: "Your balance below is test dollars, not naira in a bank or OPay account. Switch to spender only to make another payment.",
           actionLabel: "Switch to spender",
           action: "switch-spender",
         }
       : {
           title: "Ready to receive the first payment",
-          detail: "Switch to spender to pay this seller. The claim balance is testnet USDC, not naira bank/OPay credit.",
+          detail: "Switch to spender to pay this seller. The balance is test dollars, not naira in a bank or OPay account.",
           actionLabel: "Switch to spender",
           action: "switch-spender",
         };
@@ -188,7 +188,7 @@ export function householdNextStep(input: NextStepInput): NextStep {
   return paymentCount > 0
     ? {
         title: "Household is active",
-        detail: "Payments are recorded on the proof board. Switch to spender for another payment, or use Payer controls to pause or revoke.",
+        detail: "Payments are saved as public receipts. Switch to spender for another payment, or use your controls to pause or revoke.",
         actionLabel: "Switch to spender",
         action: "switch-spender",
       }

@@ -153,7 +153,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
 
 function usdcToStroops(value: string): bigint {
   const match = value.trim().match(/^(\d+)(?:\.(\d{1,7}))?$/);
-  if (!match) throw new Error("enter an amount like 1 or 0.5 testnet USDC");
+  if (!match) throw new Error("Enter an amount like 1 or 0.5 test dollars.");
   const stroops = BigInt(match[1]) * 10_000_000n + BigInt((match[2] ?? "").padEnd(7, "0") || "0");
   if (stroops <= 0n) throw new Error("amount must be above zero");
   return stroops;
@@ -164,7 +164,7 @@ function formatUsdc(stroops: bigint | string | null | undefined): string {
   const value = BigInt(stroops);
   const whole = value / 10_000_000n;
   const fraction = (value % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
-  return `${whole}${fraction ? `.${fraction}` : ""} testnet USDC`;
+  return `${whole}${fraction ? `.${fraction}` : ""} test dollars`;
 }
 
 function short(value: string | null | undefined): string {
@@ -242,14 +242,14 @@ async function ensureSigner(role: Role, method: "passkey" | "pin", pin: string):
     userAgent: navigator.userAgent,
     options,
   })) as PublicKeyCredential | null;
-  if (!credential) throw new Error("no passkey returned by this phone");
+  if (!credential) throw new Error("Fingerprint setup did not finish on this phone.");
   const response = credential.response as AuthenticatorAttestationResponse;
   const checked = checkClientData(new Uint8Array(response.clientDataJSON), {
     type: "webauthn.create",
     challenge,
     origin: window.location.origin,
   });
-  if (!checked.ok) throw new Error(`passkey check failed: ${checked.reason}`);
+  if (!checked.ok) throw new Error(`Fingerprint check failed: ${checked.reason}`);
   const identity = await passkeyIdentityFromRegistration(credential);
   window.localStorage.setItem(
     passkeyStorageKey(role),
@@ -274,7 +274,7 @@ async function authSigner(role: Role, identity: SignerIdentity, pin: string) {
     });
   }
   const raw = window.localStorage.getItem(deviceKeyStorageKey(role));
-  if (!raw) throw new Error("PIN key is not on this phone; open your invite on the enrolled phone");
+  if (!raw) throw new Error("Your PIN is not set up on this phone. Open your invite on the phone you set up.");
   const unlocked = await unlockDeviceKey({ record: JSON.parse(raw) as DeviceKeyRecord, pin });
   return pinAuthDigestSigner({ identity, sign: unlocked.sign });
 }
@@ -284,7 +284,7 @@ function identityFromRow(row: {
   signerPublicKey: string | null;
   credentialId: string | null;
 }): SignerIdentity {
-  if (!row.signerKind || !row.signerPublicKey) throw new Error("signer is not enrolled yet");
+  if (!row.signerKind || !row.signerPublicKey) throw new Error("This person has not finished phone setup yet.");
   return {
     kind: row.signerKind,
     publicKey: row.signerPublicKey,
@@ -305,12 +305,12 @@ function BannerView({
   return (
     <div
       role={banner.kind === "error" ? "alert" : "status"}
-      className={`rounded-3xl border-2 p-5 ${
+      className={`rounded-[22px] border-2 px-[18px] py-[22px] [animation:screen-in_.3s_ease_both] ${
         banner.kind === "success"
           ? "border-pine bg-mint text-pine-dark"
           : banner.kind === "error"
             ? "border-clay bg-clay-soft text-clay"
-            : "border-black/20 bg-white text-ink"
+            : "border-line bg-card text-ink"
       }`}
     >
       <p className="text-xl font-extrabold">{banner.title}</p>
@@ -330,7 +330,7 @@ function BannerView({
           target="_blank"
           rel="noreferrer"
         >
-          View testnet proof hash {short(banner.hash)}
+          View public receipt {short(banner.hash)}
         </a>
       ) : null}
       {onDismiss ? (
@@ -348,7 +348,7 @@ function BannerView({
 
 function TestnetLabel() {
   return (
-    <p className="rounded-2xl bg-amber-soft px-4 py-3 text-sm font-semibold">
+    <p className="flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-2 text-xs font-bold text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
       Testnet only: test USDC, no real money, and no naira bank/OPay credit is claimed.
     </p>
   );
@@ -438,8 +438,8 @@ function RoleSwitcher({
   return (
     <Card>
       <div id="role-switcher">
-      <h2 className="text-lg font-extrabold">Switch role on this phone</h2>
-      <p className="mt-1 text-sm text-black/60">
+      <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch role on this phone</h2>
+      <p className="mt-1 text-sm text-muted">
         Same-phone rehearsal only. Switching clears any PIN typed for the previous role.
       </p>
       <div className="mt-3 space-y-2">
@@ -475,7 +475,7 @@ function RoleSwitcher({
         })}
       </div>
       {activeRecoveryTarget ? (
-        <div className="mt-4 space-y-3 rounded-2xl bg-black/5 p-4">
+        <div className="mt-4 space-y-[14px] rounded-2xl bg-black/5 p-4">
           <p className="text-sm font-bold">
             Recover {activeRecoveryTarget.name} · {activeRecoveryTarget.role}
           </p>
@@ -542,16 +542,16 @@ function SpenderPaymentCard({
   return (
     <Card>
       <div id="pay-approved-seller">
-        <h2 className="text-lg font-extrabold">Pay approved seller</h2>
-        <p className="mt-1 text-sm text-black/60">
-          Choose the seller and amount first. Enter the spender PIN last, just before signing.
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">Pay a seller</h2>
+        <p className="mt-1 text-sm text-muted">
+          Choose the seller and amount first. Enter your PIN last, just before you confirm.
         </p>
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-[14px]">
           <Field id="seller" label="1. Approved seller">
             <select id="seller" className={inputClass} disabled={busy} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
               <option value="">Choose seller</option>
               {approvedSellers.map((seller) => (
-                <option key={seller.id} value={seller.id}>{seller.displayName}{seller.trustlineReady === false ? " — trustline not ready" : ""}</option>
+                <option key={seller.id} value={seller.id}>{seller.displayName}{seller.trustlineReady === false ? " — not ready to receive" : ""}</option>
               ))}
             </select>
           </Field>
@@ -562,16 +562,14 @@ function SpenderPaymentCard({
           ) : null}
           <Field
             id="amount"
-            label="2. Amount (testnet USDC)"
+            label="2. Amount (test dollars)"
             hint={`Daily cap: ${formatUsdc(capStroops)}. Amount must be above zero and within cap.`}
           >
             <input id="amount" className={inputClass} inputMode="decimal" disabled={busy} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
           {trustlineBlocked ? (
             <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
-              ⚠ Seller trustline not ready: {selectedSeller?.displayName} cannot receive testnet
-              USDC yet, so Sign + pay and the over-cap probe are disabled. Switch to seller
-              and sign the trustline in the Seller claim card first. No payment has been made.
+              {selectedSeller?.displayName} is not ready to receive yet, so payment is paused here. Switch to the seller and tap “Make ready to receive” first. No money has moved.
             </p>
           ) : null}
           {needsPin ? (
@@ -585,25 +583,23 @@ function SpenderPaymentCard({
             />
           ) : (
             <p className="rounded-2xl bg-black/5 px-4 py-3 text-sm font-semibold">
-              3. Approve with the spender passkey when this phone prompts you.
+              3. Approve with your fingerprint when this phone prompts you.
             </p>
           )}
           <Button className="w-full" disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)} onClick={() => onPay("payment")}>
-            4. Sign + pay seller
+            4. Confirm payment
           </Button>
-          <p className="pt-2 text-sm font-extrabold">Optional proof checks</p>
+          <p className="pt-2 text-sm font-extrabold">Optional rule checks</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" disabled={busy || !smartAccount || (needsPin && !pin)} onClick={() => onPay("recorded_refusal", "unapproved")}>
-              Record unapproved refusal
+              Check unapproved seller
             </Button>
             <Button variant="ghost" disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)} onClick={() => onPay("recorded_refusal", "over-cap")}>
-              Record over-cap refusal
+              Check over-cap payment
             </Button>
           </div>
-          <p className="text-sm text-black/60">
-            Optional: submit a payment the rules must refuse, creating a real failed-transaction
-            hash. Amounts are fixed and ignore the amount above. Re-enter the spender PIN before
-            each check. Simulated refusals elsewhere remain hashless.
+          <p className="text-sm text-muted">
+            Optional: try a payment the rules must refuse and keep the public receipt. Amounts are fixed. Enter your PIN again before each check. Simulated refusals elsewhere remain hashless.
           </p>
         </div>
       </div>
@@ -973,7 +969,7 @@ export function TestnetFlow() {
             ],
           },
         })) as PublicKeyCredential | null;
-        if (!credential) throw new Error("no passkey signature returned");
+        if (!credential) throw new Error("Fingerprint approval did not finish.");
         const response = credential.response as AuthenticatorAssertionResponse;
         proof = {
           kind: "passkey",
@@ -1032,7 +1028,7 @@ export function TestnetFlow() {
       return {
         kind: "success",
         title: "✓ Ruled account active",
-        detail: `Smart account ${short(result.smartAccount)} funded with 10 testnet USDC.`,
+        detail: `Household ${short(result.smartAccount)} is ready with 10 test dollars.`,
         hash: result.fundTxHash ?? result.deployTxHash ?? undefined,
       };
     });
@@ -1060,7 +1056,7 @@ export function TestnetFlow() {
       return {
         kind: "success",
         title: `✓ ${actionLabel} confirmed on testnet`,
-        detail: "Payer authorised this change; the relayer paid the network fee only.",
+        detail: "You authorised this change. The network fee was covered for you.",
         hash: result.txHash,
       };
     });
@@ -1146,7 +1142,7 @@ export function TestnetFlow() {
 
   async function sellerTrustline() {
     if (!actorRow || !("claimAddress" in actorRow) || !actorRow.claimAddress) return;
-    await run("Signing seller trustline…", async () => {
+    await run("Making ready to receive…", async () => {
       const raw = window.localStorage.getItem(deviceKeyStorageKey("seller"));
       if (!raw) throw new Error("seller PIN key is not on this phone");
       const unlocked = await unlockDeviceKey({ record: JSON.parse(raw) as DeviceKeyRecord, pin });
@@ -1159,8 +1155,8 @@ export function TestnetFlow() {
       });
       return {
         kind: "success",
-        title: "✓ Seller claim can receive testnet USDC",
-        detail: "Trustline confirmed. Claim balance is testnet USDC, not naira in a bank/OPay account.",
+        title: "✓ Ready to receive",
+        detail: "You can now receive test dollars. This is not naira in a bank or OPay account.",
         hash: result.txHash,
       };
     });
@@ -1177,41 +1173,40 @@ export function TestnetFlow() {
 
   if (!data) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-[14px]">
         <BusyOverlay
           busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
         />
         <div>
-          <Eyebrow>Real testnet flow</Eyebrow>
-          <h1 className="mt-1 text-3xl font-extrabold">Create the ruled household</h1>
-          <p className="mt-2 text-black/70">
-            Payer enrols first, invites spender + seller, then activation deploys the smart account
-            with approved sellers and cap built in.
+          <p className="text-[15px] font-bold text-muted">Your household · test preview</p>
+          <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">Set up your household</h1>
+          <p className="mt-2 text-muted">
+            Start as the payer, invite the spender and seller, then switch on approved sellers and the spending cap.
           </p>
         </div>
         <TestnetLabel />
         <BannerView banner={preHouseholdBanner} onDismiss={() => setPreHouseholdBanner(null)} />
         <Card>
-          <div className="space-y-4">
+          <div className="space-y-[14px]">
             <Field id="payer-name" label="Payer first name">
               <input id="payer-name" className={inputClass} disabled={busy} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             </Field>
-            <Field id="cap" label="Daily cap (testnet USDC)" hint="Example: 2. Account is funded with 10 testnet USDC.">
+            <Field id="cap" label="Daily spending cap (test dollars)" hint="Example: 2. Your household starts with 10 test dollars.">
               <input id="cap" className={inputClass} inputMode="decimal" disabled={busy} value={cap} onChange={(e) => setCap(e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
-              <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
+              <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Fingerprint</Button>
+              <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN</Button>
             </div>
             {method === "pin" ? (
               <Field id="pin" label="Payer PIN" hint="Choose the payer PIN last: 4–6 digits, not a straight run. Key stays encrypted on this phone.">
                 <input id="pin" className={inputClass} inputMode="numeric" type="password" disabled={busy} value={pin} onChange={(e) => setPin(e.target.value)} />
               </Field>
             ) : (
-              <p className="text-sm text-black/60">Use Chrome on {FROZEN_RP_ID}; WhatsApp webview cannot enrol passkeys.</p>
+              <p className="text-sm text-muted">Open this page in Chrome on {FROZEN_RP_ID}. Fingerprint setup does not work inside WhatsApp.</p>
             )}
             <Button className="w-full" disabled={busy} onClick={() => void createHousehold()}>
-              Enrol payer + create household
+              Create household
             </Button>
           </div>
         </Card>
@@ -1302,14 +1297,14 @@ export function TestnetFlow() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-[14px]">
       <BusyOverlay
         busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
       />
       <div>
-        <Eyebrow>Real testnet flow · {actor.role}</Eyebrow>
-        <h1 className="mt-1 text-3xl font-extrabold">HouseRules household</h1>
-        <p className="mt-2 text-black/70">
+        <p className="text-[15px] font-bold text-muted">{actorName} · {actor.role} · test preview</p>
+        <h1 className="mb-4 mt-1 text-[27px] font-extrabold leading-[1.05]">{actor.role === "seller" ? "Your money" : actor.role === "spender" ? "Pay a seller" : "Your house money"}</h1>
+        <p className="mt-2 text-muted">
           <strong>{actorName} · {actor.role}</strong> ·{" "}
           {bundle.household.chainStatus === "paused"
             ? "Payments paused"
@@ -1341,9 +1336,24 @@ export function TestnetFlow() {
         />
       </div>
 
+      <Card className="bg-pine-dark text-white">
+        <p className="text-[13.5px] font-bold uppercase tracking-[0.05em] text-lime">
+          {actor.role === "seller" ? "Your money · waiting for you" : "House money · you own this money"}
+        </p>
+        <p className="font-display mt-1 text-[44px] font-extrabold leading-[1.05]">
+          {actor.role === "seller"
+            ? sellerBalance === null ? "Checking…" : formatUsdc(sellerBalance)
+            : accountBalance === null ? "Checking…" : formatUsdc(accountBalance)}
+        </p>
+        <p className="mt-1 text-[15px] font-semibold leading-[1.45] text-white/90">
+          Daily cap {formatUsdc(bundle.household.capStroops)}. Only approved sellers can be paid,
+          and anything over the cap is refused automatically.
+        </p>
+      </Card>
+
       <Card>
-        <h2 className="text-lg font-extrabold">{nextStep.title}</h2>
-        <p className="mt-1 text-sm font-semibold text-black/70">{nextStep.detail}</p>
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">{nextStep.title}</h2>
+        <p className="mt-1 text-sm font-semibold text-muted">{nextStep.detail}</p>
         {nextStep.actionLabel ? (
           <Button className="mt-3 w-full" disabled={busy} onClick={runNextStep}>
             {nextStep.actionLabel}
@@ -1355,8 +1365,8 @@ export function TestnetFlow() {
         <>
           <Card>
             <div id="invite-role">
-            <h2 className="text-lg font-extrabold">{bundle.household.smartAccount ? "Invite another person" : "Invite spender / seller"}</h2>
-            <div className="mt-3 space-y-3">
+            <h2 className="text-[17px] font-extrabold leading-[1.2]">{bundle.household.smartAccount ? "Invite another person" : "Invite spender or seller"}</h2>
+            <div className="mt-3 space-y-[14px]">
               <div className="grid grid-cols-2 gap-2">
                 <Button disabled={busy} variant={inviteRole === "spender" ? "primary" : "ghost"} onClick={() => setInviteRole("spender")}>Spender</Button>
                 <Button disabled={busy} variant={inviteRole === "seller" ? "primary" : "ghost"} onClick={() => setInviteRole("seller")}>Seller</Button>
@@ -1365,12 +1375,12 @@ export function TestnetFlow() {
                 <input id="invite-name" className={inputClass} disabled={busy} value={inviteName} onChange={(e) => setInviteName(e.target.value)} />
               </Field>
               <Button className="w-full" disabled={busy || !inviteName.trim()} onClick={() => void createInvite()}>
-                Create single-use invite
+                Create invite link
               </Button>
               {savedInvites.length > 0 ? (
                 <div className="space-y-2">
                   <p className="text-sm font-extrabold">Pending invites</p>
-                  <p className="text-sm text-black/60">Links stay hidden. Copy one only to send it to that person.</p>
+                  <p className="text-sm text-muted">Links stay hidden. Copy one only to send it to that person.</p>
                   {savedInvites.map((invite) => (
                     <div key={invite.inviteId} className="flex items-center justify-between gap-3 rounded-2xl bg-black/5 p-3">
                       <p className="text-sm font-bold">{invite.firstName} · {invite.role}</p>
@@ -1387,22 +1397,19 @@ export function TestnetFlow() {
 
           {!bundle.household.smartAccount ? (
             <Card>
-              <h2 className="text-lg font-extrabold">Activate ruled account</h2>
-              <p className="mt-1 text-sm text-black/60">
-                Needs active spender + at least one enrolled seller. Deploys with cap + approved
-                sellers, then funds 10 testnet USDC. No PIN or fingerprint prompt is needed
-                for this step; wait for the green confirmation.
+              <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch on the rules</h2>
+              <p className="mt-1 text-sm text-muted">
+                Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars. No PIN or fingerprint is needed for this step.
               </p>
               <Button className="mt-3 w-full" disabled={busy || !spender || approvedSellers.length === 0} onClick={() => void activate()}>
-                Deploy + fund testnet account
+                Switch on and add 10 test dollars
               </Button>
             </Card>
           ) : (
             <Card>
-              <div id="payer-controls"><h2 className="text-lg font-extrabold">Payer controls</h2>
-              <p className="mt-1 text-sm text-black/60">
-                Pause stops spender payments, Resume allows them again, and Revoke ends this
-                spender rule. Enter the payer PIN last, just before tapping a control.
+              <div id="payer-controls"><h2 className="text-[17px] font-extrabold leading-[1.2]">Your controls</h2>
+              <p className="mt-1 text-sm text-muted">
+                Pause stops payments straight away. Resume allows them again. Revoke ends this spender’s access. Enter your PIN last.
               </p>
               {needsPin ? (
                 <div className="mt-3">
@@ -1417,7 +1424,7 @@ export function TestnetFlow() {
                 </div>
               ) : (
                 <p className="mt-3 rounded-2xl bg-black/5 px-4 py-3 text-sm font-semibold">
-                  Approve with the payer passkey when this phone prompts you.
+                  Approve with your fingerprint when this phone prompts you.
                 </p>
               )}
               <div className="mt-3 grid grid-cols-3 gap-2">
@@ -1473,28 +1480,26 @@ export function TestnetFlow() {
       {actor.role === "seller" ? (
         <Card>
           <div id="seller-claim">
-          <h2 className="text-lg font-extrabold">Seller claim</h2>
+          <h2 className="text-[17px] font-extrabold leading-[1.2]">Money waiting for you</h2>
           <p className="mt-1 text-sm font-semibold">
             Claim address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
           </p>
           {ownSeller?.trustlineReady === true ? (
             <p role="status" className="mt-3 rounded-2xl border-2 border-pine bg-mint px-4 py-3 text-sm font-bold text-pine-dark">
-              ✓ Trustline ready — this claim address can receive testnet USDC.
+              ✓ Ready to receive test dollars.
             </p>
           ) : ownSeller?.trustlineReady === false ? (
             <p role="alert" className="mt-3 rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
-              ✕ Trustline not ready — this claim address cannot receive testnet USDC yet.
-              Enter the seller PIN below and tap “Sign USDC trustline with PIN”. Payment
-              stays blocked until this is done.
+              Not ready to receive yet. Enter your PIN below and tap “Make ready to receive”. Payments stay blocked until this is done.
             </p>
           ) : (
             <p role="status" className="mt-3 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-bold">
-              Trustline status unknown — tap “Refresh household” below to check again before paying.
+              We could not check readiness yet. Refresh below before paying.
             </p>
           )}
-          <p className="mt-2 text-sm text-black/60">
+          <p className="mt-2 text-sm text-muted">
             Balance: {sellerBalance === null ? "checking…" : formatUsdc(sellerBalance)}. This is a
-            testnet USDC claim balance, not naira in bank/OPay. Seller bears her own chosen exit
+            test dollars waiting for you, not naira in a bank or OPay account. You bear your own chosen cash-out
             cost later; HouseRules adds no percentage or exit fee.
           </p>
           {ownSeller?.trustlineReady === true ? null : (
@@ -1511,7 +1516,7 @@ export function TestnetFlow() {
           )}
           {ownSeller?.trustlineReady === true ? null : (
             <Button className="mt-3 w-full" disabled={busy || !pin} onClick={() => void sellerTrustline()}>
-              Sign USDC trustline with PIN
+              Make ready to receive
             </Button>
           )}
           </div>
@@ -1519,7 +1524,7 @@ export function TestnetFlow() {
       ) : null}
 
       <Card>
-        <h2 className="text-lg font-extrabold">Household status</h2>
+        <h2 className="text-[17px] font-extrabold leading-[1.2]">People and sellers</h2>
         <ul className="mt-3 space-y-2 text-sm font-semibold">
           {bundle.members.map((member) => (
             <li key={member.id} className="flex justify-between gap-3">
@@ -1533,23 +1538,23 @@ export function TestnetFlow() {
                 {seller.displayName} · seller · {short(seller.claimAddress)}
                 {seller.claimAddress
                   ? seller.trustlineReady === true
-                    ? " · trustline ready"
+                    ? " · ready to receive"
                     : seller.trustlineReady === false
-                      ? " · trustline not ready"
-                      : " · trustline status unknown"
+                      ? " · not ready to receive"
+                      : " · readiness unknown"
                   : ""}
               </span>
               <Badge tone={seller.status === "approved" && seller.trustlineReady !== false ? "mint" : "amber"}>{seller.status}</Badge>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-black/60">
-          Ruled balance: {accountBalance === null ? "checking…" : formatUsdc(accountBalance)}
-          {sellerBalance !== null ? ` · ${actor.role === "seller" ? "your" : "selected seller"} claim: ${formatUsdc(sellerBalance)}` : ""}
+        <p className="mt-3 text-sm text-muted">
+          House money: {accountBalance === null ? "checking…" : formatUsdc(accountBalance)}
+          {sellerBalance !== null ? ` · ${actor.role === "seller" ? "your" : "selected seller"} balance: ${formatUsdc(sellerBalance)}` : ""}
         </p>
         {bundle.household.deployTxHash ? (
           <a className="mt-2 block text-sm font-bold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
-            Account deploy proof {short(bundle.household.deployTxHash)}
+            Setup receipt {short(bundle.household.deployTxHash)}
           </a>
         ) : null}
       </Card>
@@ -1563,7 +1568,7 @@ export function TestnetFlow() {
         onRecover={(target) => void recoverRole(target)}
       />
 
-      <p className="text-sm text-black/60">
+      <p className="text-sm text-muted">
         <Link className="font-bold text-pine" href="/proof">Proof board</Link> ·{" "}
         <button className="font-bold text-pine disabled:opacity-40" type="button" disabled={busy} onClick={() => void refreshHousehold()}>Refresh household</button>
       </p>
@@ -1624,8 +1629,8 @@ export function TestnetInvite() {
 
   async function accept() {
     if (!preview) return;
-    setBusyLabel("Enrolling this phone…");
-    setBanner({ kind: "info", title: "Enrolling this phone…", detail: "Approve on this phone if prompted." });
+    setBusyLabel("Setting up this phone…");
+    setBanner({ kind: "info", title: "Setting up this phone…", detail: "Approve on this phone if prompted." });
     try {
       const signer = await ensureSigner(preview.role, preview.role === "seller" ? "pin" : method, pin);
       const claimAddress =
@@ -1647,17 +1652,17 @@ export function TestnetInvite() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-[14px]">
       <BusyOverlay
         busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
       />
       <div>
-        <Eyebrow>HouseRules invite · testnet</Eyebrow>
-        <h1 className="mt-1 text-3xl font-extrabold">
+        <Eyebrow>HouseRules invite · test preview</Eyebrow>
+        <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">
           {preview ? `Join as ${preview.role}` : "Checking invite…"}
         </h1>
         {preview ? (
-          <p className="mt-2 text-black/70">
+          <p className="mt-2 text-muted">
             {preview.invitedName ?? "You"} invited by {preview.payerName ?? "the payer"} · cap{" "}
             {formatUsdc(preview.capStroops)}.
           </p>
@@ -1667,16 +1672,16 @@ export function TestnetInvite() {
       <BannerView banner={banner} />
       {preview ? (
         <Card>
-          <div className="space-y-4">
+          <div className="space-y-[14px]">
             {preview.role === "seller" ? (
               <p className="text-sm font-semibold">
-                Seller claim uses a PIN device key so the claim address can hold testnet USDC.
+                Sellers use a PIN so payments can wait safely for them.
                 Open this link in Chrome, not inside WhatsApp.
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
-                <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
+                <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Fingerprint</Button>
+                <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN</Button>
               </div>
             )}
             {(preview.role === "seller" || method === "pin") ? (
@@ -1684,13 +1689,13 @@ export function TestnetInvite() {
                 <input id="invite-pin" className={inputClass} inputMode="numeric" type="password" disabled={busy} value={pin} onChange={(e) => setPin(e.target.value)} />
               </Field>
             ) : (
-              <p className="text-sm text-black/60">Passkey enrolment must happen in Chrome on {FROZEN_RP_ID}, not a WhatsApp webview.</p>
+              <p className="text-sm text-muted">Fingerprint setup must happen in Chrome on {FROZEN_RP_ID}, not inside WhatsApp.</p>
             )}
             <Button className="w-full" disabled={busy} onClick={() => void accept()}>
-              Enrol + accept invite
+              Accept invite
             </Button>
-            <p className="text-sm text-black/60">
-              Frozen origin: <a className="font-bold text-pine" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
+            <p className="text-sm text-muted">
+              Correct page: <a className="font-bold text-pine" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
             </p>
           </div>
         </Card>
