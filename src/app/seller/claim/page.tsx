@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { DemoBanner } from "@/components/ui";
+import { DemoBanner, ScreenHead } from "@/components/ui";
 import { DemoProvider } from "@/components/demo-state";
 import { SellerClaim } from "@/components/seller-claim";
 
 export default function Page() {
   return (
     <DemoProvider>
-      <div className="space-y-3">
+      <div className="space-y-[14px]">
         <DemoBanner />
-        <Link href="/enrol?role=seller" className="block rounded-2xl border-2 border-pine bg-white px-5 py-3 text-center text-sm font-bold text-pine-dark">
-          Enrol this phone as Seller — passkey / PIN →
-        </Link>
-        <h1 className="text-3xl font-extrabold">Seller claim</h1>
+        <ScreenHead greet="Adaeze Fabrics — opened from a link" title="Your money" />
         <SellerClaim />
+        <Link href="/enrol?role=seller" className="block py-1 text-center text-[15.5px] font-extrabold text-pine">
+          Set up this phone as the seller →
+        </Link>
       </div>
     </DemoProvider>
   );

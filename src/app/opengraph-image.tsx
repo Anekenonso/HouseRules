@@ -36,7 +36,7 @@ export default function OpengraphImage() {
           sellers, under a cap, revocable instantly — with public proof.
         </div>
         <div style={{ fontSize: 32, marginTop: 40, color: "#8a5a12" }}>
-          Stellar testnet demo · no real money · simulated refusals have no hash
+          Test preview · no real money · example refusals have no public receipt
         </div>
       </div>
     ),

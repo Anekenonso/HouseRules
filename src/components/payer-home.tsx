@@ -34,8 +34,8 @@ function FundQuote() {
   return (
     <Card>
       <Eyebrow>Fund the set-aside</Eyebrow>
-      <h2 className="mt-1 text-lg font-bold">Top up with a quote first</h2>
-      <div className="mt-3 space-y-3">
+      <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Top up with a quote first</h2>
+      <div className="mt-3 space-y-[14px]">
         <Field id="fund-amount" label="Amount to set aside (₦)">
           <input
             id="fund-amount"
@@ -54,7 +54,7 @@ function FundQuote() {
             <strong>{formatUsd(fundQuoteUsdCents(amountKobo))}</strong> held as dollars until a
             seller exits.
           </p>
-          <p className="mt-1 text-black/60">
+          <p className="mt-1 text-muted">
             Demo rate ₦{DEMO.demoNairaPerUsd.toLocaleString("en-NG")} ≈ $1 ·{" "}
             {expired ? "quote expired — refresh for a new one" : `quote valid for ${secondsLeft}s`}
           </p>
@@ -91,12 +91,12 @@ function InviteSpender() {
   return (
     <Card>
       <Eyebrow>Invite your spender</Eyebrow>
-      <h2 className="mt-1 text-lg font-bold">One link, fingerprint enrolment</h2>
-      <p className="mt-1 text-sm text-black/60">
+      <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">One link, fingerprint setup</h2>
+      <p className="mt-1 text-sm text-muted">
         Family first: invite a child, parent, or household member. They never hold cash — they can
         only pay sellers you approved, under your cap.
       </p>
-      <div className="mt-3 space-y-3">
+      <div className="mt-3 space-y-[14px]">
         <Field id="invite-name" label="Spender name">
           <input id="invite-name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </Field>
@@ -148,15 +148,15 @@ export function PayerHome() {
   const visibleSellers = state.sellers.filter((s) => s.status !== "unapproved");
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[14px]">
       <Card className="bg-pine-dark text-white">
         <p className="text-sm text-white/80">Balance · you own this money · {DEMO.payer.name}</p>
-        <p className="mt-1 text-4xl font-extrabold">{formatNaira(state.balanceKobo)}</p>
+        <p className="mt-1 font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(state.balanceKobo)}</p>
         <p className="text-sm text-white/80">
           Your spender can only spend it by your rules. Nobody else can move it. About {formatUsd(fundQuoteUsdCents(state.balanceKobo))} held as dollars until a seller exits.
         </p>
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-          <div className="h-full bg-white" style={{ width: `${pct}%` }} />
+          <div className="cap-fill h-full bg-lime" style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 text-sm">
           {formatNaira(state.spentKobo)} spent of {formatNaira(state.capKobo)} cap ({state.windowLabel}) ·{" "}
@@ -171,7 +171,7 @@ export function PayerHome() {
 
       <Card>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Sellers</h2>
+          <h2 className="text-[17px] font-extrabold leading-[1.2]">Sellers</h2>
           <Link className="font-bold text-pine" href="/payer/rules">
             Change rules or sellers →
           </Link>
@@ -183,7 +183,7 @@ export function PayerHome() {
                 <Avatar name={s.name} index={i} />
                 <div>
                   <p className="font-semibold">{s.name}</p>
-                  <p className="text-sm text-black/60">{s.detail}</p>
+                  <p className="text-sm text-muted">{s.detail}</p>
                 </div>
               </div>
               <Badge tone={s.status === "approved" ? "mint" : "amber"}>{sellerStatusLabel(s.status)}</Badge>
@@ -198,8 +198,8 @@ export function PayerHome() {
 
       <Card>
         <Eyebrow>Unused money stays yours</Eyebrow>
-        <h2 className="mt-1 text-lg font-bold">Sweep back {formatNaira(sweepable)}</h2>
-        <p className="mt-1 text-sm text-black/60">
+        <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Sweep back {formatNaira(sweepable)}</h2>
+        <p className="mt-1 text-sm text-muted">
           Everything above what {DEMO.spender.name.split(",")[0]} could still spend can return to
           you{state.spenderStatus === "revoked" ? " — after a revoke, that is the whole balance" : ""}.
         </p>
@@ -214,9 +214,9 @@ export function PayerHome() {
       </Card>
 
       <Card className="ring-2 ring-pine">
-        <p className="text-sm text-black/60">Family plan</p>
-        <p className="font-display mt-1 text-3xl font-extrabold">₦1,500<span className="text-sm font-semibold text-black/60"> /month, paid by you</span></p>
-        <p className="mt-1 text-sm text-black/70">No percentage fee. Spender free, seller monthly free.</p>
+        <p className="text-sm text-muted">Family plan</p>
+        <p className="font-display mt-1 text-[27px] font-extrabold leading-[1.05]">₦1,500<span className="text-sm font-semibold text-muted"> /month, paid by you</span></p>
+        <p className="mt-1 text-sm text-muted">No percentage fee. Spender free, seller monthly free.</p>
         <Link className="mt-2 inline-block font-bold text-pine underline" href="/#pricing">See who pays what →</Link>
       </Card>
     </div>

@@ -37,15 +37,15 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
   }, [exit, expired]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[14px]">
       <Card className="bg-pine-dark text-white">
-        <Eyebrow className="text-lime">Your money · claim balance</Eyebrow>
-        <p className="mt-1 text-4xl font-extrabold">{formatNaira(state.sellerClaimKobo)}</p>
+        <Eyebrow className="text-lime">Your money · waiting for you</Eyebrow>
+        <p className="mt-1 font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(state.sellerClaimKobo)}</p>
         <p className="text-sm text-white/80">
           From house payments you have received. Example balance in your claim address — dollars, not yet naira in a bank / OPay account.
         </p>
         <p className="mt-2 text-sm text-white/80">
-          You do not need to install any app. This page opens in your browser, and the money is yours to claim. Claim link + fingerprint enrolment, target about 30 seconds.
+          You do not need to install any app. This page opens in your browser, and the money is yours. Open the link and set up your fingerprint — about 30 seconds.
         </p>
       </Card>
 
@@ -56,7 +56,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             <Field
               id="exit-amount"
               label="Amount to exit (₦)"
-              hint={`Up to your claim balance of ${formatNaira(state.sellerClaimKobo)}. Leave as-is to exit it all.`}
+              hint={`Up to your balance of ${formatNaira(state.sellerClaimKobo)}. Leave as-is to cash out it all.`}
             >
               <input
                 id="exit-amount"
@@ -75,7 +75,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
         <p className="mt-3 text-sm font-bold">Send it to</p>
         <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Cash-out destination">
           {([["opay", "OPay ····4821"], ["bank", "Bank account ····9034"]] as const).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={destination === id} onClick={() => { setDestination(id); setDone(null); }} className={`min-h-12 rounded-2xl px-3 py-3 text-sm font-bold ${destination === id ? "border-2 border-pine bg-mint" : "border border-black/15 bg-white"}`}>
+            <button key={id} type="button" aria-pressed={destination === id} onClick={() => { setDestination(id); setDone(null); }} className={`min-h-[52px] rounded-2xl px-2.5 py-[13px] text-[15.5px] font-extrabold leading-[1.35] transition-colors ${destination === id ? "border-2 border-pine bg-mint" : "border-[1.5px] border-line bg-card-2"}`}>
               {label}
             </button>
           ))}
@@ -89,12 +89,12 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             <dt>Cash-out fee (you pay this)</dt>
             <dd className="font-bold">− {formatNaira(quote?.feeKobo ?? 0)}</dd>
           </div>
-          <div className="flex justify-between border-t border-black/10 pt-2 text-lg">
+          <div className="flex justify-between border-t border-line pt-[11px] text-[19px]">
             <dt className="font-bold">You receive exactly</dt>
             <dd className="font-extrabold text-pine-dark">{quote ? formatNaira(quote.netKobo) : "—"}</dd>
           </div>
         </dl>
-        <p className="mt-2 text-sm text-black/70">
+        <p className="mt-2 text-sm text-muted">
           {exit
             ? expired
               ? "Demo quote expired — refresh it before confirming, exactly as a live quote would require."
@@ -105,7 +105,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
         </p>
         {overBalance && (
           <p className="mt-2 text-sm font-semibold text-clay">
-            That is more than your claim balance of {formatNaira(state.sellerClaimKobo)}.
+            That is more than your balance of {formatNaira(state.sellerClaimKobo)}.
           </p>
         )}
         {exit ? (
@@ -122,7 +122,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
                   setAmount("");
                 }}
               >
-                Send {quote ? formatNaira(quote.netKobo) : "—"} to {destination === "opay" ? "OPay" : "bank"} (demo)
+                Send {quote ? formatNaira(quote.netKobo) : "—"} to {destination === "opay" ? "OPay" : "bank"}
               </Button>
               <Button variant="ghost" onClick={() => setSecondsLeft(QUOTE_SECONDS)}>
                 Refresh quote
@@ -130,13 +130,13 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             </div>
             {done !== null && (
               <div className="mt-3">
-                <ResultPanel ok title="On its way (demo)">
-                  <p className="font-display mt-1 text-4xl font-extrabold">{formatNaira(done)}</p>
-                  <p className="mt-1 text-sm">Fee exactly as shown. Partner bank/OPay payout is pending and not live — no naira landed in any account, and this demo exit only reduced the claim balance.</p>
+                <ResultPanel ok title="On its way">
+                  <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(done)}</p>
+                  <p className="mt-1 text-sm">Fee exactly as shown. Partner bank/OPay payout is pending and not live — no naira landed in any account, and this example only reduced the balance shown here.</p>
                 </ResultPanel>
               </div>
             )}
-            <p className="mt-2 text-xs text-black/60">
+            <p className="mt-2 text-xs text-muted">
               Keeping dollars or sending to your own wallet remain options; you choose when to exit.
             </p>
           </>
@@ -152,22 +152,22 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
 
       <Card>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Payments received</h2>
-          <Badge tone="amber">demo rows · no hash</Badge>
+          <h2 className="text-[17px] font-extrabold leading-[1.2]">Payments received</h2>
+          <Badge tone="amber">example payments</Badge>
         </div>
         <ul className="mt-2 divide-y divide-black/5 text-sm">
           {state.sellerPayments.slice(0, 8).map((p) => (
             <li key={p.id} className="flex items-start justify-between gap-3 py-3">
               <span>
                 {p.label}
-                <span className="block text-xs text-black/50">{p.at} · hash: none (simulated)</span>
+                <span className="block text-xs text-muted">{p.at} · no public receipt</span>
               </span>
               <strong>{formatNaira(p.amountKobo)}</strong>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-black/60">
-          Each real payment would link to its public receipt. These demo rows have no hash.
+        <p className="text-xs text-muted">
+          Each real payment would link to its public receipt. These examples have no public receipt.
         </p>
       </Card>
 

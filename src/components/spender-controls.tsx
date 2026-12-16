@@ -22,8 +22,8 @@ export function SpenderControls() {
         <div className="flex items-center gap-3">
           <Avatar name={DEMO.spender.name} />
           <div>
-          <h2 className="text-lg font-bold">{DEMO.spender.name}</h2>
-          <p className="text-sm text-black/60">
+          <h2 className="text-[17px] font-extrabold leading-[1.2]">{DEMO.spender.name}</h2>
+          <p className="text-sm text-muted">
             {status === "active" && "Active · can pay approved sellers only"}
             {status === "paused" && "Paused by you · payments refused until resumed"}
             {status === "revoked" && "Revoked · no spending permission"}
@@ -59,8 +59,8 @@ export function SpenderControls() {
           </Button>
         )}
       </div>
-      <p className="mt-2 text-xs text-black/60">
-        Demo controls — nothing is written on-chain here. In the product, pause removes the spender
+      <p className="mt-2 text-xs text-muted">
+        Example controls — nothing changes outside this page. In the product, pause removes the spender
         signer (rule, sellers and cap history survive); revoke removes the whole rule and bites next
         ledger. Re-delegating after revoke starts fresh, including re-approving sellers; this demo
         restores the sample seller list so the walkthrough can continue.
