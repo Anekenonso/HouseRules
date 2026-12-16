@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { Badge, Button, Card, Eyebrow } from "./ui";
+import { HouseRulesLogo } from "./logo";
 
 export function ShareCard() {
   const [status, setStatus] = useState<string | null>(null);
@@ -38,9 +39,12 @@ export function ShareCard() {
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-3">
+          <HouseRulesLogo className="h-11 w-11 shrink-0" />
+          <div>
           <Eyebrow>Share</Eyebrow>
           <h2 className="mt-1 text-lg font-bold">Share HouseRules</h2>
+          </div>
         </div>
         <Badge tone="amber">testnet demo</Badge>
       </div>

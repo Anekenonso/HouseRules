@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/bottom-nav";
+import { HouseRulesLogo } from "@/components/logo";
 
 const NAV = [
   ["Home", "/"],
@@ -24,8 +25,9 @@ export function AppHeader() {
         : "Testnet demo · no real money";
   return (
     <header className="flex items-center justify-between gap-3">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-pine-dark">
-        HouseRules
+      <Link href="/" aria-label="HouseRules home" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-pine-dark">
+        <HouseRulesLogo className="h-9 w-9 shrink-0" />
+        <span>HouseRules</span>
       </Link>
       <span className="rounded-full bg-amber-soft px-3 py-1 text-xs font-bold">{badge}</span>
     </header>
