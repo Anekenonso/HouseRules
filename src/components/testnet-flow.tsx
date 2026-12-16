@@ -46,6 +46,7 @@ import {
   paymentReceiptStorageKey,
   type PaymentReceipt,
 } from "@/lib/testnet/payment-receipt";
+import { probeAmountStroops, PROBE_REFUSAL_CODE } from "@/lib/testnet/probes";
 
 type Role = AuthRole;
 type Bundle = {
@@ -89,6 +90,7 @@ type HouseholdData = {
   sessions?: Array<{ householdId: string; actorId: string; role: Role }>;
   bundle: Bundle;
   relayerPublicKey: string | null;
+  probeDestination?: string | null;
 };
 type SavedInvite = {
   inviteId: string;
@@ -567,7 +569,10 @@ function SpenderPaymentCard({
           </div>
           <p className="text-sm text-black/60">
             These deliberately submit failed testnet transactions, so each hash is real
-            proof. Enter the spender PIN above again before each check; it clears after use.
+            proof. Amounts are fixed — the typed amount above is ignored: unapproved
+            tries 0.1 testnet USDC to a controlled test account that is not an approved
+            seller; over-cap tries the daily cap plus 0.1 to the approved seller.
+            Enter the spender PIN above again before each check; it clears after use.
             Simulated refusals elsewhere remain hashless.
           </p>
         </div>
@@ -600,6 +605,7 @@ export function TestnetFlow() {
     setData((current) => ({
       ...next,
       relayerPublicKey: next.relayerPublicKey ?? current?.relayerPublicKey ?? null,
+      probeDestination: next.probeDestination ?? current?.probeDestination ?? null,
     }));
     setPaymentReceipt((current) =>
       current?.householdId === next.actor.householdId
@@ -918,11 +924,16 @@ export function TestnetFlow() {
     await run(purpose === "payment" ? "Signing payment…" : "Recording refusal…", async () => {
       const seller = data.bundle.sellers.find((candidate) => candidate.id === sellerId);
       const capStroops = BigInt(data.bundle.household.capStroops ?? "0");
-      const amountStroops =
-        probe === "over-cap" ? capStroops + 1_000_000n : usdcToStroops(amount);
+      // Probes ignore the typed amount: unapproved tries a fixed 0.1 to
+      // the controlled test account; over-cap tries cap + 0.1 to seller.
+      const amountStroops = probe ? probeAmountStroops(probe, capStroops) : usdcToStroops(amount);
       const destination =
-        probe === "unapproved" ? data.relayerPublicKey : seller?.claimAddress;
-      if (!destination) throw new Error("choose an approved seller first");
+        probe === "unapproved" ? data.probeDestination : seller?.claimAddress;
+      if (!destination) {
+        throw new Error(probe === "unapproved"
+          ? "controlled test account is not ready yet — refresh and try again"
+          : "choose an approved seller first");
+      }
       const envelope = await buildPaymentEnvelope({
         relayerPublicKey: data.relayerPublicKey as string,
         account: data.bundle.household.smartAccount as string,
@@ -942,13 +953,14 @@ export function TestnetFlow() {
         amountStroops: amountStroops.toString(),
         idempotencyKey: `hr_${crypto.randomUUID().replaceAll("-", "")}`,
         purpose,
-        expectedRefusalCode: probe === "unapproved" ? 4108 : probe === "over-cap" ? 3221 : undefined,
+        probe,
+        expectedRefusalCode: probe ? PROBE_REFUSAL_CODE[probe] : undefined,
         signedEnvelopeXdr: envelope,
       });
       const [ruledBalance, sellerClaimBalance] = await Promise.all([
         tokenBalance(data.bundle.household.smartAccount as string).catch(() => null),
-        seller?.claimAddress
-          ? tokenBalance(seller.claimAddress).catch(() => null)
+        (probe === "unapproved" ? destination : seller?.claimAddress)
+          ? tokenBalance(probe === "unapproved" ? destination : (seller?.claimAddress as string)).catch(() => null)
           : Promise.resolve(null),
       ]);
       if (ruledBalance !== null) setAccountBalance(ruledBalance);
@@ -958,8 +970,8 @@ export function TestnetFlow() {
         status: result.status,
         txHash: result.txHash,
         amountLabel: formatUsdc(amountStroops),
-        sellerName: seller?.displayName ?? "approved seller",
-        refusal: result.refusal,
+        sellerName: probe === "unapproved" ? "controlled test account (not an approved seller)" : seller?.displayName ?? "approved seller",
+        refusal: probe ? { title: probe === "unapproved" ? "seller not approved" : "over the daily cap", code: PROBE_REFUSAL_CODE[probe] } : result.refusal,
         ruledBalanceLabel: ruledBalance === null ? null : formatUsdc(ruledBalance),
         sellerBalanceLabel:
           sellerClaimBalance === null ? null : formatUsdc(sellerClaimBalance),
