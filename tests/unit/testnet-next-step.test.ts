@@ -155,7 +155,7 @@ describe("testnet next step", () => {
     expect(ui.match(/Pay approved seller/g)).toHaveLength(1);
     expect(ui.match(/<SpenderPaymentCard/g)).toHaveLength(1);
     expect(ui).toContain("Switch role on this phone");
-    expect(ui).toContain("Saved pending invites on this phone");
+    expect(ui).toContain("Pending invites");
   });
 });
 
@@ -202,5 +202,47 @@ describe("testnet PIN placement and clearing", () => {
     expect(status).toBeGreaterThan(payment);
     expect(switcher).toBeGreaterThan(status);
     expect(ui).toContain("You are acting as");
+  });
+});
+
+
+describe("paused, revoked, and post-payment guidance", () => {
+  it("never says a paused spender still needs to accept an invite", () => {
+    for (const actorRole of ["payer", "spender", "seller"] as const) {
+      const step = householdNextStep({
+        actorRole,
+        smartAccount: "CACCOUNT",
+        chainStatus: "paused",
+        paymentCount: 2,
+        members: [
+          { role: "payer", status: "active" },
+          { role: "spender", status: "paused" },
+        ],
+        sellers: approvedSeller(true),
+      });
+      expect(step.title).toContain("paused");
+      expect(step.title).not.toContain("accept");
+    }
+  });
+
+  it("distinguishes invited, revoked, and already-paid households", () => {
+    expect(householdNextStep({
+      actorRole: "payer", smartAccount: null,
+      members: [{ role: "payer", status: "active" }, { role: "spender", status: "invited" }],
+      sellers: [],
+    }).title).toContain("Waiting for the spender");
+    expect(householdNextStep({
+      actorRole: "spender", smartAccount: "CACCOUNT", chainStatus: "revoked",
+      members: [{ role: "payer", status: "active" }, { role: "spender", status: "revoked" }],
+      sellers: approvedSeller(true),
+    }).title).toContain("revoked");
+    expect(householdNextStep({
+      actorRole: "payer", smartAccount: "CACCOUNT", chainStatus: "active", paymentCount: 2,
+      members: activeMembers, sellers: approvedSeller(true),
+    }).title).toBe("Household is active");
+    expect(householdNextStep({
+      actorRole: "seller", smartAccount: "CACCOUNT", chainStatus: "active", paymentCount: 2,
+      members: activeMembers, sellers: approvedSeller(true),
+    }).title).not.toContain("first payment");
   });
 });

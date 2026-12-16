@@ -5,6 +5,9 @@ import { dedupeSellers } from "./seller-readiness";
 export interface NextStepInput {
   actorRole: SessionRole;
   smartAccount: string | null;
+  chainStatus?: string | null;
+  paymentCount?: number;
+  refusalCount?: number;
   members: Array<{ role: string; status: string }>;
   sellers: Array<{
     id?: string;
@@ -26,6 +29,8 @@ export interface NextStep {
     | "deploy"
     | "pay"
     | "trustline"
+    | "resume"
+    | "proof"
     | "switch-payer"
     | "switch-spender"
     | "switch-seller"
@@ -43,12 +48,51 @@ export function householdNextStep(input: NextStepInput): NextStep {
   );
   const approvedSeller = sellers.find((seller) => seller.status === "approved");
   const pendingSeller = sellers.find((seller) => seller.status !== "approved");
+  const paymentCount = input.paymentCount ?? 0;
+  const paused = input.chainStatus === "paused" || spender?.status === "paused";
+  const revoked = input.chainStatus === "revoked" || spender?.status === "revoked";
 
+  if (revoked) {
+    return input.actorRole === "payer"
+      ? {
+          title: "Spender access revoked",
+          detail: "This spender can no longer pay. Invite a new spender only when you are ready to set up access again.",
+          actionLabel: "Invite a spender",
+          action: "invite-spender",
+        }
+      : {
+          title: "Spender access revoked",
+          detail: "Payments are stopped. Ask the payer if access should be set up again.",
+          actionLabel: input.actorRole === "seller" ? "Switch to payer" : undefined,
+          action: input.actorRole === "seller" ? "switch-payer" : "none",
+        };
+  }
+  if (paused) {
+    return input.actorRole === "payer"
+      ? {
+          title: "Payments paused",
+          detail: "The spender cannot pay until you resume access in Payer controls.",
+          actionLabel: "Go to payer controls",
+          action: "resume",
+        }
+      : input.actorRole === "spender"
+        ? {
+            title: "Payments paused by the payer",
+            detail: "You cannot pay right now. Ask the payer to resume access when ready.",
+            action: "none",
+          }
+        : {
+            title: "Payments paused",
+            detail: "The payer has paused spender payments. No new payment can arrive until access resumes.",
+            actionLabel: "Switch to payer",
+            action: "switch-payer",
+          };
+  }
   if (!spender) {
     return input.actorRole === "payer"
       ? {
           title: "Next: invite the spender",
-          detail: "Create the spender invite, then accept it on the spender phone or this phone for rehearsal.",
+          detail: "Create the spender invite, then send the copy button link to the spender.",
           actionLabel: "Invite spender",
           action: "invite-spender",
         }
@@ -59,32 +103,31 @@ export function householdNextStep(input: NextStepInput): NextStep {
           action: "switch-payer",
         };
   }
-  if (spender.status !== "active") {
+  if (spender.status === "invited") {
     return {
-      title: "Next: spender accepts the invite",
-      detail: "Open the single-use spender link in Chrome and enrol that phone. Payer session stays saved here.",
+      title: "Waiting for the spender to accept",
+      detail: "The spender invite has not been accepted yet. Copy the pending invite again only if they still need it.",
       action: "none",
     };
   }
   if (!approvedSeller) {
     if (pendingSeller) {
       return {
-        title: "Next: seller accepts the invite",
-        detail: "Open the saved seller invite in Chrome, enrol the seller PIN key, then sign the USDC trustline.",
-        actionLabel: input.actorRole === "payer" ? undefined : "Switch to payer",
-        action: input.actorRole === "payer" ? "accept-seller-invite" : "switch-payer",
+        title: "Waiting for the seller to accept",
+        detail: "The seller invite has not been accepted yet. After acceptance, the seller signs the USDC trustline.",
+        action: "none",
       };
     }
     return input.actorRole === "payer"
       ? {
           title: "Next: invite a seller",
-          detail: "Spender is active. Create a seller invite next; accepting it on this phone will keep payer and spender sessions saved.",
+          detail: "Spender is ready. Create a seller invite next.",
           actionLabel: "Invite seller",
           action: "invite-seller",
         }
       : {
           title: "Next: switch to payer and invite a seller",
-          detail: "Spender is active, but no approved seller exists yet. Your spender session stays saved while you switch.",
+          detail: "Spender is ready, but no approved seller exists yet.",
           actionLabel: "Switch to payer",
           action: "switch-payer",
         };
@@ -93,15 +136,13 @@ export function householdNextStep(input: NextStepInput): NextStep {
     return input.actorRole === "seller"
       ? {
           title: "Next: sign the USDC trustline",
-          detail:
-            "This seller claim address cannot receive testnet USDC yet. In the Seller claim card, enter the seller PIN last and tap “Sign USDC trustline with PIN”. Payment stays blocked until this is done.",
+          detail: "Enter the seller PIN in the Seller claim card and tap “Sign USDC trustline with PIN”. Payment stays blocked until this is done.",
           actionLabel: "Go to trustline",
           action: "trustline",
         }
       : {
-          title: "Next: switch to seller and sign the USDC trustline",
-          detail:
-            "The approved seller cannot receive testnet USDC yet, so payment would fail. Switch to seller and sign the trustline in the Seller claim card first.",
+          title: "Seller trustline needed",
+          detail: "The approved seller cannot receive testnet USDC yet. Switch to seller and sign the trustline first.",
           actionLabel: "Switch to seller",
           action: "switch-seller",
         };
@@ -110,7 +151,7 @@ export function householdNextStep(input: NextStepInput): NextStep {
     return input.actorRole === "payer"
       ? {
           title: "Next: deploy + fund the ruled account",
-          detail: "Spender and approved seller are ready. Activation builds cap + approved sellers into the account.",
+          detail: "Spender and approved seller are ready. Activation builds the cap and approved sellers into the account.",
           actionLabel: "Deploy + fund",
           action: "deploy",
         }
@@ -123,24 +164,38 @@ export function householdNextStep(input: NextStepInput): NextStep {
   }
   if (input.actorRole === "spender") {
     return {
-      title: "Next: pay the approved seller",
-      detail: "In the payment card: choose the seller, enter a testnet amount within cap, enter the spender PIN last if asked, then sign.",
+      title: paymentCount > 0 ? "Pay an approved seller" : "Next: make the first payment",
+      detail: "Choose the seller and amount, enter your PIN last, then sign.",
       actionLabel: "Go to payment",
       action: "pay",
     };
   }
   if (input.actorRole === "seller") {
-    return {
-      title: "Next: switch to spender and make the first payment",
-      detail: "Seller claim is ready to receive testnet USDC. It is not naira bank/OPay credit.",
-      actionLabel: "Switch to spender",
-      action: "switch-spender",
-    };
+    return paymentCount > 0
+      ? {
+          title: "Seller claim is receiving payments",
+          detail: "Your claim balance below is testnet USDC, not naira bank/OPay credit. Switch to spender only to make another payment.",
+          actionLabel: "Switch to spender",
+          action: "switch-spender",
+        }
+      : {
+          title: "Ready to receive the first payment",
+          detail: "Switch to spender to pay this seller. The claim balance is testnet USDC, not naira bank/OPay credit.",
+          actionLabel: "Switch to spender",
+          action: "switch-spender",
+        };
   }
-  return {
-    title: "Next: switch to spender and make the first payment",
-    detail: "Ruled account is active. Payer session stays saved while spender pays the approved seller.",
-    actionLabel: "Switch to spender",
-    action: "switch-spender",
-  };
+  return paymentCount > 0
+    ? {
+        title: "Household is active",
+        detail: "Payments are recorded on the proof board. Switch to spender for another payment, or use Payer controls to pause or revoke.",
+        actionLabel: "Switch to spender",
+        action: "switch-spender",
+      }
+    : {
+        title: "Ready for the first payment",
+        detail: "Switch to spender to pay the approved seller. Your payer session stays saved.",
+        actionLabel: "Switch to spender",
+        action: "switch-spender",
+      };
 }
