@@ -10,7 +10,7 @@ claim that a deployment exists today.
 
 | Database URL env | Proof / alerts / idempotency stores | Label |
 |---|---|---|
-| usable `postgres://` URL in `DATABASE_URL`, else `POSTGRES_URL`, else `DATABASE_URL_UNPOOLED`, else `POSTGRES_URL_NON_POOLING` | DB-backed (`src/lib/db/stores.ts`, Neon Postgres) | `storeMode: "database"` on `GET /api/proof`, `GET /api/relayer` |
+| usable `postgres://` URL in `DATABASE_URL`, else `HOUSERULES_DB_DATABASE_URL`, else `POSTGRES_URL`, else `DATABASE_URL_UNPOOLED`, else `HOUSERULES_DB_DATABASE_URL_UNPOOLED`, else `POSTGRES_URL_NON_POOLING` | DB-backed (`src/lib/db/stores.ts`, Neon Postgres) | `storeMode: "database"` on `GET /api/proof`, `GET /api/relayer` |
 | none usable (absent, empty, or placeholder) | In-memory single-instance demo stores | `storeMode: "in_memory_demo"` — state resets on restart, never pitched as durable |
 
 `GET /api/proof` also returns `databaseEnv` with variable **names only**
@@ -22,8 +22,13 @@ redeploy; check the deployment serving the frozen domain, not a preview.
 ## Database migration
 
 ```bash
-# DATABASE_URL_UNPOOLED must point at the direct (non-pooled) Neon URL.
-npx drizzle-kit migrate
+# Direct (non-pooled) Neon URL: DATABASE_URL_UNPOOLED, or
+# HOUSERULES_DB_DATABASE_URL_UNPOOLED for named Neon storage.
+# WARNING: once a usable URL resolves, storeMode flips to "database"
+# and GET /api/proof queries tables immediately — run this migration
+# first or immediately after merging, or proof returns 500 until
+# tables exist. That 500 means env wiring worked, migration pending.
+DATABASE_URL_UNPOOLED='<direct Neon production-branch URL>' npx drizzle-kit migrate
 ```
 
 Migration: `drizzle/0000_houserules_initial.sql` (8 tables, unique
@@ -42,6 +47,10 @@ secret store. Required before any public testnet deployment:
 - `NEXT_PUBLIC_STELLAR_NETWORK=testnet` — APIs refuse to serve on any
   other network (`testnet_only` 503).
 - `DATABASE_URL` + `DATABASE_URL_UNPOOLED` — Neon pooled/direct.
+  Named Neon storage (`houserules-db`) prefixes these in Vercel as
+  `HOUSERULES_DB_DATABASE_URL` + `HOUSERULES_DB_DATABASE_URL_UNPOOLED`;
+  the resolver accepts both, standard names first. Do not rename or
+  duplicate them by hand.
 - `API_WRITE_TOKEN` — Bearer token for `POST /api/proof` and
   `POST /api/alerts`. Unset in production = writes refused (503,
   `write_auth_not_configured`); local dev without it is labelled
