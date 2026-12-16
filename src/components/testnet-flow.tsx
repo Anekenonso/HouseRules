@@ -40,6 +40,12 @@ import {
 import type { SignerIdentity } from "@/lib/testnet/constants";
 import { householdNextStep } from "@/lib/testnet/next-step";
 import { plainChainError } from "@/lib/testnet/seller-readiness";
+import {
+  buildPaymentReceipt,
+  parsePaymentReceipt,
+  paymentReceiptStorageKey,
+  type PaymentReceipt,
+} from "@/lib/testnet/payment-receipt";
 
 type Role = AuthRole;
 type Bundle = {
@@ -100,7 +106,14 @@ type SwitchTarget = {
   signerPublicKey: string | null;
   credentialId: string | null;
 };
-type Banner = { kind: "success" | "error" | "info"; title: string; detail: string; hash?: string };
+type Banner = {
+  kind: "success" | "error" | "info";
+  title: string;
+  detail: string;
+  hash?: string;
+  lines?: string[];
+  nextStep?: string;
+};
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -255,7 +268,7 @@ function identityFromRow(row: {
   };
 }
 
-function BannerView({ banner }: { banner: Banner | null }) {
+function BannerView({ banner, onDismiss }: { banner: Banner | null; onDismiss?: () => void }) {
   if (!banner) return null;
   return (
     <div
@@ -270,6 +283,14 @@ function BannerView({ banner }: { banner: Banner | null }) {
     >
       <p className="text-xl font-extrabold">{banner.title}</p>
       <p className="mt-1 text-sm font-semibold">{banner.detail}</p>
+      {banner.lines?.length ? (
+        <ul className="mt-2 space-y-1 text-sm font-semibold">
+          {banner.lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
+      {banner.nextStep ? <p className="mt-2 text-sm font-extrabold">{banner.nextStep}</p> : null}
       {banner.hash ? (
         <a
           className="mt-2 block break-all text-sm font-bold underline"
@@ -279,6 +300,15 @@ function BannerView({ banner }: { banner: Banner | null }) {
         >
           View testnet proof hash {short(banner.hash)}
         </a>
+      ) : null}
+      {onDismiss ? (
+        <button
+          type="button"
+          className="mt-3 text-sm font-extrabold underline"
+          onClick={onDismiss}
+        >
+          Dismiss receipt
+        </button>
       ) : null}
     </div>
   );
@@ -551,6 +581,7 @@ export function TestnetFlow() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
+  const [paymentReceipt, setPaymentReceipt] = useState<PaymentReceipt | null>(null);
   const [firstName, setFirstName] = useState("Austin");
   const [cap, setCap] = useState("2");
   const [method, setMethod] = useState<"passkey" | "pin">("passkey");
@@ -570,6 +601,14 @@ export function TestnetFlow() {
       ...next,
       relayerPublicKey: next.relayerPublicKey ?? current?.relayerPublicKey ?? null,
     }));
+    setPaymentReceipt((current) =>
+      current?.householdId === next.actor.householdId
+        ? current
+        : parsePaymentReceipt(
+            window.localStorage.getItem(paymentReceiptStorageKey(next.actor.householdId)),
+            next.actor.householdId,
+          ),
+    );
     const approvedSellers = next.bundle.sellers.filter((seller) => seller.status === "approved");
     setSellerId((current) =>
       approvedSellers.some((seller) => seller.id === current)
@@ -638,7 +677,14 @@ export function TestnetFlow() {
       : data.bundle.members.find((member) => member.id === data.actor.actorId);
   }, [data]);
 
-  async function run(title: string, action: () => Promise<Banner>) {
+  function dismissPaymentReceipt() {
+    if (paymentReceipt) {
+      window.localStorage.removeItem(paymentReceiptStorageKey(paymentReceipt.householdId));
+    }
+    setPaymentReceipt(null);
+  }
+
+  async function run(title: string, action: () => Promise<Banner | null>) {
     setBusy(true);
     setBanner({ kind: "info", title, detail: "Approve on this phone if prompted, then wait here." });
     try {
@@ -899,20 +945,36 @@ export function TestnetFlow() {
         expectedRefusalCode: probe === "unapproved" ? 4108 : probe === "over-cap" ? 3221 : undefined,
         signedEnvelopeXdr: envelope,
       });
-      return {
-        kind: result.status === "submitted" || result.status === "failed_on_chain" ? "success" : "info",
-        title:
-          result.status === "submitted"
-            ? "✓ Payment confirmed"
-            : result.status === "failed_on_chain"
-              ? `✓ Refusal recorded${result.refusal ? `: ${result.refusal.title} (${result.refusal.code})` : ""}`
-              : `Payment ${result.status}`,
-        detail:
-          result.status === "submitted"
-            ? "Testnet USDC moved to the seller claim address and a proof DB row was archived. No naira bank credit claimed."
-            : "Submitted refusal hash archived as proof; balances unchanged apart from fee.",
-        hash: result.txHash,
-      };
+      const [ruledBalance, sellerClaimBalance] = await Promise.all([
+        tokenBalance(data.bundle.household.smartAccount as string).catch(() => null),
+        seller?.claimAddress
+          ? tokenBalance(seller.claimAddress).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (ruledBalance !== null) setAccountBalance(ruledBalance);
+      if (sellerClaimBalance !== null) setSellerBalance(sellerClaimBalance);
+      const receipt = buildPaymentReceipt({
+        householdId: data.actor.householdId,
+        status: result.status,
+        txHash: result.txHash,
+        amountLabel: formatUsdc(amountStroops),
+        sellerName: seller?.displayName ?? "approved seller",
+        refusal: result.refusal,
+        ruledBalanceLabel: ruledBalance === null ? null : formatUsdc(ruledBalance),
+        sellerBalanceLabel:
+          sellerClaimBalance === null ? null : formatUsdc(sellerClaimBalance),
+      });
+      window.localStorage.setItem(
+        paymentReceiptStorageKey(receipt.householdId),
+        JSON.stringify(receipt),
+      );
+      setPaymentReceipt(receipt);
+      window.setTimeout(() => {
+        document
+          .getElementById("payment-receipt")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 50);
+      return null;
     });
   }
 
@@ -1061,6 +1123,9 @@ export function TestnetFlow() {
       </div>
       <TestnetLabel />
       <BannerView banner={banner} />
+      <div id="payment-receipt">
+        <BannerView banner={paymentReceipt} onDismiss={dismissPaymentReceipt} />
+      </div>
 
       <Card>
         <h2 className="text-lg font-extrabold">{nextStep.title}</h2>
