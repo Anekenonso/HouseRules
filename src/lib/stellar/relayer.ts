@@ -55,6 +55,15 @@ export interface RelayerConfig {
   keypair: Keypair | null;
 }
 
+/**
+ * Default daily reservation budget: 50 testnet XLM. Reservations use
+ * each envelope's max fee (about 0.325 XLM for Austin's payment), not
+ * the lower charged fee, so the old 5 XLM default stopped after about
+ * 15 payments despite a 200-submission cap. 50 XLM still bounds a
+ * day's testnet relayer exposure; operators can lower it by env.
+ */
+export const DEFAULT_DAILY_FEE_BUDGET_STROOPS = 500_000_000n;
+
 const TESTNET_RPC = "https://soroban-testnet.stellar.org";
 const TESTNET_HORIZON = "https://horizon-testnet.stellar.org";
 
@@ -81,7 +90,11 @@ export function relayerConfigFromEnv(
     horizonUrl: env.STELLAR_HORIZON_URL || TESTNET_HORIZON,
     dailyMaxSubmissions: positiveInt(env.RELAYER_DAILY_MAX_SUBMISSIONS, 200, 10_000),
     dailyFeeBudgetStroops: BigInt(
-      positiveInt(env.RELAYER_DAILY_FEE_BUDGET_STROOPS, 50_000_000, 10_000_000_000),
+      positiveInt(
+        env.RELAYER_DAILY_FEE_BUDGET_STROOPS,
+        Number(DEFAULT_DAILY_FEE_BUDGET_STROOPS),
+        10_000_000_000,
+      ),
     ),
     rateLimitPerMinute: positiveInt(env.RELAYER_RATE_LIMIT_PER_MINUTE, 10, 600),
     keypair: null,

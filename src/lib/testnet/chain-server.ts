@@ -17,6 +17,7 @@ import {
 import { signerToScVal } from "smart-account-kit";
 import { contractSigner } from "@/lib/auth/signer-identity";
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
+import { feeWithinCap } from "@/lib/stellar/payment";
 import { TESTNET, type SignerIdentity } from "./constants";
 
 const server = new rpc.Server(TESTNET.rpcUrl);
@@ -257,7 +258,7 @@ export async function submitAdminEnvelope(args: {
   if (tx.source !== relayer.publicKey() || tx.operations.length !== 1) {
     throw new Error("admin envelope source/operation mismatch");
   }
-  if (BigInt(tx.fee) > 2_000_000n) throw new Error("admin fee exceeds testnet cap");
+  if (!feeWithinCap(tx.fee)) throw new Error("admin fee exceeds testnet cap");
   const op = tx.operations[0];
   if (op.type !== "invokeHostFunction") throw new Error("admin operation must be a contract invoke");
   const func = (op as { func: xdr.HostFunction }).func;

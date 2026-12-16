@@ -94,14 +94,14 @@ export function householdNextStep(input: NextStepInput): NextStep {
       ? {
           title: "Next: sign the USDC trustline",
           detail:
-            "This seller claim address cannot receive testnet USDC yet. Enter the seller PIN and tap “Sign USDC trustline with PIN”. Payment stays blocked until this is done.",
+            "This seller claim address cannot receive testnet USDC yet. In the Seller claim card, enter the seller PIN last and tap “Sign USDC trustline with PIN”. Payment stays blocked until this is done.",
           actionLabel: "Go to trustline",
           action: "trustline",
         }
       : {
           title: "Next: switch to seller and sign the USDC trustline",
           detail:
-            "The approved seller cannot receive testnet USDC yet, so payment would fail. Switch to seller, enter the seller PIN, and sign the trustline first.",
+            "The approved seller cannot receive testnet USDC yet, so payment would fail. Switch to seller and sign the trustline in the Seller claim card first.",
           actionLabel: "Switch to seller",
           action: "switch-seller",
         };
@@ -124,7 +124,7 @@ export function householdNextStep(input: NextStepInput): NextStep {
   if (input.actorRole === "spender") {
     return {
       title: "Next: pay the approved seller",
-      detail: "Choose the seller, enter a testnet amount within cap, then sign on this phone.",
+      detail: "In the payment card: choose the seller, enter a testnet amount within cap, enter the spender PIN last if asked, then sign.",
       actionLabel: "Go to payment",
       action: "pay",
     };

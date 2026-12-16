@@ -12,6 +12,8 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import {
+  MAX_FEE_STROOPS,
+  feeWithinCap,
   inspectEnvelope,
   validatePaymentIntent,
   type PaymentIntent,
@@ -194,8 +196,19 @@ describe("envelope guard: soroban invoke", () => {
       inspect(intent(sorobanEnvelope(), { seller: Keypair.random().publicKey() })),
     ).toMatchObject({ ok: false, code: "intent_mismatch" });
   });
+  it("accepts Austin's simulated fee and rejects above the calibrated cap", () => {
+    // Live 2026-12-16 payment simulation assembled to 3,251,495 stroops;
+    // the old 2,000,000 cap rejected it before submission.
+    expect(MAX_FEE_STROOPS).toBe(5_000_000n);
+    expect(feeWithinCap("3251495")).toBe(true);
+    expect(feeWithinCap("5000000")).toBe(true);
+    expect(feeWithinCap("5000001")).toBe(false);
+    expect(inspect(intent(sorobanEnvelope({ fee: "3251495" })))).toMatchObject({
+      ok: true,
+    });
+  });
   it("rejects over-cap fee, expired bounds, stranger signature, garbage XDR", () => {
-    expect(inspect(intent(sorobanEnvelope({ fee: "3000000" })))).toMatchObject({
+    expect(inspect(intent(sorobanEnvelope({ fee: "5000001" })))).toMatchObject({
       ok: false,
       code: "fee_too_high",
     });
