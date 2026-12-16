@@ -1,4 +1,4 @@
-import { relayerKeypair } from "@/lib/testnet/chain-server";
+import { relayerKeypair, sponsorKeypair } from "@/lib/testnet/chain-server";
 import {
   dedupeSellers,
   sellerTrustlineReady,
@@ -37,6 +37,10 @@ export async function GET(request: Request) {
     } catch {
       relayerPublicKey = null;
     }
+    // Controlled, trustline-ready destination for the unapproved probe:
+    // sponsor trustline is ensured during activation funding.
+    let probeDestination: string | null = null;
+    try { probeDestination = sponsorKeypair().publicKey(); } catch { probeDestination = null; }
     const sessions = await availableSessionEntries(request, auth.actor);
     return withSessionJar(
       json({
@@ -46,6 +50,7 @@ export async function GET(request: Request) {
         sessions: publicSessionEntries(sessions),
         bundle,
         relayerPublicKey,
+        probeDestination,
       }),
       sessions,
     );
