@@ -8,8 +8,14 @@
  *   The hash proves submission + on-chain outcome; it does not prove
  *   naira landed in a bank/OPay account, goods changed hands, or that
  *   distinct real people were involved.
- * - Refusal rows carry a known numeric code (4108/3221/3016/3000);
- *   payment rows carry none. Unknown codes are rejected, not guessed.
+ * - Refusal rows carry a known numeric code (4108/3221/3016/3000) when
+ *   one was decoded; payment rows carry none. Unknown codes are
+ *   rejected, not guessed. A submitted recorded refusal whose reason
+ *   could not be decoded is still archived with refusalCode null and
+ *   labelled reason-unknown — dropping the row silently (the old
+ *   behaviour) left a real failed hash with no proof row while the UI
+ *   claimed it was archived. Simulated refusals still require a code:
+ *   they are constructed, so there is no decode to fail.
  * - No PII: strict schema, no names/emails/phones; attestation is a
  *   short public label screened for email/phone/secret patterns.
  *
@@ -128,12 +134,14 @@ export type ProofValidation =
 const DOES_NOT_PROVE =
   "Does not prove naira landed in a bank/OPay account, goods changed hands, or distinct real people/willingness to pay.";
 
-function provesLabel(kind: ProofKind): string {
+function provesLabel(kind: ProofKind, refusalCode?: number | null): string {
   switch (kind) {
     case "payment":
       return "Proves this amount moved on-chain to this destination under the account rules (public on-chain).";
     case "recorded_refusal":
-      return "Proves this payment was submitted and refused on-chain; balances unchanged apart from the fee.";
+      return refusalCode == null
+        ? "Proves this payment was submitted and failed on-chain; the refusal reason was not decoded, so this hash alone does not prove which rule refused it. Balances unchanged apart from the fee."
+        : "Proves this payment was submitted and refused on-chain; balances unchanged apart from the fee.";
     case "simulated_refusal":
       return "Simulated only — proves nothing on-chain. No hash, never pitched as rejection proof.";
     case "seller_exit":
@@ -169,9 +177,12 @@ export function validateProofRow(
   if (!simulated && txHash === null) {
     issues.push("txHash: recorded rows require a real submitted-transaction hash");
   }
-  if (isRefusal && data.refusalCode == null) {
-    issues.push("refusalCode: refusal rows require a known numeric refusal code");
+  if (simulated && data.refusalCode == null) {
+    issues.push("refusalCode: simulated refusal rows require a known numeric refusal code");
   }
+  // recorded_refusal with refusalCode null is archived as
+  // reason-unknown (see header); a present code must be known, which
+  // the schema already enforces.
   if (!isRefusal && data.refusalCode != null) {
     issues.push("refusalCode: only refusal rows carry a refusal code");
   }
@@ -204,7 +215,7 @@ export function validateProofRow(
       refusalCode: data.refusalCode ?? null,
       refusal: data.refusalCode != null ? decodeRefusal(data.refusalCode) : null,
       attestation: data.attestation ?? null,
-      proves: provesLabel(data.kind),
+      proves: provesLabel(data.kind, data.refusalCode),
       doesNotProve: DOES_NOT_PROVE,
       createdAt: data.createdAt ?? now.toISOString(),
     },

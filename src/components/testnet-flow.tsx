@@ -1094,6 +1094,8 @@ export function TestnetFlow() {
         txHash: string;
         refusal?: { title: string; code: number } | null;
         proof?: unknown;
+        proofArchived?: boolean;
+        proofIssues?: string[];
       }>("/api/testnet/payment", {
         sellerId: probe === "unapproved" ? undefined : seller?.id,
         destination: probe === "unapproved" ? destination : undefined,
@@ -1120,7 +1122,11 @@ export function TestnetFlow() {
         txHash: result.txHash,
         amountLabel: formatUsdc(amountStroops),
         sellerName: probe === "unapproved" ? "an unapproved test destination" : seller?.displayName ?? "approved seller",
-        refusal: probe ? { title: probe === "unapproved" ? "seller not approved" : "over the daily cap", code: PROBE_REFUSAL_CODE[probe] } : result.refusal,
+        // Server-decoded refusal only. Never substitute the expected
+        // probe code: a submitted failure can fail for another reason
+        // (e.g. footprint), and the receipt must not claim otherwise.
+        refusal: result.refusal ?? null,
+        proofArchived: result.proofArchived === true,
         ruledBalanceLabel: ruledBalance === null ? null : formatUsdc(ruledBalance),
         sellerBalanceLabel:
           probe === "unapproved" || sellerClaimBalance === null ? null : formatUsdc(sellerClaimBalance),

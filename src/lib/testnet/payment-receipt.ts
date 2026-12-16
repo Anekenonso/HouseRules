@@ -38,6 +38,8 @@ export function buildPaymentReceipt(input: {
   amountLabel: string;
   sellerName: string;
   refusal?: { title: string; code: number } | null;
+  /** Only true when the server confirmed the proof row is archived. */
+  proofArchived?: boolean;
   ruledBalanceLabel: string | null;
   sellerBalanceLabel: string | null;
   paymentCountAfter?: number;
@@ -60,16 +62,27 @@ export function buildPaymentReceipt(input: {
     householdId: input.householdId,
     actorId: input.actorId,
     role: input.role,
-    kind: submitted || refused ? "success" : "info",
+    kind:
+      (submitted || refused) && input.proofArchived !== false
+        ? "success"
+        : "info",
     title: submitted
       ? "✓ Payment confirmed"
       : refused
         ? `✓ Refusal recorded${input.refusal ? `: ${input.refusal.title} (${input.refusal.code})` : ""}`
         : `Payment ${input.status}`,
+    // Claim "archived" only when the server confirmed it; a submitted
+    // hash with no proof row must say so, never borrow the claim.
     detail: submitted
-      ? "Testnet USDC moved to the seller claim address and a proof row was archived. No naira bank/OPay credit is claimed."
+      ? input.proofArchived
+        ? "Testnet USDC moved to the seller claim address and a proof row was archived. No naira bank/OPay credit is claimed."
+        : "Testnet USDC moved to the seller claim address, but the proof row was NOT archived — keep this hash and check the proof board. No naira bank/OPay credit is claimed."
       : refused
-        ? "Submitted refusal hash archived as proof; balances unchanged apart from the network fee."
+        ? input.proofArchived
+          ? input.refusal
+            ? "Submitted refusal hash archived as proof; balances unchanged apart from the network fee."
+            : "Submitted refusal hash archived as proof; refusal reason not decoded from diagnostics, so the hash alone does not prove which rule refused it. Balances unchanged apart from the network fee."
+          : "Submitted refusal hash was NOT archived as proof — keep this hash and check the proof board before retrying. Balances unchanged apart from the network fee."
         : "Check the proof hash before retrying, so the same payment is not sent twice.",
     lines,
     nextStep: submitted
