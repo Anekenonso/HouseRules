@@ -68,7 +68,12 @@ Testnet only. No mainnet and no tester money in this flow.
 9. Spender pays an approved seller from the payment card in order:
    seller, amount, spender PIN last, then **Sign + pay seller**. The PIN
    clears after signing, so re-enter it before each optional refusal
-   check. Check each hash on the explorer and proof row in DB/API.
+   check. Payment/refusal success opens a persistent receipt with hash,
+   ruled + seller claim balances, and next step. It is saved on this
+   phone for the household, survives refresh and role switches (the
+   transient “Now acting as…” banner cannot overwrite it), and clears
+   only when **Dismiss receipt** is tapped. Check each hash on the
+   explorer and proof row in DB/API.
 10. Payer pauses, spender attempts payment if desired, payer resumes,
    then revoke only when ready to end that spender rule.
 
