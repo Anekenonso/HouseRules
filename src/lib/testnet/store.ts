@@ -1,0 +1,206 @@
+/** DB store for the real testnet household flow. Server-only. */
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import type { Db } from "@/lib/db/stores";
+import { households, invites, members, sellers, sessions } from "@/lib/db/schema";
+import { validateSignerIdentity } from "@/lib/auth/signer-identity";
+import type { SignerIdentity } from "./constants";
+
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function newToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+export type ActorRole = "payer" | "spender" | "seller";
+
+export interface SessionActor {
+  householdId: string;
+  actorId: string;
+  role: ActorRole;
+}
+
+export async function createHousehold(
+  database: Db,
+  input: { firstName: string; capStroops: string; signer: SignerIdentity },
+) {
+  const signer = validateSignerIdentity(input.signer);
+  const householdId = randomUUID();
+  const payerId = randomUUID();
+  await database.insert(households).values({
+    id: householdId,
+    planTier: "family",
+    status: "active",
+    payerId,
+    capStroops: input.capStroops,
+    capWindowHours: 24,
+    chainStatus: "draft",
+  });
+  await database.insert(members).values({
+    id: payerId,
+    householdId,
+    role: "payer",
+    firstName: input.firstName,
+    status: "active",
+    joinedAt: new Date(),
+    signerKind: signer.kind,
+    signerPublicKey: signer.publicKey,
+    credentialId: signer.credentialId ?? null,
+  });
+  return { householdId, payerId };
+}
+
+export async function createSession(
+  database: Db,
+  actor: SessionActor,
+): Promise<string> {
+  const token = newToken();
+  await database.insert(sessions).values({
+    id: randomUUID(),
+    householdId: actor.householdId,
+    actorId: actor.actorId,
+    role: actor.role,
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  });
+  return token;
+}
+
+export async function getSession(
+  database: Db,
+  token: string | undefined,
+): Promise<SessionActor | null> {
+  if (!token) return null;
+  const rows = await database
+    .select()
+    .from(sessions)
+    .where(eq(sessions.tokenHash, hashToken(token)))
+    .limit(1);
+  const row = rows[0];
+  if (!row || row.expiresAt.getTime() <= Date.now()) return null;
+  return { householdId: row.householdId, actorId: row.actorId, role: row.role };
+}
+
+export async function getBundle(database: Db, householdId: string) {
+  const [householdRows, memberRows, sellerRows, inviteRows] = await Promise.all([
+    database.select().from(households).where(eq(households.id, householdId)).limit(1),
+    database.select().from(members).where(eq(members.householdId, householdId)),
+    database.select().from(sellers).where(eq(sellers.householdId, householdId)),
+    database.select().from(invites).where(eq(invites.householdId, householdId)),
+  ]);
+  const household = householdRows[0];
+  if (!household) return null;
+  return {
+    household,
+    members: memberRows,
+    sellers: sellerRows,
+    invites: inviteRows.map(({ tokenHash: _tokenHash, ...invite }) => invite),
+  };
+}
+
+export async function createInvite(
+  database: Db,
+  input: {
+    householdId: string;
+    role: "spender" | "seller";
+    firstName: string;
+  },
+) {
+  const token = newToken();
+  const inviteId = randomUUID();
+  let memberId: string | null = null;
+  let sellerId: string | null = null;
+  if (input.role === "spender") {
+    memberId = randomUUID();
+    await database.insert(members).values({
+      id: memberId,
+      householdId: input.householdId,
+      role: "spender",
+      firstName: input.firstName,
+      status: "invited",
+    });
+  } else {
+    sellerId = randomUUID();
+    await database.insert(sellers).values({
+      id: sellerId,
+      householdId: input.householdId,
+      displayName: input.firstName,
+      kind: "digital",
+      status: "cooling",
+      firstPaymentCapKobo: 100_000,
+      coolingUntil: new Date(Date.now() + 60_000),
+    });
+  }
+  await database.insert(invites).values({
+    id: inviteId,
+    householdId: input.householdId,
+    role: input.role,
+    memberId,
+    sellerId,
+    tokenHash: hashToken(token),
+    status: "pending",
+    expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+  });
+  return { inviteId, memberId, sellerId, token };
+}
+
+export async function getInvite(database: Db, token: string) {
+  const rows = await database
+    .select()
+    .from(invites)
+    .where(eq(invites.tokenHash, hashToken(token)))
+    .limit(1);
+  const invite = rows[0];
+  if (!invite || invite.status !== "pending" || invite.expiresAt.getTime() <= Date.now()) {
+    return null;
+  }
+  return invite;
+}
+
+export async function acceptInvite(
+  database: Db,
+  input: { token: string; signer: SignerIdentity; claimAddress?: string },
+): Promise<SessionActor> {
+  const invite = await getInvite(database, input.token);
+  if (!invite) throw new Error("invite is invalid, expired, or already used");
+  const signer = validateSignerIdentity(input.signer);
+  const now = new Date();
+  let actorId: string;
+  if (invite.role === "spender") {
+    if (!invite.memberId) throw new Error("spender invite is incomplete");
+    actorId = invite.memberId;
+    await database
+      .update(members)
+      .set({
+        status: "active",
+        joinedAt: now,
+        statusChangedAt: now,
+        signerKind: signer.kind,
+        signerPublicKey: signer.publicKey,
+        credentialId: signer.credentialId ?? null,
+      })
+      .where(eq(members.id, actorId));
+  } else {
+    if (!invite.sellerId) throw new Error("seller invite is incomplete");
+    if (!input.claimAddress) throw new Error("seller claim address missing");
+    actorId = invite.sellerId;
+    await database
+      .update(sellers)
+      .set({
+        status: "approved",
+        claimEnrolled: true,
+        claimAddress: input.claimAddress,
+        signerKind: signer.kind,
+        signerPublicKey: signer.publicKey,
+        credentialId: signer.credentialId ?? null,
+      })
+      .where(eq(sellers.id, actorId));
+  }
+  await database
+    .update(invites)
+    .set({ status: "accepted", acceptedAt: now })
+    .where(and(eq(invites.id, invite.id), eq(invites.status, "pending")));
+  return { householdId: invite.householdId, actorId, role: invite.role };
+}

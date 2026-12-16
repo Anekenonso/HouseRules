@@ -35,7 +35,8 @@ export default function Home() {
           refused ones, leaves public proof. No cash, no accusation.
         </p>
       </div>
-      <PrimaryLink href="/demo">Start the guided judge demo</PrimaryLink>
+      <PrimaryLink href="/testnet">Open the real testnet household</PrimaryLink>
+      <Link href="/demo" className="block rounded-2xl border-2 border-pine bg-white px-5 py-4 text-center text-base font-bold text-pine-dark">Start the guided judge demo</Link>
       <Link href="/enrol" className="block rounded-2xl border-2 border-pine bg-white px-5 py-4 text-center text-base font-bold text-pine-dark">
         Enrol this phone — passkey / PIN test
       </Link>

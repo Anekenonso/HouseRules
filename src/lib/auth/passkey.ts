@@ -300,14 +300,9 @@ export function buildRegistrationOptions(input: EnrolOptionsInput): Record<strin
       name: input.userDisplayName,
       displayName: input.userDisplayName,
     },
-    // ES256 (P-256) first: the OpenZeppelin WebAuthn verifier path.
-    // RS256 listed only so Windows Hello-class authenticators can enrol;
-    // VERIFY BEFORE USE: confirm verifier accepts the alg actually
-    // returned on roster phones at the §7A spike, and drop RS256 if not.
-    pubKeyCredParams: [
-      { type: "public-key", alg: -7 },
-      { type: "public-key", alg: -257 },
-    ],
+    // ES256 (P-256) only: the OpenZeppelin WebAuthn verifier path.
+    // RS256 credentials cannot sign HouseRules payments.
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }],
     authenticatorSelection: {
       authenticatorAttachment: "platform",
       residentKey: "preferred",

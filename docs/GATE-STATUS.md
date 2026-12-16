@@ -41,6 +41,16 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
 - **Exact-net exit research** — Busha only direct Stellar-USDC→NGN
   candidate; NGN withdrawal ₦107.50 doc-verified, sell spread/minimums/
   KYC/memo UNVERIFIED. `docs/EXIT-QUOTE.md`. No bank-payout claim yet.
+- **External Ed25519 signer spike (2026-12-16)** — payer + spender
+  External Ed25519 signers deployed/funded/paid through the HouseRules
+  WASM on testnet; hashes in `docs/TESTNET-REAL-FLOW.md`. WebAuthn
+  payment/admin signing from a real phone remains UNVERIFIED.
+- **Database + relayer live (2026-12-16)** — `/api/proof` reported
+  `storeMode: "database"` after Neon prefixed-env fix + migration;
+  `/api/relayer` reported configured after production redeploy.
+- **Roster light interest (2026-12-16)** — Austin reported up to 4
+  friends can test later and 2 sellers are everyday users. This is not
+  yet committed pairs/consent/phone matrix; gate item stays open.
 - **Fresh-clone zero-secret check** — script + criteria shipped
   (`scripts/fresh-clone-check.sh`, `docs/FRESH-CLONE.md`), dry-run
   verified. A real clean-clone pass is still UNVERIFIED until run in
@@ -51,10 +61,11 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
 1. Passkey enrolment/signing on roster phones incl. lowest-end phone
    (one phone passed 2026-12-16, model unknown — see above),
    WhatsApp → Chrome handoff; Ed25519 WebCrypto support on those phones.
-2. Roster: 4 family pairs + 2 sellers committed, phone/Android/browser
-   per person, dignity check. **Austin TODO.**
-3. Production domain freeze (RP ID). **Austin TODO** — code refuses
-   tester passkey enrolment until frozen.
+2. Roster: light interest reported; still need 4 family pairs + 2
+   sellers committed, consent, phone/Android/browser per person,
+   dignity check, amounts. **Austin TODO.**
+3. Migration `0001_testnet_real_flow.sql` + full deployed `/testnet`
+   household sequence on Austin's phone. **Austin TODO after merge.**
 4. Live exact-net seller exit rehearsal (Austin's verified Busha
    account, dust first) before any bank-payout recruitment claim.
    **Austin TODO.**

@@ -1,0 +1,91 @@
+# Real testnet household flow
+
+Status: implemented on branch `feat/testnet-real-flow`; live use requires
+merge, production deploy, and migration `0001_testnet_real_flow.sql`.
+Testnet only. No mainnet and no tester money in this flow.
+
+## What is real
+
+- `/testnet` is separate from the simulated demo. It creates a household
+  in Neon, enrols the payer as an External passkey or PIN Ed25519 signer,
+  and issues single-use spender/seller invites.
+- Invite tokens travel in the URL fragment, expire after 72 hours, and
+  only SHA-256 hashes are stored. Browser sessions are httpOnly cookies;
+  only session-token hashes are stored.
+- Seller invite acceptance requires a PIN device key. Its public key
+  derives the classic claim G address; the sponsor creates that account
+  with testnet XLM. The seller later signs her own USDC trustline.
+- Activation deploys the HouseRules ruled smart account with payer owner,
+  spender delegate, testnet USDC SAC, spending-limit policy,
+  `recipient_guard`, cap, and enrolled approved sellers. The sponsor
+  funds it with 10 testnet USDC.
+- Spender payments are signed on the spender phone (passkey assertion or
+  PIN Ed25519 signature over the auth digest), submitted through the
+  fee-only relayer, and archived as proof DB rows with household id.
+- Unapproved and over-cap probes are deliberately submitted failed
+  transactions. Their hashes are recorded-refusal proof. Simulated
+  refusals in the demo remain hashless and are never pitched as proof.
+- Payer pause/resume/revoke and seller approve/remove are payer-signed
+  admin envelopes. The server validates target/function/auth shape and
+  the relayer pays fee only.
+
+## Austin sequence after merge/deploy
+
+1. Run Drizzle migration against the Neon production branch using the
+   direct/unpooled connection string in the terminal only. Never paste
+   the database URL, relayer secret, sponsor secret, or API token in chat.
+2. Confirm `GET /api/proof` reports `storeMode: "database"` and
+   `GET /api/relayer` reports `configured: true`.
+3. Open `https://houserules-pay.vercel.app/testnet` in Chrome.
+4. Create household as payer, choose cap, enrol passkey or PIN key.
+5. Invite spender; send the single-use link. Spender opens in Chrome,
+   enrols passkey or PIN key, accepts.
+6. Invite seller; seller opens in Chrome, enrols PIN key, accepts, then
+   signs the USDC trustline from `/testnet`.
+7. Payer taps **Deploy + fund testnet account**.
+8. Spender pays an approved seller, then records unapproved and over-cap
+   refusals. Check each hash on the explorer and proof row in DB/API.
+9. Payer pauses, spender attempts payment if desired, payer resumes,
+   then revoke only when ready to end that spender rule.
+
+## Honest labels
+
+- Testnet USDC is test value, not real money and not tester money.
+- Seller claim balance is testnet USDC in her claim address. It does not
+  prove naira landed in a bank/OPay account.
+- A payment hash proves testnet movement under the account rules. A
+  refusal hash proves submission and on-chain refusal. Neither proves
+  goods changed hands, distinct real people, or willingness to pay.
+- Subscription remains payer monthly only: ₦1,500 family / ₦5,000 SME
+  anchors, no percentage/per-payment fee, seller bears her own chosen
+  exit cost. Willingness to pay remains UNVERIFIED until prepayment.
+- Busha exact-net exit, partner bank/OPay payout, CCTP, VTpass biller,
+  mainnet, and tester-money use remain gated/UNVERIFIED.
+
+## Evidence and remaining verification
+
+- External Ed25519 payer/spender signers were exercised against the
+  HouseRules WASM on Stellar testnet on 2026-12-16: deploy
+  `0493c08e646b749e1dd47da09b622b3e942d7e292970c02c3f1041f0db86a17e`,
+  fund `08208ca2e963a94f98de6039b746f11025c1e9f28cdb76177392acb06caf7ebc`,
+  spender payment
+  `d61f178304f0eb8588f2764447e08fa08db63862e5e212047fddf554a8300f57`.
+- External Ed25519 admin signing was exercised on testnet 2026-12-16
+  with a throwaway ruled account
+  `CDBU4MFIDUFBXNENZPE3G3MVYNWYUTAOFR67FRBTE3KKMEC5GJ6TZMTP`:
+  deploy `4fbf93e2559c46e495b111cf4d74745d54d91290526cb869c0056f374f604dc2`,
+  pause `c76b583598b75e951b8f1dac92669315371cc7a5ff8fcafc3cee16c4cd291d64`,
+  resume `579f1accbe188d7b1105d70ff9a39133aaa7ff971dc4f8b5bb5db07e31ab268c`,
+  revoke `407d095f2a465da045bad762d8fa28e3ff0d520e9454e602c7cb7fba226151d6`.
+  Wallet mutations use a strict-allowlist AuthPayload signer because the
+  generic kit helper refuses account mutations.
+- Existing guard/spending-policy/code TTLs were reported near ledger
+  6,384,1xx on 2026-12-16; extend TTLs or redeploy policies before the
+  tester gate and budget TTL extension for new accounts/policy state.
+- WebAuthn verifier payment/admin signing from Austin's phone remains
+  UNVERIFIED until he signs a real testnet payment or admin action.
+- Full household activation/payment/admin through the deployed UI remains
+  UNVERIFIED until migration + Austin's phone sequence above completes.
+- Roster light interest was reported 2026-12-16: up to 4 friends can
+  test later and 2 sellers are everyday users. Committed pairs, consent,
+  phone matrix, amounts, and lowest-end phone remain open gate items.
