@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createHousehold, createSession, getBundle } from "@/lib/testnet/store";
 import { errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
-import { database, firstName, withSession } from "../_shared";
+import { database, firstName, resolveSessionEntry, withSession } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,14 +31,14 @@ export async function POST(request: Request) {
       capStroops: body.capStroops,
       signer: body.signer,
     });
-    const token = await createSession(databaseClient, {
-      householdId,
-      actorId: payerId,
-      role: "payer",
-    });
+    const preserved = await resolveSessionEntry(request).catch(() => null);
+    const actor = { householdId, actorId: payerId, role: "payer" as const };
+    const token = await createSession(databaseClient, actor);
     return withSession(
-      json({ ok: true, network: "testnet", bundle: await getBundle(databaseClient, householdId) }),
-      token,
+      json({ ok: true, network: "testnet", actor, bundle: await getBundle(databaseClient, householdId) }),
+      { ...actor, token },
+      request,
+      preserved,
     );
   } catch (error) {
     return errorJson(400, "create_household_failed", error instanceof Error ? error.message : "failed");

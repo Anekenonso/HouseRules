@@ -34,6 +34,9 @@ export async function POST(request: Request) {
     return json({
       ok: true,
       network: "testnet",
+      inviteId: invite.inviteId,
+      role: body.role,
+      firstName: firstName(body.firstName),
       invitePath: `/testnet/invite#${invite.token}`,
       bundle: await getBundle(databaseClient, auth.actor.householdId),
     });

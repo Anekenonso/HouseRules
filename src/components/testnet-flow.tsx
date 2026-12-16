@@ -38,6 +38,7 @@ import {
   type AdminAction,
 } from "@/lib/testnet/chain-client";
 import type { SignerIdentity } from "@/lib/testnet/constants";
+import { householdNextStep } from "@/lib/testnet/next-step";
 
 type Role = AuthRole;
 type Bundle = {
@@ -67,12 +68,35 @@ type Bundle = {
     signerPublicKey: string | null;
     credentialId: string | null;
   }>;
-  invites: Array<{ id: string; role: string; status: string }>;
+  invites: Array<{
+    id: string;
+    role: string;
+    status: string;
+    memberId?: string | null;
+    sellerId?: string | null;
+  }>;
 };
 type HouseholdData = {
   actor: { householdId: string; actorId: string; role: Role };
+  sessions?: Array<{ householdId: string; actorId: string; role: Role }>;
   bundle: Bundle;
   relayerPublicKey: string | null;
+};
+type SavedInvite = {
+  inviteId: string;
+  role: "spender" | "seller";
+  firstName: string;
+  link: string;
+  createdAtMs: number;
+};
+type SwitchTarget = {
+  actorId: string;
+  role: Role;
+  name: string;
+  status: string;
+  signerKind: SignerIdentity["kind"] | null;
+  signerPublicKey: string | null;
+  credentialId: string | null;
 };
 type Banner = { kind: "success" | "error" | "info"; title: string; detail: string; hash?: string };
 
@@ -107,6 +131,32 @@ function formatUsdc(stroops: bigint | string | null | undefined): string {
 function short(value: string | null | undefined): string {
   if (!value) return "not yet";
   return value.length > 22 ? `${value.slice(0, 10)}…${value.slice(-8)}` : value;
+}
+
+function savedInvitesKey(householdId: string): string {
+  return `houserules.testnet.invites.${householdId}`;
+}
+
+function readSavedInvites(householdId: string): SavedInvite[] {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(savedInvitesKey(householdId)) ?? "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is SavedInvite =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as SavedInvite).inviteId === "string" &&
+        ((item as SavedInvite).role === "spender" || (item as SavedInvite).role === "seller") &&
+        typeof (item as SavedInvite).firstName === "string" &&
+        typeof (item as SavedInvite).link === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeSavedInvites(householdId: string, invites: SavedInvite[]) {
+  window.localStorage.setItem(savedInvitesKey(householdId), JSON.stringify(invites.slice(-8)));
 }
 
 async function ensureSigner(role: Role, method: "passkey" | "pin", pin: string): Promise<SignerIdentity> {
@@ -241,6 +291,157 @@ function TestnetLabel() {
   );
 }
 
+function RoleSwitcher({
+  data,
+  busy,
+  pin,
+  setPin,
+  onSwitch,
+  onRecover,
+}: {
+  data: HouseholdData;
+  busy: boolean;
+  pin: string;
+  setPin: (value: string) => void;
+  onSwitch: (target: SwitchTarget) => void;
+  onRecover: (target: SwitchTarget) => void;
+}) {
+  const targets: SwitchTarget[] = [
+    ...data.bundle.members
+      .filter((member) => member.signerKind && member.status === "active")
+      .map((member) => ({
+        actorId: member.id,
+        role: member.role,
+        name: member.firstName,
+        status: member.status,
+        signerKind: member.signerKind,
+        signerPublicKey: member.signerPublicKey,
+        credentialId: member.credentialId,
+      })),
+    ...data.bundle.sellers
+      .filter((seller) => seller.signerKind && seller.claimAddress)
+      .map((seller) => ({
+        actorId: seller.id,
+        role: "seller" as const,
+        name: seller.displayName,
+        status: seller.status,
+        signerKind: seller.signerKind,
+        signerPublicKey: seller.signerPublicKey,
+        credentialId: seller.credentialId,
+      })),
+  ];
+  const saved = new Set(
+    (data.sessions ?? []).map((session) => `${session.role}:${session.actorId}`),
+  );
+  const needsRecoveryPin = targets.some(
+    (target) =>
+      target.signerKind === "pin-ed25519" &&
+      target.actorId !== data.actor.actorId &&
+      !saved.has(`${target.role}:${target.actorId}`),
+  );
+
+  return (
+    <Card>
+      <h2 className="text-lg font-extrabold">Switch role on this phone</h2>
+      <p className="mt-1 text-sm text-black/60">
+        Same-phone rehearsal keeps payer, spender, and seller sessions saved separately.
+        Switching role does not lose invites or overwrite another role.
+      </p>
+      <div className="mt-3 space-y-2">
+        {targets.map((target) => {
+          const current = target.actorId === data.actor.actorId && target.role === data.actor.role;
+          const hasSession = saved.has(`${target.role}:${target.actorId}`);
+          return (
+            <div key={`${target.role}:${target.actorId}`} className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold">
+                {target.name} · {target.role}
+                {current ? " · current" : hasSession ? " · saved on this phone" : " · signer recovery needed"}
+              </span>
+              <Button
+                variant={current ? "ghost" : "primary"}
+                disabled={busy || current}
+                onClick={() => (hasSession ? onSwitch(target) : onRecover(target))}
+              >
+                {current ? "Current" : hasSession ? `Switch to ${target.role}` : `Recover ${target.role}`}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+      {needsRecoveryPin ? (
+        <div className="mt-3">
+          <Field id="recovery-pin" label="PIN for the role being recovered">
+            <input
+              id="recovery-pin"
+              className={inputClass}
+              inputMode="numeric"
+              type="password"
+              value={pin}
+              onChange={(event) => setPin(event.target.value)}
+            />
+          </Field>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function SpenderPaymentCard({
+  approvedSellers,
+  sellerId,
+  setSellerId,
+  amount,
+  setAmount,
+  busy,
+  smartAccount,
+  onPay,
+}: {
+  approvedSellers: Bundle["sellers"];
+  sellerId: string;
+  setSellerId: (value: string) => void;
+  amount: string;
+  setAmount: (value: string) => void;
+  busy: boolean;
+  smartAccount: string | null;
+  onPay: (purpose: "payment" | "recorded_refusal", probe?: "unapproved" | "over-cap") => void;
+}) {
+  return (
+    <Card>
+      <div id="pay-approved-seller">
+        <h2 className="text-lg font-extrabold">Pay approved seller</h2>
+        <div className="mt-3 space-y-3">
+          <Field id="seller" label="Approved seller">
+            <select id="seller" className={inputClass} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
+              <option value="">Choose seller</option>
+              {approvedSellers.map((seller) => (
+                <option key={seller.id} value={seller.id}>{seller.displayName}</option>
+              ))}
+            </select>
+          </Field>
+          <Field id="amount" label="Amount (testnet USDC)">
+            <input id="amount" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </Field>
+          <Button className="w-full" disabled={busy || !sellerId || !smartAccount} onClick={() => onPay("payment")}>
+            Sign + pay seller
+          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="ghost" disabled={busy || !smartAccount} onClick={() => onPay("recorded_refusal", "unapproved")}>
+              Record unapproved refusal
+            </Button>
+            <Button variant="ghost" disabled={busy || !sellerId || !smartAccount} onClick={() => onPay("recorded_refusal", "over-cap")}>
+              Record over-cap refusal
+            </Button>
+          </div>
+          <p className="text-sm text-black/60">
+            Refusal probes are deliberately submitted failed testnet transactions, so the hash is
+            real proof. Simulated refusals elsewhere remain hashless.
+          </p>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function TestnetFlow() {
   const [data, setData] = useState<HouseholdData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -253,32 +454,50 @@ export function TestnetFlow() {
   const [inviteName, setInviteName] = useState("");
   const [inviteRole, setInviteRole] = useState<"spender" | "seller">("spender");
   const [inviteLink, setInviteLink] = useState("");
+  const [savedInvites, setSavedInvites] = useState<SavedInvite[]>([]);
   const [sellerId, setSellerId] = useState("");
   const [amount, setAmount] = useState("0.5");
   const [accountBalance, setAccountBalance] = useState<bigint | null>(null);
   const [sellerBalance, setSellerBalance] = useState<bigint | null>(null);
 
+  const applyData = useCallback((next: HouseholdData) => {
+    setData((current) => ({
+      ...next,
+      relayerPublicKey: next.relayerPublicKey ?? current?.relayerPublicKey ?? null,
+    }));
+    const approved = next.bundle.sellers.find((seller) => seller.status === "approved");
+    if (approved) setSellerId((current) => current || approved.id);
+    const pendingIds = new Set(
+      next.bundle.invites.filter((invite) => invite.status === "pending").map((invite) => invite.id),
+    );
+    const restored = readSavedInvites(next.actor.householdId).filter((invite) =>
+      pendingIds.has(invite.inviteId),
+    );
+    setSavedInvites(restored);
+    setInviteLink(restored.at(-1)?.link ?? "");
+    const spender = next.bundle.members.find((member) => member.role === "spender");
+    if (next.actor.role === "payer" && spender?.status === "active" && next.bundle.sellers.length === 0) {
+      setInviteRole("seller");
+    }
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const next = await api<HouseholdData>("/api/testnet/household");
-      setData(next);
-      const approved = next.bundle.sellers.find((seller) => seller.status === "approved");
-      if (approved) setSellerId((current) => current || approved.id);
+      applyData(next);
     } catch {
       setData(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyData]);
 
   useEffect(() => {
     let cancelled = false;
     api<HouseholdData>("/api/testnet/household")
       .then((next) => {
         if (cancelled) return;
-        setData(next);
-        const approved = next.bundle.sellers.find((seller) => seller.status === "approved");
-        if (approved) setSellerId((current) => current || approved.id);
+        applyData(next);
       })
       .catch(() => {
         if (!cancelled) setData(null);
@@ -289,7 +508,7 @@ export function TestnetFlow() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyData]);
 
   useEffect(() => {
     const account = data?.bundle.household.smartAccount;
@@ -345,18 +564,160 @@ export function TestnetFlow() {
 
   async function createInvite() {
     await run("Creating invite…", async () => {
-      const result = await api<{ invitePath: string }>("/api/testnet/invites", {
+      const result = await api<{
+        inviteId: string;
+        role: "spender" | "seller";
+        firstName: string;
+        invitePath: string;
+      }>("/api/testnet/invites", {
         role: inviteRole,
         firstName: inviteName,
       });
       const link = `${window.location.origin}${result.invitePath}`;
       setInviteLink(link);
+      if (data) {
+        const saved = [
+          ...readSavedInvites(data.actor.householdId).filter((invite) => invite.inviteId !== result.inviteId),
+          {
+            inviteId: result.inviteId,
+            role: result.role,
+            firstName: result.firstName,
+            link,
+            createdAtMs: Date.now(),
+          },
+        ];
+        writeSavedInvites(data.actor.householdId, saved);
+        setSavedInvites(saved);
+      }
       return {
         kind: "success",
         title: `✓ ${inviteRole} invite ready`,
-        detail: "Send the single-use link below. It expires in 72 hours and stores only a hash server-side.",
+        detail: "Send the single-use link below. It is saved on this payer phone across role switches and expires in 72 hours.",
       };
     });
+  }
+
+  async function switchRole(target: SwitchTarget) {
+    await run(`Switching to ${target.role}…`, async () => {
+      const next = await api<HouseholdData>("/api/testnet/session/switch", {
+        actorId: target.actorId,
+        role: target.role,
+      });
+      applyData(next);
+      const step = householdNextStep({
+        actorRole: next.actor.role,
+        smartAccount: next.bundle.household.smartAccount,
+        members: next.bundle.members,
+        sellers: next.bundle.sellers,
+      });
+      return {
+        kind: "success",
+        title: `✓ Now acting as ${target.name} · ${target.role}`,
+        detail: `${step.title}. Other role sessions and saved invites stay on this phone.`,
+      };
+    });
+  }
+
+  async function recoverRole(target: SwitchTarget) {
+    await run(`Recovering ${target.role} session…`, async () => {
+      const identity = identityFromRow(target);
+      const challenge = await api<{ digest: string; signerKind: SignerIdentity["kind"] }>(
+        "/api/testnet/session/challenge",
+        { actorId: target.actorId, role: target.role },
+      );
+      const digest = base64UrlToBytes(challenge.digest);
+      let proof: unknown;
+      if (identity.kind === "pin-ed25519") {
+        const raw = window.localStorage.getItem(deviceKeyStorageKey(target.role));
+        if (!raw) throw new Error(`${target.role} PIN key is not on this phone`);
+        const unlocked = await unlockDeviceKey({ record: JSON.parse(raw) as DeviceKeyRecord, pin });
+        proof = {
+          kind: "pin-ed25519",
+          signature: bytesToBase64Url(await unlocked.sign(digest)),
+        };
+      } else {
+        const verdict = originVerdict(window.location.hostname);
+        if (verdict.kind === "blocked") throw new Error(verdict.reason);
+        const credential = (await navigator.credentials.get({
+          publicKey: {
+            challenge: Buffer.from(digest),
+            rpId: verdict.rpId,
+            userVerification: "required",
+            timeout: 60_000,
+            allowCredentials: [
+              {
+                type: "public-key",
+                id: Buffer.from(base64UrlToBytes(identity.credentialId as string)),
+                transports: ["internal"],
+              },
+            ],
+          },
+        })) as PublicKeyCredential | null;
+        if (!credential) throw new Error("no passkey signature returned");
+        const response = credential.response as AuthenticatorAssertionResponse;
+        proof = {
+          kind: "passkey",
+          credentialId: identity.credentialId,
+          authenticatorData: bytesToBase64Url(new Uint8Array(response.authenticatorData)),
+          clientDataJSON: bytesToBase64Url(new Uint8Array(response.clientDataJSON)),
+          signature: bytesToBase64Url(new Uint8Array(response.signature)),
+        };
+      }
+      const next = await api<HouseholdData>("/api/testnet/session/recover", {
+        actorId: target.actorId,
+        role: target.role,
+        proof,
+      });
+      applyData(next);
+      const step = householdNextStep({
+        actorRole: next.actor.role,
+        smartAccount: next.bundle.household.smartAccount,
+        members: next.bundle.members,
+        sellers: next.bundle.sellers,
+      });
+      return {
+        kind: "success",
+        title: `✓ ${target.role} session recovered on this phone`,
+        detail: `${step.title}. Other role sessions and saved invites stay saved.`,
+      };
+    });
+  }
+
+  function switchOrRecover(target: SwitchTarget) {
+    const hasSession = (data?.sessions ?? []).some(
+      (session) => session.actorId === target.actorId && session.role === target.role,
+    );
+    return hasSession ? switchRole(target) : recoverRole(target);
+  }
+
+  function targetForRole(role: Role): SwitchTarget | null {
+    if (!data) return null;
+    if (role === "seller") {
+      const seller = data.bundle.sellers.find((row) => row.signerKind && row.claimAddress);
+      return seller
+        ? {
+            actorId: seller.id,
+            role,
+            name: seller.displayName,
+            status: seller.status,
+            signerKind: seller.signerKind,
+            signerPublicKey: seller.signerPublicKey,
+            credentialId: seller.credentialId,
+          }
+        : null;
+    }
+    const member = data.bundle.members.find((row) => row.role === role && row.signerKind);
+    return member
+      ? {
+          actorId: member.id,
+          role,
+          name: member.firstName,
+          status: member.status,
+          signerKind: member.signerKind,
+          signerPublicKey: member.signerPublicKey,
+          credentialId: member.credentialId,
+        }
+      : null;
   }
 
   async function activate() {
@@ -518,6 +879,44 @@ export function TestnetFlow() {
   const spender = bundle.members.find((member) => member.role === "spender");
   const approvedSellers = bundle.sellers.filter((seller) => seller.status === "approved");
   const needsPin = actorRow?.signerKind === "pin-ed25519" || actor.role === "seller";
+  const nextStep = householdNextStep({
+    actorRole: actor.role,
+    smartAccount: bundle.household.smartAccount,
+    members: bundle.members,
+    sellers: bundle.sellers,
+  });
+  const runNextStep = () => {
+    if (nextStep.action === "invite-spender" || nextStep.action === "invite-seller") {
+      setInviteRole(nextStep.action === "invite-seller" ? "seller" : "spender");
+      document.getElementById("invite-role")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("invite-name")?.focus();
+      return;
+    }
+    if (nextStep.action === "deploy") {
+      void activate();
+      return;
+    }
+    if (nextStep.action === "pay") {
+      document.getElementById("pay-approved-seller")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (nextStep.action === "trustline") {
+      document.getElementById("seller-claim")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const role =
+      nextStep.action === "switch-payer"
+        ? "payer"
+        : nextStep.action === "switch-spender"
+          ? "spender"
+          : nextStep.action === "switch-seller"
+            ? "seller"
+            : null;
+    if (role) {
+      const target = targetForRole(role);
+      if (target) void switchOrRecover(target);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -559,6 +958,25 @@ export function TestnetFlow() {
         ) : null}
       </Card>
 
+      <Card>
+        <h2 className="text-lg font-extrabold">{nextStep.title}</h2>
+        <p className="mt-1 text-sm font-semibold text-black/70">{nextStep.detail}</p>
+        {nextStep.actionLabel ? (
+          <Button className="mt-3 w-full" disabled={busy} onClick={runNextStep}>
+            {nextStep.actionLabel}
+          </Button>
+        ) : null}
+      </Card>
+
+      <RoleSwitcher
+        data={data}
+        busy={busy}
+        pin={pin}
+        setPin={setPin}
+        onSwitch={(target) => void switchRole(target)}
+        onRecover={(target) => void recoverRole(target)}
+      />
+
       {needsPin ? (
         <Card>
           <Field id="unlock-pin" label="PIN to sign on this phone">
@@ -570,6 +988,7 @@ export function TestnetFlow() {
       {actor.role === "payer" ? (
         <>
           <Card>
+            <div id="invite-role">
             <h2 className="text-lg font-extrabold">Invite spender / seller</h2>
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2">
@@ -590,6 +1009,25 @@ export function TestnetFlow() {
                   </Button>
                 </div>
               ) : null}
+              {savedInvites.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-extrabold">Saved pending invites on this phone</p>
+                  {savedInvites.map((invite) => (
+                    <div key={invite.inviteId} className="rounded-2xl bg-black/5 p-3">
+                      <p className="text-sm font-bold">{invite.firstName} · {invite.role} invite</p>
+                      <p className="mt-1 break-all text-xs font-semibold">{invite.link}</p>
+                      <Button
+                        variant="ghost"
+                        className="mt-2 w-full"
+                        onClick={() => void navigator.clipboard.writeText(invite.link)}
+                      >
+                        Copy {invite.role} invite
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             </div>
           </Card>
 
@@ -630,41 +1068,21 @@ export function TestnetFlow() {
       ) : null}
 
       {actor.role === "spender" ? (
-        <Card>
-          <h2 className="text-lg font-extrabold">Pay approved seller</h2>
-          <div className="mt-3 space-y-3">
-            <Field id="seller" label="Approved seller">
-              <select id="seller" className={inputClass} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
-                <option value="">Choose seller</option>
-                {approvedSellers.map((seller) => (
-                  <option key={seller.id} value={seller.id}>{seller.displayName}</option>
-                ))}
-              </select>
-            </Field>
-            <Field id="amount" label="Amount (testnet USDC)">
-              <input id="amount" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            </Field>
-            <Button className="w-full" disabled={busy || !sellerId || !bundle.household.smartAccount} onClick={() => void pay("payment")}>
-              Sign + pay seller
-            </Button>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="ghost" disabled={busy || !bundle.household.smartAccount} onClick={() => void pay("recorded_refusal", "unapproved")}>
-                Record unapproved refusal
-              </Button>
-              <Button variant="ghost" disabled={busy || !sellerId || !bundle.household.smartAccount} onClick={() => void pay("recorded_refusal", "over-cap")}>
-                Record over-cap refusal
-              </Button>
-            </div>
-            <p className="text-sm text-black/60">
-              Refusal probes are deliberately submitted failed testnet transactions, so the hash is
-              real proof. Simulated refusals elsewhere remain hashless.
-            </p>
-          </div>
-        </Card>
+        <SpenderPaymentCard
+          approvedSellers={approvedSellers}
+          sellerId={sellerId}
+          setSellerId={setSellerId}
+          amount={amount}
+          setAmount={setAmount}
+          busy={busy}
+          smartAccount={bundle.household.smartAccount}
+          onPay={(purpose, probe) => void pay(purpose, probe)}
+        />
       ) : null}
 
       {actor.role === "seller" ? (
         <Card>
+          <div id="seller-claim">
           <h2 className="text-lg font-extrabold">Seller claim</h2>
           <p className="mt-1 break-all text-sm font-semibold">
             Claim address: {actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : "not enrolled"}
@@ -677,6 +1095,7 @@ export function TestnetFlow() {
           <Button className="mt-3 w-full" disabled={busy} onClick={() => void sellerTrustline()}>
             Sign USDC trustline with PIN
           </Button>
+          </div>
         </Card>
       ) : null}
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
 import { acceptInvite, createSession, getBundle, getInvite } from "@/lib/testnet/store";
 import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
-import { database, withSession } from "../../_shared";
+import { database, resolveSessionEntry, withSession } from "../../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       if (expected !== body.claimAddress) throw new Error("seller claim address does not match PIN key");
       await createSellerClaimAccount(body.claimAddress);
     }
+    const preserved = await resolveSessionEntry(request).catch(() => null);
     const actor = await acceptInvite(databaseClient, body);
     const token = await createSession(databaseClient, actor);
     return withSession(
@@ -48,7 +49,9 @@ export async function POST(request: Request) {
         actor,
         bundle: await getBundle(databaseClient, actor.householdId),
       }),
-      token,
+      { ...actor, token },
+      request,
+      preserved,
     );
   } catch (error) {
     return errorJson(400, "invite_accept_failed", error instanceof Error ? error.message : "failed");

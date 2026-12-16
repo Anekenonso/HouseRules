@@ -11,7 +11,14 @@ Testnet only. No mainnet and no tester money in this flow.
   and issues single-use spender/seller invites.
 - Invite tokens travel in the URL fragment, expire after 72 hours, and
   only SHA-256 hashes are stored. Browser sessions are httpOnly cookies;
-  only session-token hashes are stored.
+  only session-token hashes are stored. One phone can keep payer, spender,
+  and seller sessions in a separate httpOnly session jar and switch active
+  role without overwriting another role. Pending invite links created by
+  the payer are also saved on that payer phone across role switches.
+- If an older browser lost a role cookie when an invite was accepted, that
+  role can be recovered from another active session in the same household
+  only by signing a short-lived challenge with the role's enrolled passkey
+  or PIN device key. Switching alone never mints another actor's session.
 - Seller invite acceptance requires a PIN device key. Its public key
   derives the classic claim G address; the sponsor creates that account
   with testnet XLM. The seller later signs her own USDC trustline.
@@ -39,13 +46,19 @@ Testnet only. No mainnet and no tester money in this flow.
 3. Open `https://houserules-pay.vercel.app/testnet` in Chrome.
 4. Create household as payer, choose cap, enrol passkey or PIN key.
 5. Invite spender; send the single-use link. Spender opens in Chrome,
-   enrols passkey or PIN key, accepts.
-6. Invite seller; seller opens in Chrome, enrols PIN key, accepts, then
-   signs the USDC trustline from `/testnet`.
-7. Payer taps **Deploy + fund testnet account**.
-8. Spender pays an approved seller, then records unapproved and over-cap
+   enrols passkey or PIN key, accepts. For same-phone rehearsal, accepting
+   the invite keeps the payer session saved in the role switcher.
+6. If the screen is acting as spender, tap **Switch to payer** (or
+   **Recover payer** and approve the payer passkey/PIN if that older
+   session was overwritten). The next-step card then says **Next: invite a
+   seller** and preselects Seller.
+7. Invite seller; seller opens in Chrome, enrols PIN key, accepts, then
+   signs the USDC trustline from `/testnet`. Switch back to payer for
+   activation and to spender for payment; saved sessions/invites remain.
+8. Payer taps **Deploy + fund testnet account**.
+9. Spender pays an approved seller, then records unapproved and over-cap
    refusals. Check each hash on the explorer and proof row in DB/API.
-9. Payer pauses, spender attempts payment if desired, payer resumes,
+10. Payer pauses, spender attempts payment if desired, payer resumes,
    then revoke only when ready to end that spender rule.
 
 ## Honest labels
