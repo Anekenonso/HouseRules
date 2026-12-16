@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeSellerName } from "@/lib/testnet/seller-readiness";
 import { createInvite, getBundle } from "@/lib/testnet/store";
 import { errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
 import { database, firstName, requireActor } from "../_shared";
@@ -26,17 +27,30 @@ export async function POST(request: Request) {
     if (body.role === "spender" && bundle.members.some((m) => m.role === "spender" && m.status !== "revoked")) {
       throw new Error("this family household already has a spender");
     }
+    const name = firstName(body.firstName);
+    if (
+      body.role === "seller" &&
+      bundle.sellers.some(
+        (seller) =>
+          seller.status !== "removed" &&
+          normalizeSellerName(seller.displayName) === normalizeSellerName(name),
+      )
+    ) {
+      throw new Error(
+        "that seller is already invited or approved in this household; use the saved invite or switch to seller instead of creating a duplicate",
+      );
+    }
     const invite = await createInvite(databaseClient, {
       householdId: auth.actor.householdId,
       role: body.role,
-      firstName: firstName(body.firstName),
+      firstName: name,
     });
     return json({
       ok: true,
       network: "testnet",
       inviteId: invite.inviteId,
       role: body.role,
-      firstName: firstName(body.firstName),
+      firstName: name,
       invitePath: `/testnet/invite#${invite.token}`,
       bundle: await getBundle(databaseClient, auth.actor.householdId),
     });

@@ -1,4 +1,8 @@
 import { relayerKeypair } from "@/lib/testnet/chain-server";
+import {
+  dedupeSellers,
+  sellerTrustlineReady,
+} from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
 import { errorJson, json, testnetGuard } from "../../_shared";
 import {
@@ -18,8 +22,15 @@ export async function GET(request: Request) {
   try {
     const auth = await requireActor(request);
     if ("response" in auth) return auth.response;
-    const bundle = await getBundle(database(), auth.actor.householdId);
-    if (!bundle) return errorJson(404, "household_not_found", "household not found");
+    const rawBundle = await getBundle(database(), auth.actor.householdId);
+    if (!rawBundle) return errorJson(404, "household_not_found", "household not found");
+    const sellers = await Promise.all(
+      dedupeSellers(rawBundle.sellers).map(async (seller) => ({
+        ...seller,
+        trustlineReady: await sellerTrustlineReady(seller.claimAddress),
+      })),
+    );
+    const bundle = { ...rawBundle, sellers };
     let relayerPublicKey: string | null = null;
     try {
       relayerPublicKey = relayerKeypair().publicKey();
