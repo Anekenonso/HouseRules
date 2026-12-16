@@ -67,3 +67,5 @@ Codes are decoded from on-chain diagnostic events
 after merge/deploy remains the final verification; passkey (WebAuthn
 verifier) footprint uses the same merged path but is UNVERIFIED until
 Austin runs it.
+
+<!-- Preview retriggered 2026-12-16 after Neon preview-branch cleanup. -->
