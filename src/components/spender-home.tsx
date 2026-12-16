@@ -9,7 +9,7 @@ import { DEMO } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/money/format";
 import { remainingKobo, sellerStatusLabel } from "./demo-logic";
 import { useDemo } from "./demo-state";
-import { Badge, Button, Card, Eyebrow, Field, PrimaryLink, inputClass, nowLabel } from "./ui";
+import { Avatar, Badge, Button, Card, Eyebrow, Field, PrimaryLink, inputClass, nowLabel } from "./ui";
 
 export function SpenderHome() {
   const { state, dispatch } = useDemo();
@@ -37,11 +37,14 @@ export function SpenderHome() {
       <Card>
         <Eyebrow>Where you can pay</Eyebrow>
         <ul className="mt-2 divide-y divide-black/5">
-          {state.sellers.map((s) => (
+          {state.sellers.map((s, i) => (
             <li key={s.id} className="flex items-start justify-between gap-3 py-3">
-              <div>
-                <p className="font-semibold">{s.name}</p>
-                <p className="text-sm text-black/60">{s.detail}</p>
+              <div className="flex items-center gap-3">
+                <Avatar name={s.name} index={i} />
+                <div>
+                  <p className="font-semibold">{s.name}</p>
+                  <p className="text-sm text-black/60">{s.detail}</p>
+                </div>
               </div>
               <Badge tone={s.status === "approved" ? "mint" : s.status === "unapproved" ? "clay" : "amber"}>
                 {sellerStatusLabel(s.status)}
@@ -49,6 +52,26 @@ export function SpenderHome() {
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card>
+        <Eyebrow>Your history</Eyebrow>
+        <h2 className="mt-1 text-lg font-bold">Payments and refusals</h2>
+        <ul className="mt-2 divide-y divide-black/5">
+          {history.slice(0, 8).map((r) => (
+            <li key={r.id} className="py-3">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-semibold">{r.title}</p>
+                {r.amountKobo !== undefined && <p className="shrink-0 font-bold">{formatNaira(r.amountKobo)}</p>}
+              </div>
+              <p className="text-sm text-black/60">{r.detail}</p>
+              <p className="mt-1 text-xs text-black/50">{r.at} · hash: none (simulated)</p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-black/60">
+          Refusals are shown plainly, with the reason — the account refused, not a person accusing you.
+        </p>
       </Card>
 
       <Card>
@@ -84,25 +107,6 @@ export function SpenderHome() {
         </div>
       </Card>
 
-      <Card>
-        <Eyebrow>Your history</Eyebrow>
-        <h2 className="mt-1 text-lg font-bold">Payments and refusals</h2>
-        <ul className="mt-2 divide-y divide-black/5">
-          {history.slice(0, 8).map((r) => (
-            <li key={r.id} className="py-3">
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-semibold">{r.title}</p>
-                {r.amountKobo !== undefined && <p className="shrink-0 font-bold">{formatNaira(r.amountKobo)}</p>}
-              </div>
-              <p className="text-sm text-black/60">{r.detail}</p>
-              <p className="mt-1 text-xs text-black/50">{r.at} · hash: none (simulated)</p>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-black/60">
-          Refusals are shown plainly, with the reason — the account refused, not a person accusing you.
-        </p>
-      </Card>
     </div>
   );
 }

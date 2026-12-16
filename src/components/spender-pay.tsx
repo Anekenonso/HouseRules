@@ -13,9 +13,9 @@ import Link from "next/link";
 import { formatNaira } from "@/lib/money/format";
 import { evaluatePayment, remainingKobo, sellerStatusLabel, type PaymentVerdict } from "./demo-logic";
 import { useDemo } from "./demo-state";
-import { Badge, Button, Card, Eyebrow, inputClass, nairaInputToKobo, nowLabel } from "./ui";
+import { Avatar, Badge, Button, Card, Eyebrow, ResultPanel, inputClass, nairaInputToKobo, nowLabel } from "./ui";
 
-const QUICK_AMOUNTS = [500, 1000, 2450, 5000] as const;
+const QUICK_AMOUNTS = [500, 1500, 3500, 6000] as const;
 
 export function SpenderPay() {
   const { state, dispatch } = useDemo();
@@ -52,14 +52,16 @@ export function SpenderPay() {
         <fieldset className="mt-4">
           <legend className="text-sm font-bold">1. Pick a seller</legend>
           <div className="mt-2 space-y-2">
-            {state.sellers.map((s) => (
+            {state.sellers.map((s, i) => (
               <label
                 key={s.id}
                 className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
                   seller?.id === s.id ? "border-pine bg-mint" : "border-black/10"
                 }`}
               >
-                <span>
+                <span className="flex items-center gap-3">
+                  <Avatar name={s.name} index={i} />
+                  <span>
                   <span className="block font-semibold">{s.name}</span>
                   <span className="block text-sm text-black/60">{s.detail}</span>
                   <span className="mt-1 block">
@@ -69,6 +71,7 @@ export function SpenderPay() {
                         ? ` · first ≤ ${formatNaira(s.firstPaymentCapKobo)}`
                         : ""}
                     </Badge>
+                  </span>
                   </span>
                 </span>
                 <input
@@ -96,7 +99,7 @@ export function SpenderPay() {
             setAmount(e.target.value);
             setResult(null);
           }}
-          className={`${inputClass} text-lg font-bold`}
+          className={`${inputClass} font-display text-3xl font-extrabold`}
         />
         <div className="mt-2 flex flex-wrap gap-2">
           {QUICK_AMOUNTS.map((n) => (
@@ -123,7 +126,7 @@ export function SpenderPay() {
         </p>
 
         <Button className="mt-4 w-full py-4 text-base" onClick={confirm}>
-          3. Confirm payment (demo)
+          Confirm payment (demo)
         </Button>
         <p className="mt-2 text-xs text-black/60">
           No cash in hand, no change to argue over. Money would go directly to the approved seller;
@@ -133,25 +136,23 @@ export function SpenderPay() {
       </Card>
 
       {result?.verdict.ok && (
-        <Card className="bg-mint">
-          <div aria-live="polite">
-            <h2 className="text-xl font-extrabold">Approved in this demo</h2>
+        <ResultPanel ok title="Paid (demo)">
+          <p className="font-display mt-1 text-4xl font-extrabold">{formatNaira(result.amountKobo)}</p>
             <p className="mt-1 text-sm">
               {formatNaira(result.amountKobo)} to {result.sellerName}. Simulated — no hash, no real
               payment, and no naira landed anywhere. A real approved payment would show its public
               receipt number here; the seller claim balance and payer feed have updated in this demo.
             </p>
-            <p className="mt-2 flex gap-4 text-sm font-bold text-pine">
+            <p className="mt-2 flex justify-center gap-4 text-sm font-bold text-pine">
               <Link href="/seller/claim">See seller claim →</Link>
-              <Link href="/proof">See proof rows →</Link>
+              <Link href="/proof">See the receipt →</Link>
             </p>
-          </div>
-        </Card>
+        </ResultPanel>
       )}
       {result && !result.verdict.ok && (
-        <Card className="bg-clay-soft">
-          <div aria-live="polite">
-            <h2 className="text-xl font-extrabold">Refused: {result.verdict.title}</h2>
+        <ResultPanel ok={false} title="Payment refused">
+          <p className="font-display mt-1 text-4xl font-extrabold">{formatNaira(result.amountKobo)}</p>
+          <p className="mt-1 font-bold">{result.verdict.title}</p>
             <p className="mt-1 text-sm">{result.verdict.plain}</p>
             <p className="mt-1 text-sm font-semibold">{result.verdict.nextStep}</p>
             <p className="mt-2 text-xs text-black/60">
@@ -159,8 +160,8 @@ export function SpenderPay() {
               recorded refusal must be a deliberately submitted failed transaction (see the archived
               testnet rows on the proof page).
             </p>
-          </div>
-        </Card>
+            <p className="mt-2 text-sm font-bold text-pine"><Link href="/proof">See proof of this refusal →</Link></p>
+        </ResultPanel>
       )}
     </div>
   );

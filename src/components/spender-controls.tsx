@@ -10,7 +10,7 @@
  */
 import { DEMO } from "@/lib/demo-data";
 import { useDemo } from "./demo-state";
-import { Badge, Button, Card, Eyebrow, nowLabel } from "./ui";
+import { Avatar, Badge, Button, Card, Eyebrow, nowLabel } from "./ui";
 
 export function SpenderControls() {
   const { state, dispatch } = useDemo();
@@ -19,23 +19,26 @@ export function SpenderControls() {
     <Card>
       <Eyebrow>Spender</Eyebrow>
       <div className="mt-1 flex items-start justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-3">
+          <Avatar name={DEMO.spender.name} />
+          <div>
           <h2 className="text-lg font-bold">{DEMO.spender.name}</h2>
           <p className="text-sm text-black/60">
             {status === "active" && "Active · can pay approved sellers only"}
             {status === "paused" && "Paused by you · payments refused until resumed"}
             {status === "revoked" && "Revoked · no spending permission"}
           </p>
+          </div>
         </div>
         <Badge tone={status === "active" ? "mint" : status === "paused" ? "amber" : "clay"}>
           {status}
         </Badge>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-col gap-2">
         {status === "active" && (
           <>
-            <Button variant="danger" onClick={() => dispatch({ type: "pause", at: nowLabel() })}>
-              Pause now
+            <Button variant="danger" className="w-full py-4 text-base" onClick={() => dispatch({ type: "pause", at: nowLabel() })}>
+              Pause {DEMO.spender.name.split(",")[0]} now
             </Button>
             <Button variant="ghost" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
               Revoke permission
@@ -44,7 +47,7 @@ export function SpenderControls() {
         )}
         {status === "paused" && (
           <>
-            <Button onClick={() => dispatch({ type: "resume", at: nowLabel() })}>Resume spending</Button>
+            <Button className="w-full py-4 text-base" onClick={() => dispatch({ type: "resume", at: nowLabel() })}>Turn {DEMO.spender.name.split(",")[0]} back on</Button>
             <Button variant="ghost" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
               Revoke permission
             </Button>

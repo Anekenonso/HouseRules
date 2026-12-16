@@ -11,7 +11,7 @@ import { formatNaira } from "@/lib/money/format";
 import { sellerStatusLabel } from "./demo-logic";
 import { useDemo } from "./demo-state";
 import { SpenderControls } from "./spender-controls";
-import { Badge, Button, Card, Eyebrow, Field, inputClass, nairaInputToKobo, nowLabel } from "./ui";
+import { Avatar, Badge, Button, Card, Eyebrow, Field, inputClass, nairaInputToKobo, nowLabel } from "./ui";
 
 const WINDOWS = ["rolling 24 hours", "rolling 7 days", "rolling 30 days"] as const;
 
@@ -40,35 +40,29 @@ export function SetRules() {
         <Eyebrow>Set rules</Eyebrow>
         <h2 className="mt-1 text-2xl font-extrabold">Only approved sellers, under a cap.</h2>
         <div className="mt-4 space-y-3">
-          <Field id="cap" label="Rolling spending cap (₦)">
-            <input
-              id="cap"
-              inputMode="numeric"
-              value={cap}
-              onChange={(e) => {
-                setCap(e.target.value);
-                setSaved(false);
-              }}
-              className={inputClass}
-            />
-          </Field>
-          <Field id="window" label="Cap window">
-            <select
-              id="window"
-              value={windowLabel}
-              onChange={(e) => {
-                setWindowLabel(e.target.value);
-                setSaved(false);
-              }}
-              className={inputClass}
-            >
+          <div>
+            <p className="text-sm font-bold">Daily cap for {DEMO.spender.name.split(",")[0]} (₦, rolling window)</p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <button type="button" aria-label="Lower cap by ₦1,000" className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full border-2 border-pine text-2xl font-extrabold text-pine" onClick={() => { setCap(String(Math.max(1000, (capKobo / 100) - 1000))); setSaved(false); }}>−</button>
+              <div className="text-center">
+                <input id="cap" aria-label="Rolling spending cap in naira" inputMode="numeric" value={cap} onChange={(e) => { setCap(e.target.value); setSaved(false); }} className="w-36 bg-transparent text-center font-display text-4xl font-extrabold outline-none" />
+                <p className="text-xs text-black/60">per window, total · steps of ₦1,000</p>
+              </div>
+              <button type="button" aria-label="Raise cap by ₦1,000" className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full border-2 border-pine text-2xl font-extrabold text-pine" onClick={() => { setCap(String(Math.min(100000, (capKobo / 100) + 1000))); setSaved(false); }}>+</button>
+            </div>
+            <p className="mt-1 text-sm text-black/60">Payments that would pass this amount are refused.</p>
+          </div>
+          <div>
+            <p className="text-sm font-bold">These rules last until</p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Cap window">
               {WINDOWS.map((w) => (
-                <option key={w} value={w}>
-                  {w}
-                </option>
+                <button key={w} type="button" aria-pressed={windowLabel === w} onClick={() => { setWindowLabel(w); setSaved(false); }} className={`min-h-12 rounded-full px-4 py-2 text-sm font-bold ${windowLabel === w ? "bg-pine text-white" : "border border-black/15 bg-white"}`}>
+                  {w.replace("rolling ", "")}
+                </button>
               ))}
-            </select>
-          </Field>
+            </div>
+            <p className="mt-1 text-xs text-black/60">Rolling window, not a calendar reset. After it, your spender cannot pay until you renew.</p>
+          </div>
           <p className="text-sm text-black/70">
             Plain meaning: {DEMO.spender.name.split(",")[0]} can pay approved sellers up to{" "}
             <strong>{formatNaira(capKobo)}</strong> in any {windowLabel.replace("rolling ", "")} stretch.
@@ -87,7 +81,7 @@ export function SetRules() {
               setSaved(true);
             }}
           >
-            Save rules (demo)
+            Save rules — apply straight away (demo)
           </Button>
           {saved && (
             <p role="status" className="rounded-2xl bg-mint px-4 py-3 text-sm font-semibold">
@@ -167,10 +161,12 @@ export function SetRules() {
       <Card>
         <h2 className="text-lg font-bold">Your sellers</h2>
         <ul className="mt-2 divide-y divide-black/5">
-          {listed.map((s) => (
+          {listed.map((s, i) => (
             <li key={s.id} className="py-3">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="flex items-center gap-3">
+                  <Avatar name={s.name} index={i} />
+                  <div>
                   <p className="font-semibold">{s.name}</p>
                   <p className="text-sm text-black/60">
                     {s.detail}
@@ -178,6 +174,7 @@ export function SetRules() {
                       ? ` · first payment ≤ ${formatNaira(s.firstPaymentCapKobo)}`
                       : ""}
                   </p>
+                  </div>
                 </div>
                 <Badge tone={s.status === "approved" ? "mint" : "amber"}>{sellerStatusLabel(s.status)}</Badge>
               </div>
