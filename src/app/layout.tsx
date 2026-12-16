@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { BottomNav } from "@/components/bottom-nav";
+import { AppHeader, RouteAwareNav } from "@/components/app-chrome";
 import { Bricolage_Grotesque, Manrope } from "next/font/google";
 import "./globals.css";
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-bricolage" });
@@ -28,12 +27,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (<html lang="en"><body className={`${bricolage.variable} ${manrope.variable}`}>
     <div className="mx-auto min-h-screen w-full max-w-md px-4 pb-24 pt-4 sm:max-w-2xl">
-      <header className="flex items-center justify-between gap-3">
-        <Link href="/" className="text-xl font-extrabold tracking-tight text-pine-dark">HouseRules</Link>
-        <span className="rounded-full bg-amber-soft px-3 py-1 text-xs font-bold">Demo · testnet · no real money</span>
-      </header>
+      <AppHeader />
       <main className="mt-5">{children}</main>
-      <BottomNav />
+      <RouteAwareNav />
     </div>
   </body></html>);
 }

@@ -14,7 +14,9 @@ Testnet only. No mainnet and no tester money in this flow.
   only session-token hashes are stored. One phone can keep payer, spender,
   and seller sessions in a separate httpOnly session jar and switch active
   role without overwriting another role. Pending invite links created by
-  the payer are also saved on that payer phone across role switches.
+  the payer are saved on that payer phone for copy-button resending, but
+  the token link is never rendered on screen. Accepted, expired, or
+  already-joined duplicate invites are pruned from that storage on load.
 - If an older browser lost a role cookie when an invite was accepted, that
   role can be recovered from another active session in the same household
   only by signing a short-lived challenge with the role's enrolled passkey
@@ -61,8 +63,9 @@ Testnet only. No mainnet and no tester money in this flow.
 7. Invite seller; seller opens in Chrome, enrols PIN key, accepts, then
    signs the USDC trustline from the Seller claim card on `/testnet`
    (seller PIN is entered last, inside that card). Switch back to payer
-   for activation and to spender for payment; saved sessions/invites
-   remain, and any PIN typed for the previous role is cleared.
+   for activation and to spender for payment; saved sessions remain,
+   pending invite copy buttons remain available to the payer, and any PIN
+   typed for the previous role is cleared.
 8. Payer taps **Deploy + fund testnet account**. No PIN/fingerprint
    prompt is expected for activation; wait for the green confirmation.
 9. Spender pays an approved seller from the payment card in order:
@@ -120,3 +123,21 @@ Testnet only. No mainnet and no tester money in this flow.
 - Roster light interest was reported 2026-12-16: up to 4 friends can
   test later and 2 sellers are everyday users. Committed pairs, consent,
   phone matrix, amounts, and lowest-end phone remain open gate items.
+
+
+## Handover UX rules
+
+- The header already names the acting role, so switching roles does not
+  add a redundant “Now acting as…” confirmation.
+- Next-step guidance is state-aware: invited, paused, revoked, trustline,
+  deploy, first payment, and already-paid households get different copy.
+  A paused spender is never told to accept an invite, and an active
+  household with recorded payments is never told to make the first payment.
+- Invite tokens and full seller claim addresses are not displayed.
+  Pending invites expose copy buttons only; accepted/expired invites are
+  removed from payer-phone storage.
+- The unapproved-refusal receipt does not show the controlled test
+  destination balance; it is irrelevant to the household.
+- Bottom navigation is Home / Household / Proof / Demo. The badge says
+  “Testnet · no real money” on the real testnet flow and “Demo · no real
+  money” on simulated role pages.

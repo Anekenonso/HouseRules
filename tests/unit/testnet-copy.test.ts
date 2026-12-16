@@ -6,7 +6,7 @@ const doc = readFileSync("docs/TESTNET-REAL-FLOW.md", "utf8");
 
 describe("real testnet copy guard", () => {
   it("labels test value and proof limits", () => {
-    expect(ui).toContain("Real Stellar testnet transactions with test USDC");
+    expect(ui).toContain("Testnet only: test USDC");
     expect(ui).toContain("no naira bank/OPay credit is claimed");
     expect(ui).toContain("Simulated refusals elsewhere remain hashless");
     expect(doc).toContain("No mainnet and no tester money");
@@ -18,5 +18,21 @@ describe("real testnet copy guard", () => {
     expect(ui).not.toMatch(/naira (landed|received|credited) in (a )?(bank|OPay)/i);
     expect(ui).not.toMatch(/1%|percentage fee charged/i);
     expect(doc).toContain("no percentage/per-payment fee");
+  });
+});
+
+
+describe("handover cleanup", () => {
+  it("never renders invite tokens or redundant role banners", () => {
+    expect(ui).not.toContain("inviteLink");
+    expect(ui).not.toContain("Saved pending invites on this phone");
+    expect(ui).not.toContain("Now acting as ${target.name}");
+    expect(ui).toContain("Links stay hidden");
+    expect(ui).toContain("writeSavedInvites(next.actor.householdId, restored)");
+  });
+  it("hides controlled destination balance and full claim address", () => {
+    expect(ui).not.toContain("controlled test account (not an approved seller) claim balance");
+    expect(ui).toContain('probe === "unapproved" || sellerClaimBalance === null ? null');
+    expect(ui).toContain('Claim address: {short(actorRow');
   });
 });

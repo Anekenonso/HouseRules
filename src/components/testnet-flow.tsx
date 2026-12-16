@@ -84,7 +84,9 @@ type Bundle = {
     status: string;
     memberId?: string | null;
     sellerId?: string | null;
+    expiresAt?: string | null;
   }>;
+  activity?: { paymentCount: number; refusalCount: number };
 };
 type HouseholdData = {
   actor: { householdId: string; actorId: string; role: Role };
@@ -347,8 +349,7 @@ function BannerView({
 function TestnetLabel() {
   return (
     <p className="rounded-2xl bg-amber-soft px-4 py-3 text-sm font-semibold">
-      Real Stellar testnet transactions with test USDC — no real money, no tester money, and no
-      naira bank/OPay credit is claimed. A hash proves the testnet payment or refusal only.
+      Testnet only: test USDC, no real money, and no naira bank/OPay credit is claimed.
     </p>
   );
 }
@@ -439,8 +440,7 @@ function RoleSwitcher({
       <div id="role-switcher">
       <h2 className="text-lg font-extrabold">Switch role on this phone</h2>
       <p className="mt-1 text-sm text-black/60">
-        Same-phone rehearsal only. Sessions stay saved separately; switching role
-        clears any PIN typed for the previous role and does not lose invites.
+        Same-phone rehearsal only. Switching clears any PIN typed for the previous role.
       </p>
       <div className="mt-3 space-y-2">
         {targets.map((target) => {
@@ -450,7 +450,7 @@ function RoleSwitcher({
             <div key={`${target.role}:${target.actorId}`} className="flex items-center justify-between gap-3">
               <span className="text-sm font-semibold">
                 {target.name} · {target.role}
-                {current ? " · current" : hasSession ? " · saved on this phone" : " · signer recovery needed"}
+                {current ? " · current" : hasSession ? "" : " · recovery needed"}
               </span>
               <Button
                 variant={current ? "ghost" : "primary"}
@@ -601,12 +601,9 @@ function SpenderPaymentCard({
             </Button>
           </div>
           <p className="text-sm text-black/60">
-            These deliberately submit failed testnet transactions, so each hash is real
-            proof. Amounts are fixed — the typed amount above is ignored: unapproved
-            tries 0.1 testnet USDC to a controlled test account that is not an approved
-            seller; over-cap tries the daily cap plus 0.1 to the approved seller.
-            Enter the spender PIN above again before each check; it clears after use.
-            Simulated refusals elsewhere remain hashless.
+            Optional: submit a payment the rules must refuse, creating a real failed-transaction
+            hash. Amounts are fixed and ignore the amount above. Re-enter the spender PIN before
+            each check. Simulated refusals elsewhere remain hashless.
           </p>
         </div>
       </div>
@@ -631,7 +628,6 @@ export function TestnetFlow() {
   const [pin, setPin] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteRole, setInviteRole] = useState<"spender" | "seller">("spender");
-  const [inviteLink, setInviteLink] = useState("");
   const [savedInvites, setSavedInvites] = useState<SavedInvite[]>([]);
   const [sellerId, setSellerId] = useState("");
   const [amount, setAmount] = useState("0.5");
@@ -664,14 +660,29 @@ export function TestnetFlow() {
         ? current
         : (approvedSellers[0]?.id ?? ""),
     );
-    const pendingIds = new Set(
-      next.bundle.invites.filter((invite) => invite.status === "pending").map((invite) => invite.id),
+    const pendingInvites = new Map(
+      next.bundle.invites
+        .filter(
+          (invite) =>
+            invite.status === "pending" &&
+            (!invite.expiresAt || new Date(invite.expiresAt).getTime() > Date.now()),
+        )
+        .map((invite) => [invite.id, invite]),
     );
-    const restored = readSavedInvites(next.actor.householdId).filter((invite) =>
-      pendingIds.has(invite.inviteId),
-    );
+    const restored = readSavedInvites(next.actor.householdId).filter((invite) => {
+      const pending = pendingInvites.get(invite.inviteId);
+      if (!pending) return false;
+      // A stale duplicate invite must disappear once that person has joined.
+      if (invite.role === "spender") {
+        const member = next.bundle.members.find((row) => row.id === pending.memberId);
+        return member?.status === "invited";
+      }
+      const seller = next.bundle.sellers.find((row) => row.id === pending.sellerId);
+      return Boolean(seller && seller.status !== "approved" && !seller.claimAddress);
+    });
+    // Prune accepted/expired tokens from this phone instead of merely hiding them.
+    writeSavedInvites(next.actor.householdId, restored);
     setSavedInvites(restored);
-    setInviteLink(restored.at(-1)?.link ?? "");
     const spender = next.bundle.members.find((member) => member.role === "spender");
     if (next.actor.role === "payer" && spender?.status === "active" && next.bundle.sellers.length === 0) {
       setInviteRole("seller");
@@ -833,7 +844,7 @@ export function TestnetFlow() {
           banner: {
             kind: "error",
             title: "✕ Could not copy invite link",
-            detail: "Copy the link text manually instead. Nothing was sent.",
+            detail: "Tap copy again. Nothing was sent.",
           },
         });
       }
@@ -890,7 +901,6 @@ export function TestnetFlow() {
         firstName: inviteName,
       });
       const link = `${window.location.origin}${result.invitePath}`;
-      setInviteLink(link);
       if (data) {
         const saved = [
           ...readSavedInvites(data.actor.householdId).filter((invite) => invite.inviteId !== result.inviteId),
@@ -908,7 +918,7 @@ export function TestnetFlow() {
       return {
         kind: "success",
         title: `✓ ${inviteRole} invite ready`,
-        detail: "Send the single-use link below. It is saved on this payer phone across role switches and expires in 72 hours.",
+        detail: "Use the copy button below to send it. The link itself stays hidden and expires in 72 hours.",
       };
     });
   }
@@ -923,17 +933,7 @@ export function TestnetFlow() {
         role: target.role,
       });
       applyData(next);
-      const step = householdNextStep({
-        actorRole: next.actor.role,
-        smartAccount: next.bundle.household.smartAccount,
-        members: next.bundle.members,
-        sellers: next.bundle.sellers,
-      });
-      return {
-        kind: "success",
-        title: `✓ Now acting as ${target.name} · ${target.role}`,
-        detail: `${step.title}. Other role sessions and saved invites stay on this phone.`,
-      };
+      return null;
     });
   }
 
@@ -989,17 +989,7 @@ export function TestnetFlow() {
         proof,
       });
       applyData(next);
-      const step = householdNextStep({
-        actorRole: next.actor.role,
-        smartAccount: next.bundle.household.smartAccount,
-        members: next.bundle.members,
-        sellers: next.bundle.sellers,
-      });
-      return {
-        kind: "success",
-        title: `✓ ${target.role} session recovered on this phone`,
-        detail: `${step.title}. Other role sessions and saved invites stay saved.`,
-      };
+      return null;
     });
   }
 
@@ -1065,10 +1055,12 @@ export function TestnetFlow() {
         sellerId: seller?.id,
         signedEnvelopeXdr: envelope,
       });
+      const actionLabel =
+        action === "pause" ? "Pause" : action === "resume" ? "Resume" : action === "revoke" ? "Revoke" : action === "add-seller" ? "Seller approved" : "Seller removed";
       return {
         kind: "success",
-        title: `✓ ${action} confirmed on testnet`,
-        detail: "The payer owner signer authorised this rule change; relayer paid fee only.",
+        title: `✓ ${actionLabel} confirmed on testnet`,
+        detail: "Payer authorised this change; the relayer paid the network fee only.",
         hash: result.txHash,
       };
     });
@@ -1114,8 +1106,8 @@ export function TestnetFlow() {
       });
       const [ruledBalance, sellerClaimBalance] = await Promise.all([
         tokenBalance(data.bundle.household.smartAccount as string).catch(() => null),
-        (probe === "unapproved" ? destination : seller?.claimAddress)
-          ? tokenBalance(probe === "unapproved" ? destination : (seller?.claimAddress as string)).catch(() => null)
+        probe !== "unapproved" && seller?.claimAddress
+          ? tokenBalance(seller.claimAddress).catch(() => null)
           : Promise.resolve(null),
       ]);
       if (ruledBalance !== null) setAccountBalance(ruledBalance);
@@ -1127,11 +1119,12 @@ export function TestnetFlow() {
         status: result.status,
         txHash: result.txHash,
         amountLabel: formatUsdc(amountStroops),
-        sellerName: probe === "unapproved" ? "controlled test account (not an approved seller)" : seller?.displayName ?? "approved seller",
+        sellerName: probe === "unapproved" ? "an unapproved test destination" : seller?.displayName ?? "approved seller",
         refusal: probe ? { title: probe === "unapproved" ? "seller not approved" : "over the daily cap", code: PROBE_REFUSAL_CODE[probe] } : result.refusal,
         ruledBalanceLabel: ruledBalance === null ? null : formatUsdc(ruledBalance),
         sellerBalanceLabel:
-          sellerClaimBalance === null ? null : formatUsdc(sellerClaimBalance),
+          probe === "unapproved" || sellerClaimBalance === null ? null : formatUsdc(sellerClaimBalance),
+        paymentCountAfter: (data.bundle.activity?.paymentCount ?? 0) + (result.status === "submitted" ? 1 : 0),
       });
       // In-memory only, scoped to this spender. Refresh, role switch, a
       // new action, or Dismiss receipt clears it.
@@ -1237,6 +1230,9 @@ export function TestnetFlow() {
   const nextStep = householdNextStep({
     actorRole: actor.role,
     smartAccount: bundle.household.smartAccount,
+    chainStatus: bundle.household.chainStatus,
+    paymentCount: bundle.activity?.paymentCount ?? 0,
+    refusalCount: bundle.activity?.refusalCount ?? 0,
     members: bundle.members,
     sellers: bundle.sellers,
   });
@@ -1253,6 +1249,14 @@ export function TestnetFlow() {
     }
     if (nextStep.action === "pay") {
       document.getElementById("pay-approved-seller")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (nextStep.action === "resume") {
+      document.getElementById("payer-controls")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (nextStep.action === "proof") {
+      window.location.href = "/proof";
       return;
     }
     if (nextStep.action === "trustline") {
@@ -1300,9 +1304,15 @@ export function TestnetFlow() {
         <Eyebrow>Real testnet flow · {actor.role}</Eyebrow>
         <h1 className="mt-1 text-3xl font-extrabold">HouseRules household</h1>
         <p className="mt-2 text-black/70">
-          You are acting as <strong>{actorName} · {actor.role}</strong>. Status{" "}
-          <strong>{bundle.household.chainStatus}</strong> · cap {formatUsdc(bundle.household.capStroops)} ·
-          account {short(bundle.household.smartAccount)}
+          <strong>{actorName} · {actor.role}</strong> ·{" "}
+          {bundle.household.chainStatus === "paused"
+            ? "Payments paused"
+            : bundle.household.chainStatus === "revoked"
+              ? "Spender access revoked"
+              : bundle.household.chainStatus === "active"
+                ? "Household active"
+                : "Setup in progress"}{" "}
+          · daily cap {formatUsdc(bundle.household.capStroops)}
         </p>
       </div>
       <TestnetLabel />
@@ -1339,7 +1349,7 @@ export function TestnetFlow() {
         <>
           <Card>
             <div id="invite-role">
-            <h2 className="text-lg font-extrabold">Invite spender / seller</h2>
+            <h2 className="text-lg font-extrabold">{bundle.household.smartAccount ? "Invite another person" : "Invite spender / seller"}</h2>
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <Button disabled={busy} variant={inviteRole === "spender" ? "primary" : "ghost"} onClick={() => setInviteRole("spender")}>Spender</Button>
@@ -1351,28 +1361,15 @@ export function TestnetFlow() {
               <Button className="w-full" disabled={busy || !inviteName.trim()} onClick={() => void createInvite()}>
                 Create single-use invite
               </Button>
-              {inviteLink ? (
-                <div className="space-y-2">
-                  <p className="break-all rounded-2xl bg-black/5 p-3 text-sm font-semibold">{inviteLink}</p>
-                  <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void copyInvite(inviteLink)}>
-                    Copy invite link
-                  </Button>
-                </div>
-              ) : null}
               {savedInvites.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-sm font-extrabold">Saved pending invites on this phone</p>
+                  <p className="text-sm font-extrabold">Pending invites</p>
+                  <p className="text-sm text-black/60">Links stay hidden. Copy one only to send it to that person.</p>
                   {savedInvites.map((invite) => (
-                    <div key={invite.inviteId} className="rounded-2xl bg-black/5 p-3">
-                      <p className="text-sm font-bold">{invite.firstName} · {invite.role} invite</p>
-                      <p className="mt-1 break-all text-xs font-semibold">{invite.link}</p>
-                      <Button
-                        variant="ghost"
-                        className="mt-2 w-full"
-                        disabled={busy}
-                        onClick={() => void copyInvite(invite.link)}
-                      >
-                        Copy {invite.role} invite
+                    <div key={invite.inviteId} className="flex items-center justify-between gap-3 rounded-2xl bg-black/5 p-3">
+                      <p className="text-sm font-bold">{invite.firstName} · {invite.role}</p>
+                      <Button variant="ghost" disabled={busy} onClick={() => void copyInvite(invite.link)}>
+                        Copy invite
                       </Button>
                     </div>
                   ))}
@@ -1396,7 +1393,7 @@ export function TestnetFlow() {
             </Card>
           ) : (
             <Card>
-              <h2 className="text-lg font-extrabold">Payer controls</h2>
+              <div id="payer-controls"><h2 className="text-lg font-extrabold">Payer controls</h2>
               <p className="mt-1 text-sm text-black/60">
                 Pause stops spender payments, Resume allows them again, and Revoke ends this
                 spender rule. Enter the payer PIN last, just before tapping a control.
@@ -1418,11 +1415,11 @@ export function TestnetFlow() {
                 </p>
               )}
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <Button disabled={busy || (needsPin && !pin)} onClick={() => void admin("pause")}>Pause</Button>
-                <Button disabled={busy || (needsPin && !pin)} onClick={() => void admin("resume")}>Resume</Button>
+                <Button disabled={busy || bundle.household.chainStatus === "paused" || bundle.household.chainStatus === "revoked" || (needsPin && !pin)} onClick={() => void admin("pause")}>Pause</Button>
+                <Button disabled={busy || bundle.household.chainStatus !== "paused" || (needsPin && !pin)} onClick={() => void admin("resume")}>Resume</Button>
                 <Button
                   variant="danger"
-                  disabled={busy || (needsPin && !pin)}
+                  disabled={busy || bundle.household.chainStatus === "revoked" || (needsPin && !pin)}
                   onClick={() => {
                     if (confirmRevoke) void admin("revoke");
                     else setConfirmRevoke(true);
@@ -1442,6 +1439,7 @@ export function TestnetFlow() {
                     )}
                   </div>
                 ))}
+              </div>
               </div>
             </Card>
           )}
@@ -1470,8 +1468,8 @@ export function TestnetFlow() {
         <Card>
           <div id="seller-claim">
           <h2 className="text-lg font-extrabold">Seller claim</h2>
-          <p className="mt-1 break-all text-sm font-semibold">
-            Claim address: {actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : "not enrolled"}
+          <p className="mt-1 text-sm font-semibold">
+            Claim address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
           </p>
           {ownSeller?.trustlineReady === true ? (
             <p role="status" className="mt-3 rounded-2xl border-2 border-pine bg-mint px-4 py-3 text-sm font-bold text-pine-dark">
@@ -1493,11 +1491,7 @@ export function TestnetFlow() {
             testnet USDC claim balance, not naira in bank/OPay. Seller bears her own chosen exit
             cost later; HouseRules adds no percentage or exit fee.
           </p>
-          {ownSeller?.trustlineReady === true ? (
-            <p className="mt-3 text-sm font-semibold">
-              Next: switch to spender and make the first payment.
-            </p>
-          ) : (
+          {ownSeller?.trustlineReady === true ? null : (
             <div className="mt-3">
               <PinField
                 id="seller-pin"
@@ -1509,15 +1503,11 @@ export function TestnetFlow() {
               />
             </div>
           )}
-          <Button
-            className="mt-3 w-full"
-            disabled={busy || ownSeller?.trustlineReady === true || !pin}
-            onClick={() => void sellerTrustline()}
-          >
-            {ownSeller?.trustlineReady === true
-              ? "USDC trustline already ready"
-              : "Sign USDC trustline with PIN"}
-          </Button>
+          {ownSeller?.trustlineReady === true ? null : (
+            <Button className="mt-3 w-full" disabled={busy || !pin} onClick={() => void sellerTrustline()}>
+              Sign USDC trustline with PIN
+            </Button>
+          )}
           </div>
         </Card>
       ) : null}
@@ -1549,11 +1539,11 @@ export function TestnetFlow() {
         </ul>
         <p className="mt-3 text-sm text-black/60">
           Ruled balance: {accountBalance === null ? "checking…" : formatUsdc(accountBalance)}
-          {sellerBalance !== null ? ` · selected/own seller claim: ${formatUsdc(sellerBalance)}` : ""}
+          {sellerBalance !== null ? ` · ${actor.role === "seller" ? "your" : "selected seller"} claim: ${formatUsdc(sellerBalance)}` : ""}
         </p>
         {bundle.household.deployTxHash ? (
           <a className="mt-2 block text-sm font-bold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
-            Deploy hash {short(bundle.household.deployTxHash)}
+            Account deploy proof {short(bundle.household.deployTxHash)}
           </a>
         ) : null}
       </Card>

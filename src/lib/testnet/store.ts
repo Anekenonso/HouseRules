@@ -2,7 +2,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/stores";
-import { households, invites, members, sellers, sessions } from "@/lib/db/schema";
+import { households, invites, members, proofRows, sellers, sessions } from "@/lib/db/schema";
 import { validateSignerIdentity } from "@/lib/auth/signer-identity";
 import type { SignerIdentity } from "./constants";
 
@@ -84,11 +84,15 @@ export async function getSession(
 }
 
 export async function getBundle(database: Db, householdId: string) {
-  const [householdRows, memberRows, sellerRows, inviteRows] = await Promise.all([
+  const [householdRows, memberRows, sellerRows, inviteRows, proofKindRows] = await Promise.all([
     database.select().from(households).where(eq(households.id, householdId)).limit(1),
     database.select().from(members).where(eq(members.householdId, householdId)),
     database.select().from(sellers).where(eq(sellers.householdId, householdId)),
     database.select().from(invites).where(eq(invites.householdId, householdId)),
+    database
+      .select({ kind: proofRows.kind })
+      .from(proofRows)
+      .where(eq(proofRows.householdId, householdId)),
   ]);
   const household = householdRows[0];
   if (!household) return null;
@@ -97,6 +101,10 @@ export async function getBundle(database: Db, householdId: string) {
     members: memberRows,
     sellers: sellerRows,
     invites: inviteRows.map(({ tokenHash: _tokenHash, ...invite }) => invite),
+    activity: {
+      paymentCount: proofKindRows.filter((row) => row.kind === "payment").length,
+      refusalCount: proofKindRows.filter((row) => row.kind === "recorded_refusal").length,
+    },
   };
 }
 

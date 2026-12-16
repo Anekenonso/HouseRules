@@ -19,7 +19,7 @@ live https://houserules-pay.vercel.app and `main` at `9317f97`.
 
 | Screen | Gap vs mockup | Fix |
 | --- | --- | --- |
-| Shell | Cream palette, system font, 6-item nav incl. Enrol/Testnet, no active state | Mockup palette + lime/amber, Bricolage/Manrope, five mockup tabs with active dot; testnet/enrol reached from home like pricing |
+| Shell | Cream palette, system font, 6-item nav incl. Enrol/Testnet, no active state | Mockup palette + lime/amber, Bricolage/Manrope, five mockup tabs with active dot on demo/product surfaces; route-aware header badge, and plain Home/Household/Proof/Demo nav on real `/testnet` + `/enrol` routes (UX-cleanup reconciliation) |
 | Home | No balance hero, three competing CTAs, enrol equal weight | Pine gradient balance hero with cap progress (labelled example), lime headline highlight, enrol/about demoted to text links |
 | Pricing | No who-pays breakdown, generic badge | "Who pays what", lime FOR FAMILIES tag, everyone-else breakdown (spender/seller free, percentage none, seller cash-out upfront) |
 | Payer home | Fund/invite before sellers/feed; no avatars; no plan teaser | Mockup order: balance → spender/pause → sellers → activity → fund/invite/sweep → family-plan teaser; pastel initial avatars; "you own this money" copy |
@@ -34,7 +34,7 @@ live https://houserules-pay.vercel.app and `main` at `9317f97`.
 
 - `/testnet` real flow has no mockup counterpart for PIN/passkey, invites,
   role switching, trustlines, addresses, or testnet badges — drift
-  concentrates there. A sibling UX-cleanup branch owns `testnet-flow.tsx`
+  concentrates there. The merged UX-cleanup PR owns `testnet-flow.tsx`
   (next-step state machine, invite-link exposure, banner scope); this PR
   deliberately does not touch that file to avoid conflicts. Parity follow-up
   after it lands: pine balance hero per role, naira-equivalent beside
