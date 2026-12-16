@@ -1,10 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AppHeader, RouteAwareNav } from "@/components/app-chrome";
 import { Bricolage_Grotesque, Manrope } from "next/font/google";
 import "./globals.css";
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-bricolage" });
 const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
+export const viewport: Viewport = { themeColor: "#073d2a" };
 export const metadata: Metadata = {
+  applicationName: "HouseRules",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg"],
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+  },
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "https://houserules-pay.vercel.app",
   ),
