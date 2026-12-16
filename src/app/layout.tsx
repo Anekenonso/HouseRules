@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://houserules-pay.vercel.app",
+  ),
   title: "HouseRules \u2014 family spending with rules in the account",
   description:
     "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof. #HouseRules #Stellar — testnet demo, no real money.",
