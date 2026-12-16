@@ -6,7 +6,7 @@
  */
 import { DEMO } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/money/format";
-import { Badge, Card, Eyebrow } from "./ui";
+import { Card, Eyebrow } from "./ui";
 
 export function Pricing() {
   return (
