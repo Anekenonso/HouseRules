@@ -187,7 +187,7 @@ describe("testnet PIN placement and clearing", () => {
 
   it("clears PIN on role switch and after actions", () => {
     expect(ui).toMatch(/setPin\(""\);\s+setConfirmRevoke\(false\);\s+await run\(`Switching to/);
-    expect(ui).toMatch(/finally \{\s+setPin\(""\);\s+setConfirmRevoke\(false\);\s+setBusy\(false\);/);
+    expect(ui).toMatch(/finally \{\s+setPin\(""\);\s+setConfirmRevoke\(false\);\s+setBusyLabel\(null\);/);
     expect(ui).toContain("clears any PIN typed for the previous role");
     expect(ui).toContain("It clears after signing and when you switch role");
   });
