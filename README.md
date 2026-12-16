@@ -7,6 +7,7 @@
 > #HouseRules #Stellar #FamilyFinance
 
 **Live (Stellar testnet):** https://houserules-pay.vercel.app ·
+[Real testnet household](https://houserules-pay.vercel.app/testnet) ·
 [Guided demo](https://houserules-pay.vercel.app/demo) ·
 [Proof](https://houserules-pay.vercel.app/proof) ·
 [About — what it is, who it is for, and how it works](https://houserules-pay.vercel.app/about)
@@ -34,7 +35,8 @@ business anchors). There is no percentage or per-payment fee, from
 anyone. A seller bears her own chosen cash-out fee, with the exact net
 shown before she confirms.
 
-**Status: Stellar testnet demo. No real money.** Figures in the demo
+**Status: Stellar testnet. No real money.** `/testnet` runs the real
+household flow with test USDC after migration; demo figures elsewhere
 are examples, simulated refusals have no hash, and nothing here claims
 naira landed in a bank/OPay account. See Honest labels and UNVERIFIED.
 
@@ -45,7 +47,8 @@ real testers.
 
 ## Judge path (60 seconds, zero secrets)
 
-Live: open the [guided demo](https://houserules-pay.vercel.app/demo),
+Live: open the [real testnet household](https://houserules-pay.vercel.app/testnet)
+or [guided demo](https://houserules-pay.vercel.app/demo),
 then [proof](https://houserules-pay.vercel.app/proof), then
 [about](https://houserules-pay.vercel.app/about). No account, no keys,
 no wallet needed.
@@ -96,7 +99,8 @@ rejection proof.
 
 ## Routes
 
-`/` home + pricing · `/about` one-line pitch, what/who/how, rules,
+`/` home + pricing · `/testnet` real testnet household + invite flow ·
+`/about` one-line pitch, what/who/how, rules,
 proof limits, roadmap ·
 `/payer` + `/payer/rules` · `/spender` + `/spender/pay` (approved /
 unapproved / over-cap / paused states) · `/seller/claim` +
@@ -104,7 +108,9 @@ unapproved / over-cap / paused states) · `/seller/claim` +
 figure, not a live quote) · `/proof` honest receipt + share card ·
 `/demo` guided judge flow.
 
-APIs (testnet only): `POST /api/relayer` (fee-only, pre-signed
+APIs (testnet only): `/api/testnet/*` household/invite/activate/
+payment/admin/seller-trustline flow (`docs/TESTNET-REAL-FLOW.md`),
+`POST /api/relayer` (fee-only, pre-signed
 envelopes, idempotent), `GET /api/proof` (public), `POST /api/proof`
 and `POST /api/alerts` (Bearer `API_WRITE_TOKEN` required in
 production). Stores are DB-backed when `DATABASE_URL` is set
@@ -175,13 +181,13 @@ real people, or willingness to pay.
 
 ## UNVERIFIED
 
-Real-phone passkey/device-key enrolment under the frozen origin,
-roster/dignity/price gate, live exact-net seller bank/OPay exit, CCTP
-measured transfer, VTpass account/float/KYC, live Neon migration +
-DB-store concurrency (`GET /api/proof` reported
-`storeMode: "in_memory_demo"` on 2026-12-15 despite Neon provisioning
-— database mode not yet effective), tester proof, willingness to pay,
-mainnet dust. Testnet only; no mainnet or tester money until the
+WebAuthn payment/admin signing from a real phone, full deployed
+household activation/payment sequence, roster/dignity/price gate,
+live exact-net seller bank/OPay exit, CCTP measured transfer, VTpass
+account/float/KYC, tester proof, willingness to pay, mainnet dust.
+Database mode and relayer configuration were live-verified
+2026-12-16; migration `0001` must still be applied for `/testnet`.
+Testnet only; no mainnet or tester money until the
 gate closes (`docs/GATE-STATUS.md`, `docs/DEPLOYMENT.md`). No secrets,
 no agent instruction files, and no workflow files in this repo.
 
@@ -190,7 +196,8 @@ no agent instruction files, and no workflow files in this repo.
 Spike gate (testnet policy rejection — done, evidence archived) →
 core payment/refusal/revoke (done) → deployment readiness: DB-backed
 stores, write auth, judge path (done) → live testnet origin frozen
-(done) → gate: roster, real-phone proof, exact-net exit → seller
+(done) → real testnet household flow (implemented; migration + phone
+sequence pending) → gate: roster, real-phone proof, exact-net exit → seller
 claim + proven exit → tester proof with repeat payments → judge demo
 + proof bundle → informal-seller partner payout phase two →
 household staff and SME runner plans on the same ruled account.
