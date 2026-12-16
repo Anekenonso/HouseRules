@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BottomNav } from "@/components/bottom-nav";
 
 const NAV = [
   ["Home", "/"],
@@ -54,4 +55,17 @@ export function AppNav() {
       </div>
     </nav>
   );
+}
+
+/**
+ * Real household routes keep the plain Home/Household/Proof/Demo nav from
+ * the testnet UX cleanup; demo/product surfaces keep the mockup's five
+ * Home/Rules/Pay/Seller/Proof tabs. The header badge is route-aware either way.
+ */
+export function RouteAwareNav() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/testnet") || pathname.startsWith("/enrol")) {
+    return <AppNav />;
+  }
+  return <BottomNav />;
 }

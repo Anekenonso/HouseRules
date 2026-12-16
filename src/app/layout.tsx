@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { AppHeader, AppNav } from "@/components/app-chrome";
+import { AppHeader, RouteAwareNav } from "@/components/app-chrome";
+import { Bricolage_Grotesque, Manrope } from "next/font/google";
 import "./globals.css";
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-bricolage" });
+const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "https://houserules-pay.vercel.app",
@@ -22,11 +25,11 @@ export const metadata: Metadata = {
   },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><body>
+  return (<html lang="en"><body className={`${bricolage.variable} ${manrope.variable}`}>
     <div className="mx-auto min-h-screen w-full max-w-md px-4 pb-24 pt-4 sm:max-w-2xl">
       <AppHeader />
       <main className="mt-5">{children}</main>
-      <AppNav />
+      <RouteAwareNav />
     </div>
   </body></html>);
 }

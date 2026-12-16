@@ -1,16 +1,19 @@
 @import "tailwindcss";
 @theme {
-  --color-cream: #fbf7ef;
-  --color-ink: #14231c;
-  --color-pine: #0e5c3f;
-  --color-pine-dark: #093f2b;
-  --color-mint: #dff2e6;
-  --color-amber-soft: #fdf0d5;
-  --color-clay: #b42318;
+  --color-cream: #f7fbf7;
+  --color-ink: #0b2e21;
+  --color-pine: #0b5c3f;
+  --color-pine-dark: #073d2a;
+  --color-mint: #e3f6e8;
+  --color-amber-soft: #fff3d6;
+  --color-amber: #ffb43a;
+  --color-lime: #c8f169;
+  --color-clay: #c0392b;
   --color-clay-soft: #fdecea;
-  --font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-system, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-manrope), sans-serif;
 }
-body { background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans); }
+body { background: radial-gradient(120% 60% at 50% 0%, #dcefe2 0%, var(--color-cream) 55%); color: var(--color-ink); font-family: var(--font-sans); }
 
 .busy-overlay {
   position: fixed;
@@ -59,3 +62,5 @@ body { background: var(--color-cream); color: var(--color-ink); font-family: var
   }
   .busy-dots span { opacity: 1; }
 }
+
+h1, h2, .font-display { font-family: var(--font-display); }
