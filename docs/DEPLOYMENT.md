@@ -8,10 +8,16 @@ claim that a deployment exists today.
 
 ## Store selection
 
-| `DATABASE_URL` | Proof / alerts / idempotency stores | Label |
+| Database URL env | Proof / alerts / idempotency stores | Label |
 |---|---|---|
-| set | DB-backed (`src/lib/db/stores.ts`, Neon Postgres) | `storeMode: "database"` on `GET /api/proof`, `GET /api/relayer` |
-| unset | In-memory single-instance demo stores | `storeMode: "in_memory_demo"` — state resets on restart, never pitched as durable |
+| usable `postgres://` URL in `DATABASE_URL`, else `POSTGRES_URL`, else `DATABASE_URL_UNPOOLED`, else `POSTGRES_URL_NON_POOLING` | DB-backed (`src/lib/db/stores.ts`, Neon Postgres) | `storeMode: "database"` on `GET /api/proof`, `GET /api/relayer` |
+| none usable (absent, empty, or placeholder) | In-memory single-instance demo stores | `storeMode: "in_memory_demo"` — state resets on restart, never pitched as durable |
+
+`GET /api/proof` also returns `databaseEnv` with variable **names only**
+(`source`, `present`, `ignored`) so an empty/placeholder `DATABASE_URL`
+shadowing Neon aliases, or vars set on the wrong Vercel project, can be
+diagnosed without exposing values. Env changes need a production
+redeploy; check the deployment serving the frozen domain, not a preview.
 
 ## Database migration
 
