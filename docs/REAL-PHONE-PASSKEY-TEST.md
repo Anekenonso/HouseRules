@@ -15,7 +15,11 @@ finding, not a pass.
 Open https://houserules-pay.vercel.app/enrol (or tap **Enrol** in the
 bottom nav / **Enrol this phone** on the home screen). Pick the role,
 tap **Enrol passkey**, approve fingerprint/PIN, then **Sign test** and
-approve again. No passkey: set a PIN under **PIN fallback**, tap
+approve again. After each approval a large banner scrolls into view:
+green **✓ Passkey enrolled** / **✓ Sign test passed** with timestamp,
+truncated credential ID and the next step, or a red **✕ Not done**
+banner with the reason. No banner = not confirmed; record it as a
+finding. No passkey: set a PIN under **PIN fallback**, tap
 **Enrol PIN fallback**, then **Unlock + sign**. Preview origins are
 blocked by design and link back to the frozen origin. This surface
 proves the phone only — no account deployed, no signer registered
