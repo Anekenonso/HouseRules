@@ -133,9 +133,9 @@ describe("testnet next step", () => {
 
   it("disables Sign + pay and over-cap, warns, and shows seller trustline state in UI", () => {
     expect(ui).toContain("const trustlineBlocked = selectedSeller?.trustlineReady === false");
-    expect(ui).toContain("disabled={busy || !sellerId || !smartAccount || trustlineBlocked}");
+    expect(ui).toContain("disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)}");
     // Both the payment button and the over-cap probe carry the gate.
-    expect(ui.match(/trustlineBlocked\}/g)).toHaveLength(2);
+    expect(ui.match(/trustlineBlocked \|\| \(needsPin/g)).toHaveLength(2);
     expect(ui).toContain("Seller trustline not ready");
     expect(ui).toContain("Sign + pay and the over-cap probe are disabled");
     expect(ui).toContain("✓ Trustline ready — this claim address can receive testnet USDC.");
@@ -156,5 +156,51 @@ describe("testnet next step", () => {
     expect(ui.match(/<SpenderPaymentCard/g)).toHaveLength(1);
     expect(ui).toContain("Switch role on this phone");
     expect(ui).toContain("Saved pending invites on this phone");
+  });
+});
+
+describe("testnet PIN placement and clearing", () => {
+  it("puts spender PIN after seller and amount, immediately before signing", () => {
+    const seller = ui.indexOf('label="1. Approved seller"');
+    const amount = ui.indexOf('label="2. Amount (testnet USDC)"');
+    const pin = ui.indexOf('label="3. Spender PIN"');
+    const sign = ui.indexOf("4. Sign + pay seller");
+    expect(seller).toBeGreaterThan(-1);
+    expect(amount).toBeGreaterThan(seller);
+    expect(pin).toBeGreaterThan(amount);
+    expect(sign).toBeGreaterThan(pin);
+    expect(ui).not.toContain("PIN to sign on this phone");
+    expect(ui).not.toContain('id="unlock-pin"');
+  });
+
+  it("uses role-specific PIN fields inside trustline, payer, and recovery cards", () => {
+    expect(ui).toContain('id="seller-pin"');
+    expect(ui).toContain('label="Seller PIN"');
+    expect(ui).toContain('id="payer-pin"');
+    expect(ui).toContain('label="Payer PIN"');
+    expect(ui).toContain('label={`${activeRecoveryTarget.role} PIN`}');
+    expect(ui.indexOf('label="Seller PIN"')).toBeLessThan(
+      ui.lastIndexOf("Sign USDC trustline with PIN"),
+    );
+    expect(ui.indexOf('id="payer-pin"')).toBeLessThan(ui.indexOf('admin("pause")'));
+  });
+
+  it("clears PIN on role switch and after actions", () => {
+    expect(ui).toMatch(/setPin\(""\);\s+setConfirmRevoke\(false\);\s+await run\(`Switching to/);
+    expect(ui).toMatch(/finally \{\s+setPin\(""\);\s+setConfirmRevoke\(false\);\s+setBusy\(false\);/);
+    expect(ui).toContain("clears any PIN typed for the previous role");
+    expect(ui).toContain("It clears after signing and when you switch role");
+  });
+
+  it("shows next step and role action before household status and role switcher", () => {
+    const next = ui.indexOf("{nextStep.title}");
+    const payment = ui.indexOf("<SpenderPaymentCard");
+    const status = ui.indexOf("Household status");
+    const switcher = ui.indexOf("<RoleSwitcher");
+    expect(next).toBeGreaterThan(-1);
+    expect(payment).toBeGreaterThan(next);
+    expect(status).toBeGreaterThan(payment);
+    expect(switcher).toBeGreaterThan(status);
+    expect(ui).toContain("You are acting as");
   });
 });

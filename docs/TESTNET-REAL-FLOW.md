@@ -59,11 +59,16 @@ Testnet only. No mainnet and no tester money in this flow.
    session was overwritten). The next-step card then says **Next: invite a
    seller** and preselects Seller.
 7. Invite seller; seller opens in Chrome, enrols PIN key, accepts, then
-   signs the USDC trustline from `/testnet`. Switch back to payer for
-   activation and to spender for payment; saved sessions/invites remain.
-8. Payer taps **Deploy + fund testnet account**.
-9. Spender pays an approved seller, then records unapproved and over-cap
-   refusals. Check each hash on the explorer and proof row in DB/API.
+   signs the USDC trustline from the Seller claim card on `/testnet`
+   (seller PIN is entered last, inside that card). Switch back to payer
+   for activation and to spender for payment; saved sessions/invites
+   remain, and any PIN typed for the previous role is cleared.
+8. Payer taps **Deploy + fund testnet account**. No PIN/fingerprint
+   prompt is expected for activation; wait for the green confirmation.
+9. Spender pays an approved seller from the payment card in order:
+   seller, amount, spender PIN last, then **Sign + pay seller**. The PIN
+   clears after signing, so re-enter it before each optional refusal
+   check. Check each hash on the explorer and proof row in DB/API.
 10. Payer pauses, spender attempts payment if desired, payer resumes,
    then revoke only when ready to end that spender rule.
 

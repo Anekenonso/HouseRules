@@ -293,6 +293,34 @@ function TestnetLabel() {
   );
 }
 
+function PinField({
+  id,
+  label,
+  hint,
+  pin,
+  setPin,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  pin: string;
+  setPin: (value: string) => void;
+}) {
+  return (
+    <Field id={id} label={label} hint={hint}>
+      <input
+        id={id}
+        className={inputClass}
+        inputMode="numeric"
+        type="password"
+        autoComplete="off"
+        value={pin}
+        onChange={(event) => setPin(event.target.value)}
+      />
+    </Field>
+  );
+}
+
 function RoleSwitcher({
   data,
   busy,
@@ -335,19 +363,21 @@ function RoleSwitcher({
   const saved = new Set(
     (data.sessions ?? []).map((session) => `${session.role}:${session.actorId}`),
   );
-  const needsRecoveryPin = targets.some(
-    (target) =>
-      target.signerKind === "pin-ed25519" &&
-      target.actorId !== data.actor.actorId &&
-      !saved.has(`${target.role}:${target.actorId}`),
-  );
+  const [recoveryTarget, setRecoveryTarget] = useState<SwitchTarget | null>(null);
+  const activeRecoveryTarget =
+    recoveryTarget &&
+    !(recoveryTarget.actorId === data.actor.actorId && recoveryTarget.role === data.actor.role) &&
+    !saved.has(`${recoveryTarget.role}:${recoveryTarget.actorId}`)
+      ? recoveryTarget
+      : null;
 
   return (
     <Card>
+      <div id="role-switcher">
       <h2 className="text-lg font-extrabold">Switch role on this phone</h2>
       <p className="mt-1 text-sm text-black/60">
-        Same-phone rehearsal keeps payer, spender, and seller sessions saved separately.
-        Switching role does not lose invites or overwrite another role.
+        Same-phone rehearsal only. Sessions stay saved separately; switching role
+        clears any PIN typed for the previous role and does not lose invites.
       </p>
       <div className="mt-3 space-y-2">
         {targets.map((target) => {
@@ -362,7 +392,18 @@ function RoleSwitcher({
               <Button
                 variant={current ? "ghost" : "primary"}
                 disabled={busy || current}
-                onClick={() => (hasSession ? onSwitch(target) : onRecover(target))}
+                onClick={() => {
+                  setPin("");
+                  if (hasSession) {
+                    setRecoveryTarget(null);
+                    onSwitch(target);
+                  } else if (target.signerKind === "pin-ed25519") {
+                    setRecoveryTarget(target);
+                  } else {
+                    setRecoveryTarget(null);
+                    onRecover(target);
+                  }
+                }}
               >
                 {current ? "Current" : hasSession ? `Switch to ${target.role}` : `Recover ${target.role}`}
               </Button>
@@ -370,20 +411,35 @@ function RoleSwitcher({
           );
         })}
       </div>
-      {needsRecoveryPin ? (
-        <div className="mt-3">
-          <Field id="recovery-pin" label="PIN for the role being recovered">
-            <input
-              id="recovery-pin"
-              className={inputClass}
-              inputMode="numeric"
-              type="password"
-              value={pin}
-              onChange={(event) => setPin(event.target.value)}
-            />
-          </Field>
+      {activeRecoveryTarget ? (
+        <div className="mt-4 space-y-3 rounded-2xl bg-black/5 p-4">
+          <p className="text-sm font-bold">
+            Recover {activeRecoveryTarget.name} · {activeRecoveryTarget.role}
+          </p>
+          <PinField
+            id="recovery-pin"
+            label={`${activeRecoveryTarget.role} PIN`}
+            hint={`Enter ${activeRecoveryTarget.name}'s ${activeRecoveryTarget.role} PIN. It clears after recovery or if you cancel.`}
+            pin={pin}
+            setPin={setPin}
+          />
+          <Button className="w-full" disabled={busy || !pin} onClick={() => onRecover(activeRecoveryTarget)}>
+            Recover {activeRecoveryTarget.role}
+          </Button>
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={busy}
+            onClick={() => {
+              setPin("");
+              setRecoveryTarget(null);
+            }}
+          >
+            Cancel recovery
+          </Button>
         </div>
       ) : null}
+      </div>
     </Card>
   );
 }
@@ -396,6 +452,11 @@ function SpenderPaymentCard({
   setAmount,
   busy,
   smartAccount,
+  capStroops,
+  spenderName,
+  needsPin,
+  pin,
+  setPin,
   onPay,
 }: {
   approvedSellers: Bundle["sellers"];
@@ -405,6 +466,11 @@ function SpenderPaymentCard({
   setAmount: (value: string) => void;
   busy: boolean;
   smartAccount: string | null;
+  capStroops: string | null;
+  spenderName: string;
+  needsPin: boolean;
+  pin: string;
+  setPin: (value: string) => void;
   onPay: (purpose: "payment" | "recorded_refusal", probe?: "unapproved" | "over-cap") => void;
 }) {
   const selectedSeller = approvedSellers.find((seller) => seller.id === sellerId);
@@ -413,8 +479,11 @@ function SpenderPaymentCard({
     <Card>
       <div id="pay-approved-seller">
         <h2 className="text-lg font-extrabold">Pay approved seller</h2>
+        <p className="mt-1 text-sm text-black/60">
+          Choose the seller and amount first. Enter the spender PIN last, just before signing.
+        </p>
         <div className="mt-3 space-y-3">
-          <Field id="seller" label="Approved seller">
+          <Field id="seller" label="1. Approved seller">
             <select id="seller" className={inputClass} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
               <option value="">Choose seller</option>
               {approvedSellers.map((seller) => (
@@ -422,31 +491,54 @@ function SpenderPaymentCard({
               ))}
             </select>
           </Field>
-          <Field id="amount" label="Amount (testnet USDC)">
+          {approvedSellers.length === 0 ? (
+            <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
+              No approved seller yet. Switch to payer and invite a seller first.
+            </p>
+          ) : null}
+          <Field
+            id="amount"
+            label="2. Amount (testnet USDC)"
+            hint={`Daily cap: ${formatUsdc(capStroops)}. Amount must be above zero and within cap.`}
+          >
             <input id="amount" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
           {trustlineBlocked ? (
             <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
               ⚠ Seller trustline not ready: {selectedSeller?.displayName} cannot receive testnet
-              USDC yet, so Sign + pay and the over-cap probe are disabled. Switch to seller,
-              enter the seller PIN, and tap “Sign USDC trustline with PIN” first. No payment
-              has been made.
+              USDC yet, so Sign + pay and the over-cap probe are disabled. Switch to seller
+              and sign the trustline in the Seller claim card first. No payment has been made.
             </p>
           ) : null}
-          <Button className="w-full" disabled={busy || !sellerId || !smartAccount || trustlineBlocked} onClick={() => onPay("payment")}>
-            Sign + pay seller
+          {needsPin ? (
+            <PinField
+              id="spender-pin"
+              label="3. Spender PIN"
+              hint={`Enter ${spenderName}'s spender PIN last. It clears after signing and when you switch role.`}
+              pin={pin}
+              setPin={setPin}
+            />
+          ) : (
+            <p className="rounded-2xl bg-black/5 px-4 py-3 text-sm font-semibold">
+              3. Approve with the spender passkey when this phone prompts you.
+            </p>
+          )}
+          <Button className="w-full" disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)} onClick={() => onPay("payment")}>
+            4. Sign + pay seller
           </Button>
+          <p className="pt-2 text-sm font-extrabold">Optional proof checks</p>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="ghost" disabled={busy || !smartAccount} onClick={() => onPay("recorded_refusal", "unapproved")}>
+            <Button variant="ghost" disabled={busy || !smartAccount || (needsPin && !pin)} onClick={() => onPay("recorded_refusal", "unapproved")}>
               Record unapproved refusal
             </Button>
-            <Button variant="ghost" disabled={busy || !sellerId || !smartAccount || trustlineBlocked} onClick={() => onPay("recorded_refusal", "over-cap")}>
+            <Button variant="ghost" disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)} onClick={() => onPay("recorded_refusal", "over-cap")}>
               Record over-cap refusal
             </Button>
           </div>
           <p className="text-sm text-black/60">
-            Refusal probes are deliberately submitted failed testnet transactions, so the hash is
-            real proof. Simulated refusals elsewhere remain hashless.
+            These deliberately submit failed testnet transactions, so each hash is real
+            proof. Enter the spender PIN above again before each check; it clears after use.
+            Simulated refusals elsewhere remain hashless.
           </p>
         </div>
       </div>
@@ -471,6 +563,7 @@ export function TestnetFlow() {
   const [amount, setAmount] = useState("0.5");
   const [accountBalance, setAccountBalance] = useState<bigint | null>(null);
   const [sellerBalance, setSellerBalance] = useState<bigint | null>(null);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
 
   const applyData = useCallback((next: HouseholdData) => {
     setData((current) => ({
@@ -558,6 +651,8 @@ export function TestnetFlow() {
         detail: plainChainError(error instanceof Error ? error.message : "Something failed. Nothing was hidden."),
       });
     } finally {
+      setPin("");
+      setConfirmRevoke(false);
       setBusy(false);
     }
   }
@@ -614,6 +709,8 @@ export function TestnetFlow() {
   }
 
   async function switchRole(target: SwitchTarget) {
+    setPin("");
+    setConfirmRevoke(false);
     await run(`Switching to ${target.role}…`, async () => {
       const next = await api<HouseholdData>("/api/testnet/session/switch", {
         actorId: target.actorId,
@@ -697,13 +794,6 @@ export function TestnetFlow() {
         detail: `${step.title}. Other role sessions and saved invites stay saved.`,
       };
     });
-  }
-
-  function switchOrRecover(target: SwitchTarget) {
-    const hasSession = (data?.sessions ?? []).some(
-      (session) => session.actorId === target.actorId && session.role === target.role,
-    );
-    return hasSession ? switchRole(target) : recoverRole(target);
   }
 
   function targetForRole(role: Role): SwitchTarget | null {
@@ -872,11 +962,11 @@ export function TestnetFlow() {
               <input id="cap" className={inputClass} inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant={method === "passkey" ? "primary" : "ghost"} onClick={() => setMethod("passkey")}>Passkey</Button>
-              <Button variant={method === "pin" ? "primary" : "ghost"} onClick={() => setMethod("pin")}>PIN key</Button>
+              <Button variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
+              <Button variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
             </div>
             {method === "pin" ? (
-              <Field id="pin" label="PIN for this phone key" hint="4–6 digits, not a straight run. Key stays encrypted on this phone.">
+              <Field id="pin" label="Payer PIN" hint="Choose the payer PIN last: 4–6 digits, not a straight run. Key stays encrypted on this phone.">
                 <input id="pin" className={inputClass} inputMode="numeric" type="password" value={pin} onChange={(e) => setPin(e.target.value)} />
               </Field>
             ) : (
@@ -899,6 +989,12 @@ export function TestnetFlow() {
       ? bundle.sellers.find((seller) => seller.id === actor.actorId)
       : undefined;
   const needsPin = actorRow?.signerKind === "pin-ed25519" || actor.role === "seller";
+  const actorName =
+    actorRow && "firstName" in actorRow
+      ? actorRow.firstName
+      : actorRow && "displayName" in actorRow
+        ? actorRow.displayName
+        : actor.role;
   const nextStep = householdNextStep({
     actorRole: actor.role,
     smartAccount: bundle.household.smartAccount,
@@ -934,7 +1030,21 @@ export function TestnetFlow() {
             : null;
     if (role) {
       const target = targetForRole(role);
-      if (target) void switchOrRecover(target);
+      if (!target) return;
+      const hasSession = (data.sessions ?? []).some(
+        (session) => session.actorId === target.actorId && session.role === target.role,
+      );
+      if (hasSession) {
+        void switchRole(target);
+      } else {
+        setPin("");
+        document.getElementById("role-switcher")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setBanner({
+          kind: "info",
+          title: `Recover ${target.role} on this phone`,
+          detail: `Tap Recover ${target.role} below, then enter that role's PIN in the recovery card.`,
+        });
+      }
     }
   };
 
@@ -944,48 +1054,13 @@ export function TestnetFlow() {
         <Eyebrow>Real testnet flow · {actor.role}</Eyebrow>
         <h1 className="mt-1 text-3xl font-extrabold">HouseRules household</h1>
         <p className="mt-2 text-black/70">
-          Status <strong>{bundle.household.chainStatus}</strong> · cap {formatUsdc(bundle.household.capStroops)} ·
+          You are acting as <strong>{actorName} · {actor.role}</strong>. Status{" "}
+          <strong>{bundle.household.chainStatus}</strong> · cap {formatUsdc(bundle.household.capStroops)} ·
           account {short(bundle.household.smartAccount)}
         </p>
       </div>
       <TestnetLabel />
       <BannerView banner={banner} />
-
-      <Card>
-        <h2 className="text-lg font-extrabold">People + sellers</h2>
-        <ul className="mt-3 space-y-2 text-sm font-semibold">
-          {bundle.members.map((member) => (
-            <li key={member.id} className="flex justify-between gap-3">
-              <span>{member.firstName} · {member.role}</span>
-              <Badge tone={member.status === "active" ? "mint" : "amber"}>{member.status}</Badge>
-            </li>
-          ))}
-          {bundle.sellers.map((seller) => (
-            <li key={seller.id} className="flex justify-between gap-3">
-              <span>
-                {seller.displayName} · seller · {short(seller.claimAddress)}
-                {seller.claimAddress
-                  ? seller.trustlineReady === true
-                    ? " · trustline ready"
-                    : seller.trustlineReady === false
-                      ? " · trustline not ready"
-                      : " · trustline status unknown"
-                  : ""}
-              </span>
-              <Badge tone={seller.status === "approved" && seller.trustlineReady !== false ? "mint" : "amber"}>{seller.status}</Badge>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm text-black/60">
-          Ruled balance: {accountBalance === null ? "checking…" : formatUsdc(accountBalance)}
-          {sellerBalance !== null ? ` · selected/own seller claim: ${formatUsdc(sellerBalance)}` : ""}
-        </p>
-        {bundle.household.deployTxHash ? (
-          <a className="mt-2 block text-sm font-bold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
-            Deploy hash {short(bundle.household.deployTxHash)}
-          </a>
-        ) : null}
-      </Card>
 
       <Card>
         <h2 className="text-lg font-extrabold">{nextStep.title}</h2>
@@ -996,23 +1071,6 @@ export function TestnetFlow() {
           </Button>
         ) : null}
       </Card>
-
-      <RoleSwitcher
-        data={data}
-        busy={busy}
-        pin={pin}
-        setPin={setPin}
-        onSwitch={(target) => void switchRole(target)}
-        onRecover={(target) => void recoverRole(target)}
-      />
-
-      {needsPin ? (
-        <Card>
-          <Field id="unlock-pin" label="PIN to sign on this phone">
-            <input id="unlock-pin" className={inputClass} inputMode="numeric" type="password" value={pin} onChange={(e) => setPin(e.target.value)} />
-          </Field>
-        </Card>
-      ) : null}
 
       {actor.role === "payer" ? (
         <>
@@ -1065,7 +1123,8 @@ export function TestnetFlow() {
               <h2 className="text-lg font-extrabold">Activate ruled account</h2>
               <p className="mt-1 text-sm text-black/60">
                 Needs active spender + at least one enrolled seller. Deploys with cap + approved
-                sellers, then funds 10 testnet USDC.
+                sellers, then funds 10 testnet USDC. No PIN or fingerprint prompt is needed
+                for this step; wait for the green confirmation.
               </p>
               <Button className="mt-3 w-full" disabled={busy || !spender || approvedSellers.length === 0} onClick={() => void activate()}>
                 Deploy + fund testnet account
@@ -1074,19 +1133,47 @@ export function TestnetFlow() {
           ) : (
             <Card>
               <h2 className="text-lg font-extrabold">Payer controls</h2>
+              <p className="mt-1 text-sm text-black/60">
+                Pause stops spender payments, Resume allows them again, and Revoke ends this
+                spender rule. Enter the payer PIN last, just before tapping a control.
+              </p>
+              {needsPin ? (
+                <div className="mt-3">
+                  <PinField
+                    id="payer-pin"
+                    label="Payer PIN"
+                    hint={`Enter ${actorName}'s payer PIN last. It clears after the control is signed and when you switch role.`}
+                    pin={pin}
+                    setPin={setPin}
+                  />
+                </div>
+              ) : (
+                <p className="mt-3 rounded-2xl bg-black/5 px-4 py-3 text-sm font-semibold">
+                  Approve with the payer passkey when this phone prompts you.
+                </p>
+              )}
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <Button disabled={busy} onClick={() => void admin("pause")}>Pause</Button>
-                <Button disabled={busy} onClick={() => void admin("resume")}>Resume</Button>
-                <Button variant="danger" disabled={busy} onClick={() => void admin("revoke")}>Revoke</Button>
+                <Button disabled={busy || (needsPin && !pin)} onClick={() => void admin("pause")}>Pause</Button>
+                <Button disabled={busy || (needsPin && !pin)} onClick={() => void admin("resume")}>Resume</Button>
+                <Button
+                  variant="danger"
+                  disabled={busy || (needsPin && !pin)}
+                  onClick={() => {
+                    if (confirmRevoke) void admin("revoke");
+                    else setConfirmRevoke(true);
+                  }}
+                >
+                  {confirmRevoke ? "Tap again to revoke" : "Revoke"}
+                </Button>
               </div>
               <div className="mt-4 space-y-2">
                 {bundle.sellers.filter((seller) => seller.claimAddress).map((seller) => (
                   <div key={seller.id} className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold">{seller.displayName} · {seller.status}</span>
                     {seller.status === "approved" ? (
-                      <Button variant="ghost" disabled={busy} onClick={() => void admin("remove-seller", seller)}>Remove</Button>
+                      <Button variant="ghost" disabled={busy || (needsPin && !pin)} onClick={() => void admin("remove-seller", seller)}>Remove</Button>
                     ) : (
-                      <Button variant="ghost" disabled={busy} onClick={() => void admin("add-seller", seller)}>Approve</Button>
+                      <Button variant="ghost" disabled={busy || (needsPin && !pin)} onClick={() => void admin("add-seller", seller)}>Approve</Button>
                     )}
                   </div>
                 ))}
@@ -1105,6 +1192,11 @@ export function TestnetFlow() {
           setAmount={setAmount}
           busy={busy}
           smartAccount={bundle.household.smartAccount}
+          capStroops={bundle.household.capStroops}
+          spenderName={actorName}
+          needsPin={needsPin}
+          pin={pin}
+          setPin={setPin}
           onPay={(purpose, probe) => void pay(purpose, probe)}
         />
       ) : null}
@@ -1123,7 +1215,7 @@ export function TestnetFlow() {
           ) : ownSeller?.trustlineReady === false ? (
             <p role="alert" className="mt-3 rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
               ✕ Trustline not ready — this claim address cannot receive testnet USDC yet.
-              Enter the seller PIN above and tap “Sign USDC trustline with PIN”. Payment
+              Enter the seller PIN below and tap “Sign USDC trustline with PIN”. Payment
               stays blocked until this is done.
             </p>
           ) : (
@@ -1136,9 +1228,24 @@ export function TestnetFlow() {
             testnet USDC claim balance, not naira in bank/OPay. Seller bears her own chosen exit
             cost later; HouseRules adds no percentage or exit fee.
           </p>
+          {ownSeller?.trustlineReady === true ? (
+            <p className="mt-3 text-sm font-semibold">
+              Next: switch to spender and make the first payment.
+            </p>
+          ) : (
+            <div className="mt-3">
+              <PinField
+                id="seller-pin"
+                label="Seller PIN"
+                hint={`Enter ${actorName}'s seller PIN last, just before signing. It clears after signing and when you switch role.`}
+                pin={pin}
+                setPin={setPin}
+              />
+            </div>
+          )}
           <Button
             className="mt-3 w-full"
-            disabled={busy || ownSeller?.trustlineReady === true}
+            disabled={busy || ownSeller?.trustlineReady === true || !pin}
             onClick={() => void sellerTrustline()}
           >
             {ownSeller?.trustlineReady === true
@@ -1148,6 +1255,51 @@ export function TestnetFlow() {
           </div>
         </Card>
       ) : null}
+
+      <Card>
+        <h2 className="text-lg font-extrabold">Household status</h2>
+        <ul className="mt-3 space-y-2 text-sm font-semibold">
+          {bundle.members.map((member) => (
+            <li key={member.id} className="flex justify-between gap-3">
+              <span>{member.firstName} · {member.role}</span>
+              <Badge tone={member.status === "active" ? "mint" : "amber"}>{member.status}</Badge>
+            </li>
+          ))}
+          {bundle.sellers.map((seller) => (
+            <li key={seller.id} className="flex justify-between gap-3">
+              <span>
+                {seller.displayName} · seller · {short(seller.claimAddress)}
+                {seller.claimAddress
+                  ? seller.trustlineReady === true
+                    ? " · trustline ready"
+                    : seller.trustlineReady === false
+                      ? " · trustline not ready"
+                      : " · trustline status unknown"
+                  : ""}
+              </span>
+              <Badge tone={seller.status === "approved" && seller.trustlineReady !== false ? "mint" : "amber"}>{seller.status}</Badge>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-black/60">
+          Ruled balance: {accountBalance === null ? "checking…" : formatUsdc(accountBalance)}
+          {sellerBalance !== null ? ` · selected/own seller claim: ${formatUsdc(sellerBalance)}` : ""}
+        </p>
+        {bundle.household.deployTxHash ? (
+          <a className="mt-2 block text-sm font-bold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
+            Deploy hash {short(bundle.household.deployTxHash)}
+          </a>
+        ) : null}
+      </Card>
+
+      <RoleSwitcher
+        data={data}
+        busy={busy}
+        pin={pin}
+        setPin={setPin}
+        onSwitch={(target) => void switchRole(target)}
+        onRecover={(target) => void recoverRole(target)}
+      />
 
       <p className="text-sm text-black/60">
         <Link className="font-bold text-pine" href="/proof">Proof board</Link> ·{" "}
@@ -1214,6 +1366,8 @@ export function TestnetInvite() {
         title: "✕ Not done",
         detail: plainChainError(error instanceof Error ? error.message : "Invite acceptance failed."),
       });
+    } finally {
+      setPin("");
       setBusy(false);
     }
   }
@@ -1244,12 +1398,12 @@ export function TestnetInvite() {
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <Button variant={method === "passkey" ? "primary" : "ghost"} onClick={() => setMethod("passkey")}>Passkey</Button>
-                <Button variant={method === "pin" ? "primary" : "ghost"} onClick={() => setMethod("pin")}>PIN key</Button>
+                <Button variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
+                <Button variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
               </div>
             )}
             {(preview.role === "seller" || method === "pin") ? (
-              <Field id="invite-pin" label="PIN for this phone key" hint="4–6 digits, not a straight run.">
+              <Field id="invite-pin" label={`${preview.role} PIN`} hint={`Choose the ${preview.role} PIN last: 4–6 digits, not a straight run.`}>
                 <input id="invite-pin" className={inputClass} inputMode="numeric" type="password" value={pin} onChange={(e) => setPin(e.target.value)} />
               </Field>
             ) : (
