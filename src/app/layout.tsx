@@ -18,7 +18,7 @@ export const metadata: Metadata = {
       "Approved sellers only, under a cap, revocable instantly, with public proof. #HouseRules #Stellar",
   },
 };
-const nav = [["Payer","/payer"],["Spender","/spender"],["Seller","/seller/claim"],["Proof","/proof"],["Demo","/demo"],["Enrol","/enrol"]] as const;
+const nav = [["Payer","/payer"],["Spender","/spender"],["Seller","/seller/claim"],["Proof","/proof"],["Testnet","/testnet"],["Enrol","/enrol"]] as const;
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (<html lang="en"><body>
     <div className="mx-auto min-h-screen w-full max-w-md px-4 pb-24 pt-4 sm:max-w-2xl">
