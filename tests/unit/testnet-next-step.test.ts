@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 import { householdNextStep } from "@/lib/testnet/next-step";
 
 const ui = readFileSync("src/components/testnet-flow.tsx", "utf8");
+const chainClient = readFileSync("src/lib/testnet/chain-client.ts", "utf8");
+
+const activeMembers = [
+  { role: "payer", status: "active" },
+  { role: "spender", status: "active" },
+];
+const approvedSeller = (trustlineReady: boolean | null) => [
+  {
+    id: "seller-1",
+    displayName: "Mama Ebuka Store",
+    status: "approved",
+    claimAddress: "GD3CBTKDDLEV2MRX2S3B2PLUEPMPWVWUK4JWR6FZCJORPNXJPKASTVZJ",
+    trustlineReady,
+  },
+];
 
 describe("testnet next step", () => {
   it("tells an active spender to switch to payer and invite a seller", () => {
@@ -34,6 +49,106 @@ describe("testnet next step", () => {
         sellers: [],
       }),
     ).toMatchObject({ title: "Next: invite a seller", action: "invite-seller" });
+  });
+
+  it("blocks payment next-step when approved seller has no trustline (account already funded)", () => {
+    // Austin's live state: ruled account active/funded, seller claim has
+    // XLM but no USDC trustline, so payment simulation hits Contract #13.
+    expect(
+      householdNextStep({
+        actorRole: "spender",
+        smartAccount: "CACCOUNT",
+        members: activeMembers,
+        sellers: approvedSeller(false),
+      }),
+    ).toMatchObject({
+      title: "Next: switch to seller and sign the USDC trustline",
+      action: "switch-seller",
+    });
+    expect(
+      householdNextStep({
+        actorRole: "payer",
+        smartAccount: null,
+        members: activeMembers,
+        sellers: approvedSeller(false),
+      }),
+    ).toMatchObject({ action: "switch-seller" });
+    expect(
+      householdNextStep({
+        actorRole: "seller",
+        smartAccount: "CACCOUNT",
+        members: activeMembers,
+        sellers: approvedSeller(false),
+      }),
+    ).toMatchObject({ title: "Next: sign the USDC trustline", action: "trustline" });
+  });
+
+  it("still gates when a duplicate cooling seller invite is present", () => {
+    expect(
+      householdNextStep({
+        actorRole: "spender",
+        smartAccount: "CACCOUNT",
+        members: activeMembers,
+        sellers: [
+          ...approvedSeller(false),
+          {
+            id: "seller-2",
+            displayName: " mama  ebuka store ",
+            status: "cooling",
+            claimAddress: null,
+            trustlineReady: false,
+          },
+        ],
+      }),
+    ).toMatchObject({ action: "switch-seller" });
+  });
+
+  it("allows payment next-step only once trustline is ready; unknown does not hard-block", () => {
+    expect(
+      householdNextStep({
+        actorRole: "spender",
+        smartAccount: "CACCOUNT",
+        members: activeMembers,
+        sellers: approvedSeller(true),
+      }),
+    ).toMatchObject({ title: "Next: pay the approved seller", action: "pay" });
+    expect(
+      householdNextStep({
+        actorRole: "seller",
+        smartAccount: "CACCOUNT",
+        members: activeMembers,
+        sellers: approvedSeller(true),
+      }),
+    ).toMatchObject({ action: "switch-spender" });
+    // null = Horizon read failed; server re-check + plainChainError backstop.
+    expect(
+      householdNextStep({
+        actorRole: "spender",
+        smartAccount: "CACCOUNT",
+        members: activeMembers,
+        sellers: approvedSeller(null),
+      }),
+    ).toMatchObject({ action: "pay" });
+  });
+
+  it("disables Sign + pay and over-cap, warns, and shows seller trustline state in UI", () => {
+    expect(ui).toContain("const trustlineBlocked = selectedSeller?.trustlineReady === false");
+    expect(ui).toContain("disabled={busy || !sellerId || !smartAccount || trustlineBlocked}");
+    // Both the payment button and the over-cap probe carry the gate.
+    expect(ui.match(/trustlineBlocked\}/g)).toHaveLength(2);
+    expect(ui).toContain("Seller trustline not ready");
+    expect(ui).toContain("Sign + pay and the over-cap probe are disabled");
+    expect(ui).toContain("✓ Trustline ready — this claim address can receive testnet USDC.");
+    expect(ui).toContain("✕ Trustline not ready — this claim address cannot receive testnet USDC yet.");
+    expect(ui).toContain("trustlineReady?: boolean | null");
+  });
+
+  it("maps simulation Contract #13 to plainChainError in chain-client and run banner", () => {
+    expect(chainClient).toContain('import { plainChainError } from "./seller-readiness"');
+    expect(chainClient).toContain("throw new Error(plainChainError(sim0.error))");
+    expect(chainClient).toContain("const plain = plainChainError(sim1.error)");
+    expect(ui).toContain('import { plainChainError } from "@/lib/testnet/seller-readiness"');
+    expect(ui).toContain("detail: plainChainError(error instanceof Error ? error.message");
   });
 
   it("renders the approved-seller payment card once", () => {

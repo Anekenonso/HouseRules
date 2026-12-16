@@ -19,6 +19,7 @@ import {
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
 import { contractSigner } from "@/lib/auth/signer-identity";
 import { TESTNET, type SignerIdentity } from "./constants";
+import { plainChainError } from "./seller-readiness";
 
 export const server = new rpc.Server(TESTNET.rpcUrl);
 
@@ -124,7 +125,7 @@ async function signInvoke(args: {
     });
   const tx0 = await build(args.relayerPublicKey, op([]));
   const sim0 = await server.simulateTransaction(tx0);
-  if (rpc.Api.isSimulationError(sim0)) throw new Error(sim0.error);
+  if (rpc.Api.isSimulationError(sim0)) throw new Error(plainChainError(sim0.error));
   const entry = (sim0.result?.auth ?? []).find((candidate) => {
     const creds =
       (candidate.credentials as unknown as { address?: xdr.SorobanAddressCredentials; addressV2?: xdr.SorobanAddressCredentials })
@@ -152,7 +153,10 @@ async function signInvoke(args: {
   const tx1 = await build(args.relayerPublicKey, op([signed]));
   const sim1 = await server.simulateTransaction(tx1);
   if (rpc.Api.isSimulationError(sim1)) {
-    if (!args.submitRefusal) throw new Error(sim1.error);
+    // Contract #13 = seller has no USDC trustline. Never record that as an
+    // over-cap/unapproved refusal, and never show the raw host error.
+    const plain = plainChainError(sim1.error);
+    if (!args.submitRefusal || plain !== sim1.error) throw new Error(plain);
     const assembled = rpc.assembleTransaction(tx0, sim0).build();
     const refusal = new TransactionBuilder(await server.getAccount(args.relayerPublicKey), {
       fee: assembled.fee,

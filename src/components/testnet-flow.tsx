@@ -39,6 +39,7 @@ import {
 } from "@/lib/testnet/chain-client";
 import type { SignerIdentity } from "@/lib/testnet/constants";
 import { householdNextStep } from "@/lib/testnet/next-step";
+import { plainChainError } from "@/lib/testnet/seller-readiness";
 
 type Role = AuthRole;
 type Bundle = {
@@ -67,6 +68,7 @@ type Bundle = {
     signerKind: SignerIdentity["kind"] | null;
     signerPublicKey: string | null;
     credentialId: string | null;
+    trustlineReady?: boolean | null;
   }>;
   invites: Array<{
     id: string;
@@ -405,6 +407,8 @@ function SpenderPaymentCard({
   smartAccount: string | null;
   onPay: (purpose: "payment" | "recorded_refusal", probe?: "unapproved" | "over-cap") => void;
 }) {
+  const selectedSeller = approvedSellers.find((seller) => seller.id === sellerId);
+  const trustlineBlocked = selectedSeller?.trustlineReady === false;
   return (
     <Card>
       <div id="pay-approved-seller">
@@ -414,21 +418,29 @@ function SpenderPaymentCard({
             <select id="seller" className={inputClass} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
               <option value="">Choose seller</option>
               {approvedSellers.map((seller) => (
-                <option key={seller.id} value={seller.id}>{seller.displayName}</option>
+                <option key={seller.id} value={seller.id}>{seller.displayName}{seller.trustlineReady === false ? " — trustline not ready" : ""}</option>
               ))}
             </select>
           </Field>
           <Field id="amount" label="Amount (testnet USDC)">
             <input id="amount" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
-          <Button className="w-full" disabled={busy || !sellerId || !smartAccount} onClick={() => onPay("payment")}>
+          {trustlineBlocked ? (
+            <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
+              ⚠ Seller trustline not ready: {selectedSeller?.displayName} cannot receive testnet
+              USDC yet, so Sign + pay and the over-cap probe are disabled. Switch to seller,
+              enter the seller PIN, and tap “Sign USDC trustline with PIN” first. No payment
+              has been made.
+            </p>
+          ) : null}
+          <Button className="w-full" disabled={busy || !sellerId || !smartAccount || trustlineBlocked} onClick={() => onPay("payment")}>
             Sign + pay seller
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" disabled={busy || !smartAccount} onClick={() => onPay("recorded_refusal", "unapproved")}>
               Record unapproved refusal
             </Button>
-            <Button variant="ghost" disabled={busy || !sellerId || !smartAccount} onClick={() => onPay("recorded_refusal", "over-cap")}>
+            <Button variant="ghost" disabled={busy || !sellerId || !smartAccount || trustlineBlocked} onClick={() => onPay("recorded_refusal", "over-cap")}>
               Record over-cap refusal
             </Button>
           </div>
@@ -465,8 +477,12 @@ export function TestnetFlow() {
       ...next,
       relayerPublicKey: next.relayerPublicKey ?? current?.relayerPublicKey ?? null,
     }));
-    const approved = next.bundle.sellers.find((seller) => seller.status === "approved");
-    if (approved) setSellerId((current) => current || approved.id);
+    const approvedSellers = next.bundle.sellers.filter((seller) => seller.status === "approved");
+    setSellerId((current) =>
+      approvedSellers.some((seller) => seller.id === current)
+        ? current
+        : (approvedSellers[0]?.id ?? ""),
+    );
     const pendingIds = new Set(
       next.bundle.invites.filter((invite) => invite.status === "pending").map((invite) => invite.id),
     );
@@ -539,7 +555,7 @@ export function TestnetFlow() {
       setBanner({
         kind: "error",
         title: "✕ Not done",
-        detail: error instanceof Error ? error.message : "Something failed. Nothing was hidden.",
+        detail: plainChainError(error instanceof Error ? error.message : "Something failed. Nothing was hidden."),
       });
     } finally {
       setBusy(false);
@@ -878,6 +894,10 @@ export function TestnetFlow() {
   const { bundle, actor } = data;
   const spender = bundle.members.find((member) => member.role === "spender");
   const approvedSellers = bundle.sellers.filter((seller) => seller.status === "approved");
+  const ownSeller =
+    actor.role === "seller"
+      ? bundle.sellers.find((seller) => seller.id === actor.actorId)
+      : undefined;
   const needsPin = actorRow?.signerKind === "pin-ed25519" || actor.role === "seller";
   const nextStep = householdNextStep({
     actorRole: actor.role,
@@ -942,8 +962,17 @@ export function TestnetFlow() {
           ))}
           {bundle.sellers.map((seller) => (
             <li key={seller.id} className="flex justify-between gap-3">
-              <span>{seller.displayName} · seller · {short(seller.claimAddress)}</span>
-              <Badge tone={seller.status === "approved" ? "mint" : "amber"}>{seller.status}</Badge>
+              <span>
+                {seller.displayName} · seller · {short(seller.claimAddress)}
+                {seller.claimAddress
+                  ? seller.trustlineReady === true
+                    ? " · trustline ready"
+                    : seller.trustlineReady === false
+                      ? " · trustline not ready"
+                      : " · trustline status unknown"
+                  : ""}
+              </span>
+              <Badge tone={seller.status === "approved" && seller.trustlineReady !== false ? "mint" : "amber"}>{seller.status}</Badge>
             </li>
           ))}
         </ul>
@@ -1087,13 +1116,34 @@ export function TestnetFlow() {
           <p className="mt-1 break-all text-sm font-semibold">
             Claim address: {actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : "not enrolled"}
           </p>
+          {ownSeller?.trustlineReady === true ? (
+            <p role="status" className="mt-3 rounded-2xl border-2 border-pine bg-mint px-4 py-3 text-sm font-bold text-pine-dark">
+              ✓ Trustline ready — this claim address can receive testnet USDC.
+            </p>
+          ) : ownSeller?.trustlineReady === false ? (
+            <p role="alert" className="mt-3 rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
+              ✕ Trustline not ready — this claim address cannot receive testnet USDC yet.
+              Enter the seller PIN above and tap “Sign USDC trustline with PIN”. Payment
+              stays blocked until this is done.
+            </p>
+          ) : (
+            <p role="status" className="mt-3 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-bold">
+              Trustline status unknown — tap “Refresh household” below to check again before paying.
+            </p>
+          )}
           <p className="mt-2 text-sm text-black/60">
             Balance: {sellerBalance === null ? "checking…" : formatUsdc(sellerBalance)}. This is a
             testnet USDC claim balance, not naira in bank/OPay. Seller bears her own chosen exit
             cost later; HouseRules adds no percentage or exit fee.
           </p>
-          <Button className="mt-3 w-full" disabled={busy} onClick={() => void sellerTrustline()}>
-            Sign USDC trustline with PIN
+          <Button
+            className="mt-3 w-full"
+            disabled={busy || ownSeller?.trustlineReady === true}
+            onClick={() => void sellerTrustline()}
+          >
+            {ownSeller?.trustlineReady === true
+              ? "USDC trustline already ready"
+              : "Sign USDC trustline with PIN"}
           </Button>
           </div>
         </Card>
@@ -1141,7 +1191,7 @@ export function TestnetInvite() {
         setBanner({
           kind: "error",
           title: "Invite not usable",
-          detail: error instanceof Error ? error.message : "Invite is invalid or expired.",
+          detail: plainChainError(error instanceof Error ? error.message : "Invite is invalid or expired."),
         }),
       );
   }, [token]);
@@ -1162,7 +1212,7 @@ export function TestnetInvite() {
       setBanner({
         kind: "error",
         title: "✕ Not done",
-        detail: error instanceof Error ? error.message : "Invite acceptance failed.",
+        detail: plainChainError(error instanceof Error ? error.message : "Invite acceptance failed."),
       });
       setBusy(false);
     }
