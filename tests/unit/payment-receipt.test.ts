@@ -2,27 +2,34 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildPaymentReceipt,
-  parsePaymentReceipt,
-  paymentReceiptStorageKey,
+  isReceiptForActor,
 } from "@/lib/testnet/payment-receipt";
 
 const ui = readFileSync("src/components/testnet-flow.tsx", "utf8");
+const lib = readFileSync("src/lib/testnet/payment-receipt.ts", "utf8");
 const hash = "06e0" + "a".repeat(60);
+const spender = { householdId: "household-1", actorId: "spender-1", role: "spender" as const };
+const payer = { householdId: "household-1", actorId: "payer-1", role: "payer" as const };
 
-describe("persistent payment receipt", () => {
-  it("keeps payment hash, balances, and next step together", () => {
-    const receipt = buildPaymentReceipt({
-      householdId: "household-1",
-      status: "submitted",
-      txHash: hash,
-      amountLabel: "1 testnet USDC",
-      sellerName: "Mama Ebuka Store",
-      ruledBalanceLabel: "9 testnet USDC",
-      sellerBalanceLabel: "1 testnet USDC",
-      createdAtMs: 123,
-    });
-    expect(receipt).toMatchObject({
+function receipt() {
+  return buildPaymentReceipt({
+    ...spender,
+    status: "submitted",
+    txHash: hash,
+    amountLabel: "1 testnet USDC",
+    sellerName: "Mama Ebuka Store",
+    ruledBalanceLabel: "9 testnet USDC",
+    sellerBalanceLabel: "1 testnet USDC",
+    createdAtMs: 123,
+  });
+}
+
+describe("role-scoped transient payment receipt", () => {
+  it("keeps payment hash, balances, and next step together for the spender", () => {
+    expect(receipt()).toMatchObject({
       title: "✓ Payment confirmed",
+      actorId: "spender-1",
+      role: "spender",
       hash,
       lines: [
         "Paid 1 testnet USDC to Mama Ebuka Store.",
@@ -30,15 +37,24 @@ describe("persistent payment receipt", () => {
         "Mama Ebuka Store claim balance: 1 testnet USDC.",
       ],
     });
-    expect(receipt.nextStep).toContain("switch to seller");
-    expect(parsePaymentReceipt(JSON.stringify(receipt), "household-1")).toEqual(receipt);
-    expect(parsePaymentReceipt(JSON.stringify(receipt), "other-household")).toBeNull();
-    expect(paymentReceiptStorageKey("household-1")).toContain("household-1");
+    expect(receipt().nextStep).toContain("switch to seller");
+  });
+
+  it("is visible only to the actor who acted, never another role", () => {
+    expect(isReceiptForActor(receipt(), spender)).toBe(true);
+    expect(isReceiptForActor(receipt(), payer)).toBe(false);
+    expect(
+      isReceiptForActor(receipt(), { ...spender, actorId: "spender-2" }),
+    ).toBe(false);
+    expect(
+      isReceiptForActor(receipt(), { ...spender, householdId: "household-2" }),
+    ).toBe(false);
+    expect(isReceiptForActor(null, spender)).toBe(false);
   });
 
   it("keeps refusal proof and unchanged-balance guidance", () => {
-    const receipt = buildPaymentReceipt({
-      householdId: "household-1",
+    const refusal = buildPaymentReceipt({
+      ...spender,
       status: "failed_on_chain",
       txHash: hash,
       amountLabel: "2.1 testnet USDC",
@@ -47,21 +63,60 @@ describe("persistent payment receipt", () => {
       ruledBalanceLabel: "9 testnet USDC",
       sellerBalanceLabel: "1 testnet USDC",
     });
-    expect(receipt.title).toContain("Refusal recorded");
-    expect(receipt.detail).toContain("balances unchanged");
-    expect(receipt.nextStep).toContain("within the cap");
+    expect(refusal.title).toContain("Refusal recorded");
+    expect(refusal.detail).toContain("balances unchanged");
+    expect(isReceiptForActor(refusal, payer)).toBe(false);
   });
 
-  it("renders receipt separately so role-switch banner cannot overwrite it", () => {
-    expect(ui).toContain("const [paymentReceipt, setPaymentReceipt]");
-    expect(ui).toContain('<BannerView banner={banner} />');
-    expect(ui).toContain("<BannerView banner={paymentReceipt} onDismiss={dismissPaymentReceipt} />");
-    expect(ui).toContain("window.localStorage.setItem(\n        paymentReceiptStorageKey(receipt.householdId)");
-    expect(ui).toContain("parsePaymentReceipt(");
-    expect(ui).toContain("Dismiss receipt");
-    const switchRole = ui.slice(ui.indexOf("async function switchRole"), ui.indexOf("async function recoverRole"));
-    expect(switchRole).toContain("Now acting as");
-    expect(switchRole).not.toContain("setPaymentReceipt(null)");
-    expect(switchRole).not.toContain("removeItem(paymentReceiptStorageKey");
+  it("never persists receipts to local or session storage", () => {
+    expect(lib).not.toContain("StorageKey");
+    expect(lib).not.toContain("parsePaymentReceipt");
+    expect(ui).not.toContain("paymentReceiptStorageKey");
+    expect(ui).not.toContain("parsePaymentReceipt");
+    // Legacy persisted receipts are deleted on load, never read back.
+    expect(ui).toContain("clearLegacyReceiptStorage()");
+    expect(ui).toContain("LEGACY_PAYMENT_RECEIPT_STORAGE_PREFIX");
+    const pay = ui.slice(ui.indexOf("async function pay("), ui.indexOf("async function sellerTrustline"));
+    expect(pay).not.toContain("localStorage.setItem");
+    expect(pay).not.toContain("sessionStorage");
+    expect(pay).toContain("actorId: data.actor.actorId");
+    expect(pay).toContain("role: data.actor.role");
+  });
+
+  it("clears confirmations on role switch, recover, refresh, and new action", () => {
+    const run = ui.slice(ui.indexOf("async function run("), ui.indexOf("async function createHousehold"));
+    expect(run).toContain("clearConfirmations();");
+    const switchRole = ui.slice(
+      ui.indexOf("async function switchRole"),
+      ui.indexOf("async function recoverRole"),
+    );
+    expect(switchRole).toContain("clearConfirmations();");
+    const recoverRole = ui.slice(
+      ui.indexOf("async function recoverRole"),
+      ui.indexOf("function targetForRole"),
+    );
+    expect(recoverRole).toContain("clearConfirmations();");
+    const refresh = ui.slice(
+      ui.indexOf("async function refreshHousehold"),
+      ui.indexOf("async function createHousehold"),
+    );
+    expect(refresh).toContain("clearConfirmations();");
+    // Actor change in applyData drops a receipt/banner scoped to someone else.
+    expect(ui).toContain("isReceiptForActor(current, next.actor) ? current : null");
+    // Render is actor-guarded too, with a dismiss control.
+    expect(ui).toContain("isReceiptForActor(paymentReceipt, actor) ? paymentReceipt : null");
+    expect(ui).toContain('dismissLabel="Dismiss receipt"');
+  });
+
+  it("scopes action banners (pause/resume/revoke) to the acting role", () => {
+    expect(ui).toContain("type ScopedBanner");
+    expect(ui).toContain("scopedBanner.actorId === actor.actorId");
+    expect(ui).toContain("scopedBanner.role === actor.role");
+    expect(ui).toContain("onDismiss={dismissBanner}");
+    const admin = ui.slice(ui.indexOf("async function admin("), ui.indexOf("async function pay("));
+    expect(admin).toContain("confirmed on testnet");
+    // run() scopes the returned banner to the loaded actor: payer for admin.
+    const run = ui.slice(ui.indexOf("async function run("), ui.indexOf("async function createHousehold"));
+    expect(run).toContain("setScopedBanner(result && actor ? { ...actor, banner: result } : null)");
   });
 });
