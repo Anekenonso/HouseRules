@@ -46,3 +46,32 @@ export function passkeyStorageKey(role: AuthRole): string {
 export function deviceKeyStorageKey(role: AuthRole): string {
   return `houserules.device-key.${role}`;
 }
+
+export type EnrolBannerKind = "success" | "error" | "info" | "working";
+
+export interface EnrolBanner {
+  kind: EnrolBannerKind;
+  title: string;
+  detail: string;
+  nextStep: string;
+  atMs: number;
+  /** Full credential/public-key id; UI must display it truncated. */
+  credentialId?: string;
+}
+
+/** Show enough of an id to match a record without printing the whole thing. */
+export function truncateCredentialId(id: string): string {
+  if (id.length <= 18) return id;
+  return `${id.slice(0, 10)}…${id.slice(-6)}`;
+}
+
+export function formatBannerTimestamp(atMs: number): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(new Date(atMs));
+}

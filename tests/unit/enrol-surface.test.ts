@@ -38,3 +38,18 @@ describe("enrol surface routing + frozen-origin guard", () => {
     assert.notEqual(deviceKeyStorageKey("seller"), passkeyStorageKey("seller"));
   });
 });
+
+import { formatBannerTimestamp, truncateCredentialId } from "../../src/lib/auth/enrol-surface";
+
+describe("enrol status banner helpers", () => {
+  it("truncates long credential ids, keeps short ids intact", () => {
+    assert.equal(truncateCredentialId("abcdefghijklmnopqrstuv"), "abcdefghij…qrstuv");
+    assert.equal(truncateCredentialId("short-id"), "short-id");
+  });
+
+  it("formats a banner timestamp with date and seconds", () => {
+    const label = formatBannerTimestamp(Date.UTC(2026, 11, 16, 9, 21, 8));
+    assert.match(label, /16 Dec/);
+    assert.match(label, /:\d{2}:\d{2}/);
+  });
+});
