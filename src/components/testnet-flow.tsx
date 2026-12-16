@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Badge, Button, Card, Eyebrow, Field, inputClass } from "@/components/ui";
+import { BusyOverlay } from "@/components/busy-overlay";
 import {
   deviceKeyStorageKey,
   FROZEN_ORIGIN,
@@ -331,12 +332,14 @@ function PinField({
   hint,
   pin,
   setPin,
+  disabled = false,
 }: {
   id: string;
   label: string;
   hint: string;
   pin: string;
   setPin: (value: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <Field id={id} label={label} hint={hint}>
@@ -346,6 +349,7 @@ function PinField({
         inputMode="numeric"
         type="password"
         autoComplete="off"
+        disabled={disabled}
         value={pin}
         onChange={(event) => setPin(event.target.value)}
       />
@@ -454,6 +458,7 @@ function RoleSwitcher({
             hint={`Enter ${activeRecoveryTarget.name}'s ${activeRecoveryTarget.role} PIN. It clears after recovery or if you cancel.`}
             pin={pin}
             setPin={setPin}
+            disabled={busy}
           />
           <Button className="w-full" disabled={busy || !pin} onClick={() => onRecover(activeRecoveryTarget)}>
             Recover {activeRecoveryTarget.role}
@@ -516,7 +521,7 @@ function SpenderPaymentCard({
         </p>
         <div className="mt-3 space-y-3">
           <Field id="seller" label="1. Approved seller">
-            <select id="seller" className={inputClass} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
+            <select id="seller" className={inputClass} disabled={busy} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
               <option value="">Choose seller</option>
               {approvedSellers.map((seller) => (
                 <option key={seller.id} value={seller.id}>{seller.displayName}{seller.trustlineReady === false ? " — trustline not ready" : ""}</option>
@@ -533,7 +538,7 @@ function SpenderPaymentCard({
             label="2. Amount (testnet USDC)"
             hint={`Daily cap: ${formatUsdc(capStroops)}. Amount must be above zero and within cap.`}
           >
-            <input id="amount" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input id="amount" className={inputClass} inputMode="decimal" disabled={busy} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
           {trustlineBlocked ? (
             <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
@@ -549,6 +554,7 @@ function SpenderPaymentCard({
               hint={`Enter ${spenderName}'s spender PIN last. It clears after signing and when you switch role.`}
               pin={pin}
               setPin={setPin}
+              disabled={busy}
             />
           ) : (
             <p className="rounded-2xl bg-black/5 px-4 py-3 text-sm font-semibold">
@@ -584,7 +590,10 @@ function SpenderPaymentCard({
 export function TestnetFlow() {
   const [data, setData] = useState<HouseholdData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState<string | null>(
+    "Checking your testnet household…",
+  );
+  const busy = busyLabel !== null;
   const [banner, setBanner] = useState<Banner | null>(null);
   const [paymentReceipt, setPaymentReceipt] = useState<PaymentReceipt | null>(null);
   const [firstName, setFirstName] = useState("Austin");
@@ -635,12 +644,14 @@ export function TestnetFlow() {
     }
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (preserveData = false) => {
     try {
       const next = await api<HouseholdData>("/api/testnet/household");
       applyData(next);
+      return true;
     } catch {
-      setData(null);
+      if (!preserveData) setData(null);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -650,14 +661,16 @@ export function TestnetFlow() {
     let cancelled = false;
     api<HouseholdData>("/api/testnet/household")
       .then((next) => {
-        if (cancelled) return;
-        applyData(next);
+        if (!cancelled) applyData(next);
       })
       .catch(() => {
         if (!cancelled) setData(null);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setBusyLabel(null);
+        }
       });
     return () => {
       cancelled = true;
@@ -691,11 +704,11 @@ export function TestnetFlow() {
   }
 
   async function run(title: string, action: () => Promise<Banner | null>) {
-    setBusy(true);
+    setBusyLabel(title);
     setBanner({ kind: "info", title, detail: "Approve on this phone if prompted, then wait here." });
     try {
       setBanner(await action());
-      await load();
+      await load(true);
     } catch (error) {
       setBanner({
         kind: "error",
@@ -705,7 +718,43 @@ export function TestnetFlow() {
     } finally {
       setPin("");
       setConfirmRevoke(false);
-      setBusy(false);
+      setBusyLabel(null);
+    }
+  }
+
+  async function copyInvite(link: string) {
+    setBusyLabel("Copying invite link…");
+    try {
+      await navigator.clipboard.writeText(link);
+      setBanner({
+        kind: "success",
+        title: "✓ Invite link copied",
+        detail: "Paste it to the invited person. It is single-use and expires in 72 hours.",
+      });
+    } catch {
+      setBanner({
+        kind: "error",
+        title: "✕ Could not copy invite link",
+        detail: "Copy the link text manually instead. Nothing was sent.",
+      });
+    } finally {
+      setBusyLabel(null);
+    }
+  }
+
+  async function refreshHousehold() {
+    setBusyLabel("Refreshing household…");
+    try {
+      const ok = await load(true);
+      if (!ok) {
+        setBanner({
+          kind: "error",
+          title: "✕ Could not refresh household",
+          detail: "Your current household screen is unchanged. Check connection and try again.",
+        });
+      }
+    } finally {
+      setBusyLabel(null);
     }
   }
 
@@ -1012,11 +1061,21 @@ export function TestnetFlow() {
     });
   }
 
-  if (loading) return <p className="font-semibold">Checking your testnet household…</p>;
+  if (loading) {
+    return (
+      <>
+        <BusyOverlay busy={{ label: busyLabel ?? "Checking your testnet household…" }} />
+        <p className="font-semibold">Checking your testnet household…</p>
+      </>
+    );
+  }
 
   if (!data) {
     return (
       <div className="space-y-4">
+        <BusyOverlay
+          busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
+        />
         <div>
           <Eyebrow>Real testnet flow</Eyebrow>
           <h1 className="mt-1 text-3xl font-extrabold">Create the ruled household</h1>
@@ -1030,18 +1089,18 @@ export function TestnetFlow() {
         <Card>
           <div className="space-y-4">
             <Field id="payer-name" label="Payer first name">
-              <input id="payer-name" className={inputClass} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <input id="payer-name" className={inputClass} disabled={busy} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             </Field>
             <Field id="cap" label="Daily cap (testnet USDC)" hint="Example: 2. Account is funded with 10 testnet USDC.">
-              <input id="cap" className={inputClass} inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
+              <input id="cap" className={inputClass} inputMode="decimal" disabled={busy} value={cap} onChange={(e) => setCap(e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
-              <Button variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
+              <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
+              <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
             </div>
             {method === "pin" ? (
               <Field id="pin" label="Payer PIN" hint="Choose the payer PIN last: 4–6 digits, not a straight run. Key stays encrypted on this phone.">
-                <input id="pin" className={inputClass} inputMode="numeric" type="password" value={pin} onChange={(e) => setPin(e.target.value)} />
+                <input id="pin" className={inputClass} inputMode="numeric" type="password" disabled={busy} value={pin} onChange={(e) => setPin(e.target.value)} />
               </Field>
             ) : (
               <p className="text-sm text-black/60">Use Chrome on {FROZEN_RP_ID}; WhatsApp webview cannot enrol passkeys.</p>
@@ -1124,6 +1183,9 @@ export function TestnetFlow() {
 
   return (
     <div className="space-y-4">
+      <BusyOverlay
+        busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
+      />
       <div>
         <Eyebrow>Real testnet flow · {actor.role}</Eyebrow>
         <h1 className="mt-1 text-3xl font-extrabold">HouseRules household</h1>
@@ -1156,11 +1218,11 @@ export function TestnetFlow() {
             <h2 className="text-lg font-extrabold">Invite spender / seller</h2>
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2">
-                <Button variant={inviteRole === "spender" ? "primary" : "ghost"} onClick={() => setInviteRole("spender")}>Spender</Button>
-                <Button variant={inviteRole === "seller" ? "primary" : "ghost"} onClick={() => setInviteRole("seller")}>Seller</Button>
+                <Button disabled={busy} variant={inviteRole === "spender" ? "primary" : "ghost"} onClick={() => setInviteRole("spender")}>Spender</Button>
+                <Button disabled={busy} variant={inviteRole === "seller" ? "primary" : "ghost"} onClick={() => setInviteRole("seller")}>Seller</Button>
               </div>
               <Field id="invite-name" label="First name">
-                <input id="invite-name" className={inputClass} value={inviteName} onChange={(e) => setInviteName(e.target.value)} />
+                <input id="invite-name" className={inputClass} disabled={busy} value={inviteName} onChange={(e) => setInviteName(e.target.value)} />
               </Field>
               <Button className="w-full" disabled={busy || !inviteName.trim()} onClick={() => void createInvite()}>
                 Create single-use invite
@@ -1168,7 +1230,7 @@ export function TestnetFlow() {
               {inviteLink ? (
                 <div className="space-y-2">
                   <p className="break-all rounded-2xl bg-black/5 p-3 text-sm font-semibold">{inviteLink}</p>
-                  <Button variant="ghost" className="w-full" onClick={() => void navigator.clipboard.writeText(inviteLink)}>
+                  <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void copyInvite(inviteLink)}>
                     Copy invite link
                   </Button>
                 </div>
@@ -1183,7 +1245,8 @@ export function TestnetFlow() {
                       <Button
                         variant="ghost"
                         className="mt-2 w-full"
-                        onClick={() => void navigator.clipboard.writeText(invite.link)}
+                        disabled={busy}
+                        onClick={() => void copyInvite(invite.link)}
                       >
                         Copy {invite.role} invite
                       </Button>
@@ -1222,6 +1285,7 @@ export function TestnetFlow() {
                     hint={`Enter ${actorName}'s payer PIN last. It clears after the control is signed and when you switch role.`}
                     pin={pin}
                     setPin={setPin}
+                    disabled={busy}
                   />
                 </div>
               ) : (
@@ -1317,6 +1381,7 @@ export function TestnetFlow() {
                 hint={`Enter ${actorName}'s seller PIN last, just before signing. It clears after signing and when you switch role.`}
                 pin={pin}
                 setPin={setPin}
+                disabled={busy}
               />
             </div>
           )}
@@ -1380,7 +1445,7 @@ export function TestnetFlow() {
 
       <p className="text-sm text-black/60">
         <Link className="font-bold text-pine" href="/proof">Proof board</Link> ·{" "}
-        <button className="font-bold text-pine" type="button" onClick={() => void load()}>Refresh household</button>
+        <button className="font-bold text-pine disabled:opacity-40" type="button" disabled={busy} onClick={() => void refreshHousehold()}>Refresh household</button>
       </p>
     </div>
   );
@@ -1398,7 +1463,10 @@ export function TestnetInvite() {
   } | null>(null);
   const [method, setMethod] = useState<"passkey" | "pin">("passkey");
   const [pin, setPin] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState<string | null>(
+    token ? "Checking invite…" : null,
+  );
+  const busy = busyLabel !== null;
   const [banner, setBanner] = useState<Banner | null>(() =>
     token
       ? null
@@ -1411,23 +1479,32 @@ export function TestnetInvite() {
 
   useEffect(() => {
     if (!token) return;
+    let cancelled = false;
     void api<typeof preview>("/api/testnet/invite/preview", { token })
       .then((result) => {
+        if (cancelled) return;
         setPreview(result);
         if (result?.role === "seller") setMethod("pin");
       })
-      .catch((error) =>
+      .catch((error) => {
+        if (cancelled) return;
         setBanner({
           kind: "error",
           title: "Invite not usable",
           detail: plainChainError(error instanceof Error ? error.message : "Invite is invalid or expired."),
-        }),
-      );
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setBusyLabel(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   async function accept() {
     if (!preview) return;
-    setBusy(true);
+    setBusyLabel("Enrolling this phone…");
     setBanner({ kind: "info", title: "Enrolling this phone…", detail: "Approve on this phone if prompted." });
     try {
       const signer = await ensureSigner(preview.role, preview.role === "seller" ? "pin" : method, pin);
@@ -1445,12 +1522,15 @@ export function TestnetInvite() {
       });
     } finally {
       setPin("");
-      setBusy(false);
+      setBusyLabel(null);
     }
   }
 
   return (
     <div className="space-y-4">
+      <BusyOverlay
+        busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
+      />
       <div>
         <Eyebrow>HouseRules invite · testnet</Eyebrow>
         <h1 className="mt-1 text-3xl font-extrabold">
@@ -1475,13 +1555,13 @@ export function TestnetInvite() {
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <Button variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
-                <Button variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
+                <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Passkey</Button>
+                <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN key</Button>
               </div>
             )}
             {(preview.role === "seller" || method === "pin") ? (
               <Field id="invite-pin" label={`${preview.role} PIN`} hint={`Choose the ${preview.role} PIN last: 4–6 digits, not a straight run.`}>
-                <input id="invite-pin" className={inputClass} inputMode="numeric" type="password" value={pin} onChange={(e) => setPin(e.target.value)} />
+                <input id="invite-pin" className={inputClass} inputMode="numeric" type="password" disabled={busy} value={pin} onChange={(e) => setPin(e.target.value)} />
               </Field>
             ) : (
               <p className="text-sm text-black/60">Passkey enrolment must happen in Chrome on {FROZEN_RP_ID}, not a WhatsApp webview.</p>

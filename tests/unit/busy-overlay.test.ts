@@ -6,6 +6,7 @@ import { busyLabelText } from "@/components/busy-overlay";
 const overlay = readFileSync("src/components/busy-overlay.tsx", "utf8");
 const css = readFileSync("src/app/globals.css", "utf8");
 const enrol = readFileSync("src/components/enrol-surface.tsx", "utf8");
+const testnet = readFileSync("src/components/testnet-flow.tsx", "utf8");
 
 describe("busy overlay", () => {
   it("normalises progress labels for animated dots", () => {
@@ -41,5 +42,16 @@ describe("busy overlay", () => {
     assert.match(enrol, /finally \{\s*if \(!cancelled\) setBusyLabel\(null\);/);
     assert.match(enrol, /finally \{\s*setBusyLabel\(null\);/);
     assert.match(enrol, /disabled=\{busy \|\| blocked \|\| route\?\.kind === "handoff-to-browser"\}/);
+  });
+
+  it("covers testnet and invite async actions and always clears on error", () => {
+    assert.match(testnet, /<BusyOverlay/);
+    assert.match(testnet, /"Checking your testnet household…"/);
+    assert.match(testnet, /token \? "Checking invite…" : null/);
+    assert.match(testnet, /setBusyLabel\("Copying invite link…"\)/);
+    assert.match(testnet, /setBusyLabel\("Refreshing household…"\)/);
+    assert.match(testnet, /finally \{\s*setPin\(""\);\s*setConfirmRevoke\(false\);\s*setBusyLabel\(null\);/);
+    assert.match(testnet, /finally \{\s*setPin\(""\);\s*setBusyLabel\(null\);/);
+    assert.doesNotMatch(testnet, /setBusy\(/);
   });
 });
