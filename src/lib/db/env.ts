@@ -3,6 +3,9 @@
  *
  * Neon/Vercel normally injects DATABASE_URL (pooled) and
  * DATABASE_URL_UNPOOLED (direct), plus legacy POSTGRES_* aliases.
+ * When the Neon storage resource is named (ours: houserules-db),
+ * Vercel prefixes them: HOUSERULES_DB_DATABASE_URL and
+ * HOUSERULES_DB_DATABASE_URL_UNPOOLED. Standard names win.
  * A manually-created empty/placeholder DATABASE_URL must not shadow a
  * working alias, so candidates are tried in order and only a real
  * postgres:// URL counts. Diagnostics expose variable NAMES only,
@@ -10,8 +13,10 @@
  */
 export const DATABASE_ENV_CANDIDATES = [
   "DATABASE_URL",
+  "HOUSERULES_DB_DATABASE_URL",
   "POSTGRES_URL",
   "DATABASE_URL_UNPOOLED",
+  "HOUSERULES_DB_DATABASE_URL_UNPOOLED",
   "POSTGRES_URL_NON_POOLING",
 ] as const;
 
