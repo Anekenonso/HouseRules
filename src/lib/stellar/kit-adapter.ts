@@ -29,6 +29,11 @@ import {
   createDelegatedSigner, signerToScVal,
   type AuthDigestScheme, type SmartAccountConfig,
 } from "smart-account-kit";
+import {
+  accountContextKey,
+  mergeSorobanData,
+  simulationData,
+} from "./refusal-footprint";
 
 export const AUTH_DIGEST_SCHEME: AuthDigestScheme = "preimage-v1";
 export const DEFAULT_AUTH_TTL_LEDGERS = 12;
@@ -261,11 +266,17 @@ export interface InvokeAsAccountParams {
   delegatedAddresses: string[];
   authTtlLedgers?: number;
   /**
-   * Submit even when re-simulation fails, assembling from the first
-   * simulation's footprint/resources. This is the recorded-refusal path:
-   * a deliberately submitted failed transaction with a public hash.
+   * Submit even when re-simulation fails. This is the recorded-refusal
+   * path: a deliberately submitted failed transaction with a public
+   * hash. The refusal is assembled from a merged footprint (payment
+   * simulation + auth-storage read simulations), never from the
+   * recording-mode simulation alone — that footprint lacks the
+   * __check_auth storage and the transaction would trap on
+   * sceStorage:scecExceededLimit instead of being refused by policy.
    */
   submitRefusal?: boolean;
+  /** Policy contracts whose per-account storage __check_auth reads. */
+  footprintPolicies?: { recipientGuard?: string; spendingLimit?: string };
 }
 
 export interface InvokeResult {
@@ -295,6 +306,51 @@ export async function invokeAsAccount(
     return c && Address.fromScAddress(c.address).toString() === p.accountId;
   });
   if (!accountEntry) throw new Error("no auth entry for smart account in simulation");
+  // Auth-storage footprint sources for a submitted refusal, gathered
+  // before signing (see refusal-footprint.ts). Read simulations that
+  // touch ContextRuleData/PolicyData/SignerData and each policy's
+  // per-account entry; failures are skipped.
+  const footprintDatas: xdr.SorobanTransactionData[] = [];
+  if (p.submitRefusal) {
+    const ruleId = p.contextRuleIds[0] ?? 0;
+    const readOps = [
+      Operation.invokeContractFunction({
+        contract: p.accountId, function: "get_context_rule",
+        args: [nativeToScVal(ruleId, { type: "u32" })], auth: [],
+      }),
+      ...(p.footprintPolicies?.recipientGuard
+        ? [Operation.invokeContractFunction({
+            contract: p.footprintPolicies.recipientGuard,
+            function: "get_recipients",
+            args: [Address.fromString(p.accountId).toScVal(),
+              nativeToScVal(ruleId, { type: "u32" })],
+            auth: [],
+          })]
+        : []),
+      ...(p.footprintPolicies?.spendingLimit
+        ? [Operation.invokeContractFunction({
+            contract: p.footprintPolicies.spendingLimit,
+            function: "get_spending_limit_data",
+            args: [nativeToScVal(ruleId, { type: "u32" }),
+              Address.fromString(p.accountId).toScVal()],
+            auth: [],
+          })]
+        : []),
+    ];
+    for (const op of readOps) {
+      try {
+        const source = await p.server.getAccount(p.sourcePublicKey);
+        const readTx = new TransactionBuilder(source, {
+          fee: "1000000", networkPassphrase: p.networkPassphrase,
+        }).addOperation(op).setTimeout(120).build();
+        const sim = await p.server.simulateTransaction(readTx);
+        const data = simulationData(sim);
+        if (data && !rpc.Api.isSimulationError(sim)) footprintDatas.push(data);
+      } catch {
+        // Skip: merged footprint keeps the other sources.
+      }
+    }
+  }
   const expiration = (await p.server.getLatestLedger()).sequence +
     (p.authTtlLedgers ?? DEFAULT_AUTH_TTL_LEDGERS);
   const auth = await signDelegatedAuthEntry({
@@ -307,15 +363,27 @@ export async function invokeAsAccount(
   let tx;
   if (rpc.Api.isSimulationError(sim1)) {
     if (!p.submitRefusal) throw new Error(`re-simulation failed: ${sim1.error}`);
-    const assembled = rpc.assembleTransaction(tx0, sim0).build();
+    const datas = [
+      simulationData(sim0),
+      ...footprintDatas,
+      simulationData(sim1),
+    ].filter((data): data is xdr.SorobanTransactionData => data !== null);
+    const merged = mergeSorobanData(datas, {
+      extraReadWrite: p.footprintPolicies?.spendingLimit
+        ? [accountContextKey(
+            p.footprintPolicies.spendingLimit,
+            p.accountId,
+            p.contextRuleIds[0] ?? 0,
+          )]
+        : [],
+    });
     const source = await p.server.getAccount(p.sourcePublicKey);
     tx = new TransactionBuilder(source, {
-      fee: assembled.fee, networkPassphrase: p.networkPassphrase,
-    }).addOperation(Operation.invokeHostFunction({
-      func: (assembled.operations[0] as { func: xdr.HostFunction }).func, auth,
-    })).setSorobanData(
-      ((assembled.toEnvelope() as xdr.TransactionEnvelopeTx).v1.tx.ext as { sorobanData: xdr.SorobanTransactionData }).sorobanData,
-    ).setTimeout(120).build();
+      fee: "1000000", // inclusion only; builder adds merged.resourceFee
+      networkPassphrase: p.networkPassphrase,
+    }).addOperation(Operation.invokeContractFunction({
+      contract: p.contract, function: p.fn, args: p.args, auth,
+    })).setSorobanData(merged).setTimeout(120).build();
   } else {
     tx = rpc.assembleTransaction(tx1, sim1).build();
   }
