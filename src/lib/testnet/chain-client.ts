@@ -10,7 +10,12 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
+import {
+  computeEntryAuthDigest,
+  signAuthEntryWithSigners,
+  signerToScVal,
+  type AuthDigestSigner,
+} from "smart-account-kit";
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
 import { contractSigner } from "@/lib/auth/signer-identity";
 import { TESTNET, type SignerIdentity } from "./constants";
@@ -27,6 +32,78 @@ async function build(source: string, op: ReturnType<typeof Operation.invokeContr
     .build();
 }
 
+function field<T>(obj: unknown, name: string): T {
+  const value = (obj as Record<string, unknown>)[name];
+  return (typeof value === "function" ? (value as () => T).call(obj) : value) as T;
+}
+
+/**
+ * Sign a smart-account mutation auth entry. smart-account-kit's generic
+ * helper deliberately refuses wallet mutations, so pause/resume/revoke
+ * assemble the single-signer AuthPayload here with a strict allowlist:
+ * root invocation must be exactly the intended account function.
+ */
+export async function signExternalAuthEntry(args: {
+  entry: xdr.SorobanAuthorizationEntry;
+  signer: AuthDigestSigner;
+  ruleId: number;
+  expiration: number;
+  account: string;
+  fn: "remove_signer" | "add_signer" | "remove_context_rule";
+}): Promise<xdr.SorobanAuthorizationEntry> {
+  const rootFunction = field<{ type: string }>(args.entry.rootInvocation, "function");
+  if (rootFunction.type !== "sorobanAuthorizedFunctionTypeContractFn") {
+    throw new Error("admin auth root invocation is not a contract call");
+  }
+  const contractFn = field<unknown>(rootFunction, "contractFn");
+  const contract = Address.fromScAddress(
+    field<xdr.ScAddress>(contractFn, "contractAddress"),
+  ).toString();
+  const fn = String(field<unknown>(contractFn, "functionName"));
+  if (contract !== args.account || fn !== args.fn) {
+    throw new Error(`admin auth mismatch: expected ${args.fn} on smart account, got ${fn}`);
+  }
+
+  const { authDigest } = computeEntryAuthDigest(
+    Networks.TESTNET,
+    args.entry,
+    args.expiration,
+    [args.ruleId],
+    "preimage-v1",
+  );
+  const signature = await args.signer.signAuthDigest(authDigest);
+  const payload = xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("context_rule_ids"),
+      val: xdr.ScVal.scvVec([nativeToScVal(args.ruleId, { type: "u32" })]),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("signers"),
+      val: xdr.ScVal.scvMap([
+        new xdr.ScMapEntry({
+          key: signerToScVal(args.signer.signer),
+          val: xdr.ScVal.scvBytes(Buffer.from(signature)),
+        }),
+      ]),
+    }),
+  ]);
+
+  const signed = xdr.SorobanAuthorizationEntry.fromXDR(args.entry.toXDR());
+  const credentials = signed.credentials as unknown as {
+    address?: xdr.SorobanAddressCredentials;
+    addressV2?: xdr.SorobanAddressCredentials;
+  };
+  const addressCredentials = credentials.address ?? credentials.addressV2;
+  if (!addressCredentials) throw new Error("admin auth entry has no address credentials");
+  const mutable = addressCredentials as unknown as {
+    signatureExpirationLedger: number;
+    signature: xdr.ScVal;
+  };
+  mutable.signatureExpirationLedger = args.expiration;
+  mutable.signature = payload;
+  return signed;
+}
+
 async function signInvoke(args: {
   relayerPublicKey: string;
   account: string;
@@ -36,6 +113,7 @@ async function signInvoke(args: {
   ruleId: number;
   signer: AuthDigestSigner;
   submitRefusal?: boolean;
+  walletMutation?: "remove_signer" | "add_signer" | "remove_context_rule";
 }): Promise<string> {
   const op = (auth: xdr.SorobanAuthorizationEntry[]) =>
     Operation.invokeContractFunction({
@@ -56,12 +134,21 @@ async function signInvoke(args: {
   });
   if (!entry) throw new Error("simulation returned no smart-account auth entry");
   const expiration = (await server.getLatestLedger()).sequence + 100;
-  const signed = await signAuthEntryWithSigners(entry, [args.signer], {
-    networkPassphrase: Networks.TESTNET,
-    authDigestScheme: "preimage-v1",
-    contextRuleIds: [args.ruleId],
-    expiration,
-  });
+  const signed = args.walletMutation
+    ? await signExternalAuthEntry({
+        entry,
+        signer: args.signer,
+        ruleId: args.ruleId,
+        expiration,
+        account: args.account,
+        fn: args.walletMutation,
+      })
+    : await signAuthEntryWithSigners(entry, [args.signer], {
+        networkPassphrase: Networks.TESTNET,
+        authDigestScheme: "preimage-v1",
+        contextRuleIds: [args.ruleId],
+        expiration,
+      });
   const tx1 = await build(args.relayerPublicKey, op([signed]));
   const sim1 = await server.simulateTransaction(tx1);
   if (rpc.Api.isSimulationError(sim1)) {
@@ -96,6 +183,7 @@ export async function buildPaymentEnvelope(args: {
   amountStroops: bigint;
   signer: AuthDigestSigner;
   submitRefusal?: boolean;
+  walletMutation?: "remove_signer" | "add_signer" | "remove_context_rule";
 }): Promise<string> {
   return signInvoke({
     ...args,
@@ -145,6 +233,7 @@ export async function buildAdminEnvelope(args: {
       invokeArgs: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" })],
       ruleId: TESTNET.ownerRuleId,
       signer: args.signer,
+      walletMutation: "remove_context_rule",
     });
   }
   if (!args.spenderIdentity) throw new Error("spender signer missing");
@@ -158,6 +247,7 @@ export async function buildAdminEnvelope(args: {
       invokeArgs: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" }), spenderSigner],
       ruleId: TESTNET.ownerRuleId,
       signer: args.signer,
+      walletMutation: "add_signer",
     });
   }
   // Pause needs the on-chain signer id.
@@ -166,7 +256,7 @@ export async function buildAdminEnvelope(args: {
     Operation.invokeContractFunction({
       contract: args.account,
       function: "get_signer_id",
-      args: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" }), spenderSigner],
+      args: [spenderSigner],
     }),
   );
   const sim = await server.simulateTransaction(readTx);
@@ -182,6 +272,7 @@ export async function buildAdminEnvelope(args: {
     invokeArgs: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" }), signerId],
     ruleId: TESTNET.ownerRuleId,
     signer: args.signer,
+    walletMutation: "remove_signer",
   });
 }
 

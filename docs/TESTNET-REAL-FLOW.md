@@ -70,6 +70,18 @@ Testnet only. No mainnet and no tester money in this flow.
   fund `08208ca2e963a94f98de6039b746f11025c1e9f28cdb76177392acb06caf7ebc`,
   spender payment
   `d61f178304f0eb8588f2764447e08fa08db63862e5e212047fddf554a8300f57`.
+- External Ed25519 admin signing was exercised on testnet 2026-12-16
+  with a throwaway ruled account
+  `CDBU4MFIDUFBXNENZPE3G3MVYNWYUTAOFR67FRBTE3KKMEC5GJ6TZMTP`:
+  deploy `4fbf93e2559c46e495b111cf4d74745d54d91290526cb869c0056f374f604dc2`,
+  pause `c76b583598b75e951b8f1dac92669315371cc7a5ff8fcafc3cee16c4cd291d64`,
+  resume `579f1accbe188d7b1105d70ff9a39133aaa7ff971dc4f8b5bb5db07e31ab268c`,
+  revoke `407d095f2a465da045bad762d8fa28e3ff0d520e9454e602c7cb7fba226151d6`.
+  Wallet mutations use a strict-allowlist AuthPayload signer because the
+  generic kit helper refuses account mutations.
+- Existing guard/spending-policy/code TTLs were reported near ledger
+  6,384,1xx on 2026-12-16; extend TTLs or redeploy policies before the
+  tester gate and budget TTL extension for new accounts/policy state.
 - WebAuthn verifier payment/admin signing from Austin's phone remains
   UNVERIFIED until he signs a real testnet payment or admin action.
 - Full household activation/payment/admin through the deployed UI remains
