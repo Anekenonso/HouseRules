@@ -201,7 +201,8 @@ describe("testnet PIN placement and clearing", () => {
     expect(payment).toBeGreaterThan(next);
     expect(status).toBeGreaterThan(payment);
     expect(switcher).toBeGreaterThan(status);
-    expect(ui).toContain("You are acting as");
+    expect(ui).toContain("{actorName} · {actor.role}");
+    expect(ui).not.toContain("Now acting as");
   });
 });
 
