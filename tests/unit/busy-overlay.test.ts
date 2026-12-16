@@ -5,6 +5,7 @@ import { busyLabelText } from "@/components/busy-overlay";
 
 const overlay = readFileSync("src/components/busy-overlay.tsx", "utf8");
 const css = readFileSync("src/app/globals.css", "utf8");
+const enrol = readFileSync("src/components/enrol-surface.tsx", "utf8");
 
 describe("busy overlay", () => {
   it("normalises progress labels for animated dots", () => {
@@ -33,4 +34,12 @@ describe("busy overlay", () => {
     assert.match(css, /\.busy-spinner,\s*\.busy-dots span \{\s*animation: none;/);
   });
 
+
+  it("covers enrol async actions and always clears on error", () => {
+    assert.match(enrol, /<BusyOverlay/);
+    assert.match(enrol, /setBusyLabel\("Checking this phone…"\)/);
+    assert.match(enrol, /finally \{\s*if \(!cancelled\) setBusyLabel\(null\);/);
+    assert.match(enrol, /finally \{\s*setBusyLabel\(null\);/);
+    assert.match(enrol, /disabled=\{busy \|\| blocked \|\| route\?\.kind === "handoff-to-browser"\}/);
+  });
 });
