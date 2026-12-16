@@ -82,6 +82,48 @@ Testnet only. No mainnet and no tester money in this flow.
 10. Payer pauses, spender attempts payment if desired, payer resumes,
    then revoke only when ready to end that spender rule.
 
+## Backfilling missing refusal proof rows
+
+Submitted refusals whose reason failed to decode used to lose their
+proof row silently. The payment route now archives them with
+`refusalCode: null` (reason unknown) and reports `proofArchived` /
+`proofIssues`; the receipt only claims "archived" when the server
+confirmed it. Rows already lost are recovered from `payment_intents`
+with `scripts/backfill-refusal-proof.mjs`: dry-run by default,
+idempotent (`ON CONFLICT DO NOTHING`, already-archived hashes
+excluded), and each hash is re-verified FAILED on-chain with its
+envelope decoded to a USDC SAC transfer from the household smart
+account before anything is inserted. Only a known refusal code
+(4108/3221/3016/3000) decoded from diagnostics is stored; otherwise
+`refusal_code` stays null. The expected probe code is never
+substituted — the 2026-12-16 unapproved/over-cap hashes
+(`03c28102…511d2c`, `af5e5b45…710df6`) in fact failed on a
+footprint/storage error (`sceStorage:scecExceededLimit`, accessing
+`ContextRuleData` outside the footprint) inside `__check_auth`, before
+the recipient guard / spending-limit policy could refuse, so they
+backfill as reason-not-decoded and do not prove guard enforcement.
+Fixing the probe footprint so the guard/policy actually refuses is a
+separate gate item.
+
+Order matters: merge and deploy the archiving fix first (so
+`/api/proof` can read back null-code rows), then run the backfill from
+the repo root. The database URL goes in the terminal only, never chat:
+
+```bash
+pnpm install --frozen-lockfile
+printf 'Paste Neon direct/unpooled URL (input hidden): '
+read -s DATABASE_URL; echo; export DATABASE_URL
+node scripts/backfill-refusal-proof.mjs          # dry-run, no writes
+node scripts/backfill-refusal-proof.mjs --apply  # insert missing rows
+unset DATABASE_URL
+curl -s https://houserules-pay.vercel.app/api/proof | grep -o '"recordedRefusalCount":[0-9]*'
+```
+
+Re-running is safe: once archived, a hash no longer appears as a
+candidate. A `SKIP` line means that intent failed on-chain
+verification and was not inserted; the script exits non-zero if any
+candidate was skipped.
+
 ## Honest labels
 
 - Testnet USDC is test value, not real money and not tester money.

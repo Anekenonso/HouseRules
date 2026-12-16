@@ -13,7 +13,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/unit"
+    "test": "vitest run tests/unit",
+    "backfill:refusal-proof": "node scripts/backfill-refusal-proof.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
