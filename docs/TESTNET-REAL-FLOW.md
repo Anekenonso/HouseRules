@@ -35,6 +35,12 @@ Testnet only. No mainnet and no tester money in this flow.
 - Payer pause/resume/revoke and seller approve/remove are payer-signed
   admin envelopes. The server validates target/function/auth shape and
   the relayer pays fee only.
+- Payment/admin envelopes share a 0.5 XLM per-envelope testnet fee cap.
+  Austin's 2026-12-16 payment simulated at 3,251,495 stroops max fee and
+  spike envelopes reached 3,692,142, so the former 0.2 XLM cap rejected
+  valid simulation output; charged fees were lower because unused
+  Soroban resource fee is refunded. The default daily reservation budget
+  is 50 testnet XLM because reservations count max fee, not charged fee.
 
 ## Austin sequence after merge/deploy
 

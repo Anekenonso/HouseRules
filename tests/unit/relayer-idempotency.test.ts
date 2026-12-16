@@ -11,6 +11,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import {
+  DEFAULT_DAILY_FEE_BUDGET_STROOPS,
   DemoBudgetGuard,
   InMemoryIdempotencyRegistry,
   SlidingWindowRateLimiter,
@@ -99,6 +100,14 @@ const successSubmitter = (counter: { calls: number }): EnvelopeSubmitter =>
   };
 
 describe("relayer config", () => {
+  it("defaults daily fee reservations to 50 testnet XLM, env can lower it", () => {
+    expect(DEFAULT_DAILY_FEE_BUDGET_STROOPS).toBe(500_000_000n);
+    expect(relayerConfigFromEnv({}).dailyFeeBudgetStroops).toBe(500_000_000n);
+    expect(
+      relayerConfigFromEnv({ RELAYER_DAILY_FEE_BUDGET_STROOPS: "50000000" })
+        .dailyFeeBudgetStroops,
+    ).toBe(50_000_000n);
+  });
   it("placeholder/missing secret is labelled not configured, never echoed", () => {
     expect(relayerConfigFromEnv({}).reason).toBe("relayer_not_configured");
     const placeholder = relayerConfigFromEnv({

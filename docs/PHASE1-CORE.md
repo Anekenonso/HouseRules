@@ -25,7 +25,7 @@ cash-out fee, exact net shown before confirm.
   declared intent, pre-signed smart-account auth entry; fee-bump path
   requires relayer as fee source and a verifiably pre-signed inner tx.
   Classic ops sourced from the relayer, auth entries addressed to the
-  relayer, stranger signatures, fee > 0.2 XLM, amount > 100 USDC, and
+  relayer, stranger signatures, fee > 0.5 XLM (calibrated to simulation-assembled testnet max fees; charged fees are lower after resource-fee refund), amount > 100 USDC, and
   missing/expired/>15min time bounds are rejected. The relayer cannot
   move principal or alter signed auth. Idempotency: duplicate key or
   envelope returns the prior result, same key/different envelope is 409,

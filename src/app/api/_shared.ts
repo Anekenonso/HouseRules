@@ -19,6 +19,7 @@ import {
 import { InMemoryAlertStore, type AlertStore } from "@/lib/proof/alerts";
 import { InMemoryProofStore, type ProofStore } from "@/lib/proof/archive";
 import {
+  DEFAULT_DAILY_FEE_BUDGET_STROOPS,
   DemoBudgetGuard,
   InMemoryIdempotencyRegistry,
   SlidingWindowRateLimiter,
@@ -62,7 +63,10 @@ function state(): ApiState {
       proofStore: database ? new DbProofStore(database) : new InMemoryProofStore(),
       alertStore: database ? new DbAlertStore(database) : new InMemoryAlertStore(),
       budgetKey: "",
-      budget: new DemoBudgetGuard({ maxSubmissions: 200, maxFeeStroops: 50_000_000n }),
+      budget: new DemoBudgetGuard({
+        maxSubmissions: 200,
+        maxFeeStroops: DEFAULT_DAILY_FEE_BUDGET_STROOPS,
+      }),
       limiterKey: "",
       rateLimiter: new SlidingWindowRateLimiter({ limit: 10 }),
     };

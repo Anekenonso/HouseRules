@@ -35,7 +35,20 @@ import { isKnownRefusalCode } from "./refusal";
 
 /** Demo guard rails. Amounts are token stroops (USDC SAC, 7 decimals). */
 export const MAX_PAYMENT_STROOPS = 1_000_000_000n; // 100 USDC
-export const MAX_FEE_STROOPS = 2_000_000n; // 0.2 XLM; spike fees ~0.01 XLM
+/**
+ * Per-envelope testnet fee ceiling: 0.5 XLM. Simulation-assembled
+ * HouseRules envelopes carry a max fee well above the fee finally
+ * charged (unused Soroban resource fee is refunded): Austin's live
+ * payment simulated at 3,251,495 stroops and 2026-12-16 spike max
+ * fees reached 3,692,142 stroops, while charged fees stayed below
+ * 2,000,000. 5,000,000 gives roughly 35% headroom over the highest
+ * observed assembled fee and remains a hard testnet-only bound.
+ */
+export const MAX_FEE_STROOPS = 5_000_000n;
+
+export function feeWithinCap(feeStroops: bigint | string): boolean {
+  return BigInt(feeStroops) <= MAX_FEE_STROOPS;
+}
 export const MAX_TIME_BOUND_SECONDS = 900;
 
 const stroopsString = z
