@@ -62,7 +62,26 @@ describe("proof row validation", () => {
     expect(validateProofRow({ ...recordedRefusal, txHash: null }).ok).toBe(false);
     expect(validateProofRow({ ...recordedRefusal, txHash: "xyz" }).ok).toBe(false);
     expect(validateProofRow({ ...recordedRefusal, refusalCode: 9999 }).ok).toBe(false);
-    expect(validateProofRow({ ...recordedRefusal, refusalCode: null }).ok).toBe(false);
+    // A submitted recorded refusal with an undecoded reason archives
+    // with refusalCode null, labelled reason-unknown — never dropped.
+    const unknownReason = validateProofRow({ ...recordedRefusal, refusalCode: null });
+    expect(unknownReason.ok).toBe(true);
+    if (unknownReason.ok) {
+      expect(unknownReason.row.refusalCode).toBeNull();
+      expect(unknownReason.row.refusal).toBeNull();
+      expect(unknownReason.row.proves).toContain("reason was not decoded");
+      expect(unknownReason.row.txHash).toBe(HASH);
+    }
+    // Simulated refusals are constructed, so they still require a code.
+    expect(
+      validateProofRow({
+        id: "proof-simulated-03",
+        kind: "simulated_refusal",
+        txHash: null,
+        amountStroops: "10000000",
+        refusalCode: null,
+      }).ok,
+    ).toBe(false);
     expect(
       validateProofRow({
         id: "proof-payment-0001",

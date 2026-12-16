@@ -60,12 +60,65 @@ describe("role-scoped transient payment receipt", () => {
       amountLabel: "2.1 testnet USDC",
       sellerName: "Mama Ebuka Store",
       refusal: { title: "Over daily cap", code: 3221 },
+      proofArchived: true,
       ruledBalanceLabel: "9 testnet USDC",
       sellerBalanceLabel: "1 testnet USDC",
     });
     expect(refusal.title).toContain("Refusal recorded");
+    expect(refusal.detail).toContain("archived as proof");
     expect(refusal.detail).toContain("balances unchanged");
     expect(isReceiptForActor(refusal, payer)).toBe(false);
+  });
+
+  it("never claims archived when the server did not archive the proof row", () => {
+    const refusal = buildPaymentReceipt({
+      ...spender,
+      status: "failed_on_chain",
+      txHash: hash,
+      amountLabel: "0.1 testnet USDC",
+      sellerName: "controlled test account (not an approved seller)",
+      refusal: null,
+      proofArchived: false,
+      ruledBalanceLabel: "9 testnet USDC",
+      sellerBalanceLabel: null,
+    });
+    expect(refusal.detail).toContain("NOT archived");
+    expect(refusal.detail).not.toContain("hash archived as proof");
+    expect(refusal.title).not.toContain("4108");
+    const payment = buildPaymentReceipt({
+      ...spender,
+      status: "submitted",
+      txHash: hash,
+      amountLabel: "1 testnet USDC",
+      sellerName: "Mama Ebuka Store",
+      proofArchived: false,
+      ruledBalanceLabel: "9 testnet USDC",
+      sellerBalanceLabel: "1 testnet USDC",
+    });
+    expect(payment.detail).toContain("NOT archived");
+  });
+
+  it("labels an archived refusal with no decoded code as reason-unknown", () => {
+    const refusal = buildPaymentReceipt({
+      ...spender,
+      status: "failed_on_chain",
+      txHash: hash,
+      amountLabel: "2.1 testnet USDC",
+      sellerName: "Mama Ebuka Store",
+      refusal: null,
+      proofArchived: true,
+      ruledBalanceLabel: "9 testnet USDC",
+      sellerBalanceLabel: "1 testnet USDC",
+    });
+    expect(refusal.detail).toContain("archived as proof");
+    expect(refusal.detail).toContain("reason not decoded");
+    expect(refusal.title).not.toContain("3221");
+    // The client must pass the server result through, never substitute
+    // the expected probe code/title.
+    const pay = ui.slice(ui.indexOf("async function pay("), ui.indexOf("async function sellerTrustline"));
+    expect(pay).toContain("refusal: result.refusal ?? null");
+    expect(pay).toContain("proofArchived: result.proofArchived === true");
+    expect(pay).not.toContain("seller not approved");
   });
 
   it("never persists receipts to local or session storage", () => {

@@ -36,7 +36,12 @@ import {
   type EnvelopeSummary,
   type PaymentIntent,
 } from "./payment";
-import { decodeRefusal, extractRefusalCode, type DecodedRefusal } from "./refusal";
+import {
+  decodeRefusal,
+  extractRefusalCode,
+  isKnownRefusalCode,
+  type DecodedRefusal,
+} from "./refusal";
 
 // ---------- Config ----------
 
@@ -601,54 +606,93 @@ export async function relayPayment(
 
 // ---------- RPC submitter (default) ----------
 
-/** Best-effort refusal-code extraction from diagnostic event XDR. */
+/**
+ * Best-effort refusal-code extraction from diagnostic/contract events.
+ *
+ * `@stellar/stellar-sdk` `rpc.Server.getTransaction` already parses
+ * `diagnosticEventsXdr` into `xdr.DiagnosticEvent[]` objects (and
+ * `events.contractEventsXdr` into `xdr.ContractEvent[][]`) despite the
+ * `Xdr` suffix — they are NOT base64 strings. The previous version cast
+ * them to `string[]` and fed the objects to `fromXDR`, which threw, so
+ * every submitted refusal decoded to `refusal: null` and its proof row
+ * was dropped. Accept parsed XDR objects, base64 strings (raw RPC /
+ * older SDK shapes), nested contract-event arrays, and plain diagnostic
+ * text. A known HouseRules refusal code wins over an unrelated contract
+ * error seen earlier in the same event stream; an unknown contract code
+ * is still returned so callers can label it undecoded, never guessed.
+ */
 export function refusalCodeFromDiagnostics(
-  diagnosticEventsXdr: string[] | undefined,
+  events: ReadonlyArray<unknown> | undefined | null,
 ): number | null {
-  if (!diagnosticEventsXdr) return null;
-  for (const encoded of diagnosticEventsXdr) {
-    try {
-      const event = xdr.DiagnosticEvent.fromXDR(encoded, "base64");
-      const code = findContractErrorCode(event as unknown);
-      if (code !== null) return code;
-    } catch {
-      const code = extractRefusalCode(encoded);
-      if (code !== null) return code;
-    }
-  }
-  return null;
+  if (!events) return null;
+  const codes: number[] = [];
+  for (const event of events) collectContractErrorCodes(event, codes);
+  return codes.find(isKnownRefusalCode) ?? codes[0] ?? null;
 }
 
-function findContractErrorCode(
+function collectContractErrorCodes(
   node: unknown,
+  codes: number[],
   depth = 0,
   seen: WeakSet<object> = new WeakSet(),
-): number | null {
-  if (depth > 12 || node === null || typeof node !== "object") return null;
-  if (seen.has(node) || Buffer.isBuffer(node)) return null;
+): void {
+  if (depth > 16 || node === null || node === undefined) return;
+  if (typeof node === "string") {
+    // Base64 DiagnosticEvent/ContractEvent XDR, or diagnostic text
+    // such as "Error(Contract, #4108)".
+    for (const parse of [
+      () => xdr.DiagnosticEvent.fromXDR(node, "base64"),
+      () => xdr.ContractEvent.fromXDR(node, "base64"),
+    ]) {
+      try {
+        collectContractErrorCodes(parse(), codes, depth + 1, seen);
+        return;
+      } catch {
+        // Try the next shape, then plain text below.
+      }
+    }
+    const code = extractRefusalCode(node);
+    if (code !== null) codes.push(code);
+    return;
+  }
+  if (typeof node !== "object") return;
+  if (seen.has(node) || Buffer.isBuffer(node) || node instanceof Uint8Array) return;
   seen.add(node);
+  if (Array.isArray(node)) {
+    for (const item of node) collectContractErrorCodes(item, codes, depth + 1, seen);
+    return;
+  }
   const record = node as Record<string, unknown>;
-  if (record.type === "scvError") {
-    const err = record.error as Record<string, unknown> | undefined;
+  // Parsed ScVal error: { type: "scvError", error: ScErrorContract }.
+  // Parsed ScError contract variant: { type: "sceContract", contractCode }.
+  // Tolerate method-style accessors from older js-xdr shapes too.
+  const errorRecord =
+    record.type === "scvError"
+      ? (record.error as Record<string, unknown> | undefined)
+      : record.type === "sceContract"
+        ? record
+        : undefined;
+  if (errorRecord) {
     const raw =
-      typeof err?.contractCode === "function"
-        ? (err.contractCode as () => unknown)()
-        : err?.contractCode;
+      typeof errorRecord.contractCode === "function"
+        ? (errorRecord.contractCode as () => unknown).call(errorRecord)
+        : errorRecord.contractCode;
     const code = Number(raw);
-    if (Number.isInteger(code)) return code;
+    if (Number.isInteger(code) && code > 0) codes.push(code);
   }
   for (const value of Object.values(record)) {
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        const found = findContractErrorCode(item, depth + 1, seen);
-        if (found !== null) return found;
+    if (value && typeof value === "object") {
+      collectContractErrorCodes(value, codes, depth + 1, seen);
+    } else if (typeof value === "string") {
+      // Diagnostic topic/data strings can carry "Error(Contract, #4108)".
+      // Require the explicit #code form here so unrelated numbers in
+      // symbols/addresses are never misread as a refusal.
+      const match = value.match(/#\s*(\d{3,6})\b/);
+      if (match && isKnownRefusalCode(Number(match[1]))) {
+        codes.push(Number(match[1]));
       }
-    } else if (value && typeof value === "object") {
-      const found = findContractErrorCode(value, depth + 1, seen);
-      if (found !== null) return found;
     }
   }
-  return null;
 }
 
 /**
@@ -679,14 +723,16 @@ export function createRpcSubmitter(
         return { outcome: "success", hash: sent.hash, ledger: got.ledger };
       }
       if (got.status === "FAILED") {
-        const diagnostics = (
-          got as { diagnosticEventsXdr?: string[] }
-        ).diagnosticEventsXdr;
+        // The SDK returns these already parsed as XDR objects despite
+        // the `Xdr` suffix; never cast them to base64 strings.
         return {
           outcome: "failed_on_chain",
           hash: sent.hash,
           ledger: got.ledger,
-          refusalCode: refusalCodeFromDiagnostics(diagnostics),
+          refusalCode: refusalCodeFromDiagnostics([
+            ...(got.diagnosticEventsXdr ?? []),
+            ...(got.events?.contractEventsXdr ?? []),
+          ]),
         };
       }
       await new Promise((r) => setTimeout(r, delay));

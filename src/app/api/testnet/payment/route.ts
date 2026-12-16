@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { paymentIntents, proofRows } from "@/lib/db/schema";
 import { validateProofRow } from "@/lib/proof/archive";
@@ -150,7 +150,14 @@ export async function POST(request: Request) {
     }
 
     const result = outcome.result;
+    // Never silently drop a submitted outcome's proof row: archive it
+    // (a recorded refusal with an undecoded reason archives with
+    // refusalCode null), confirm by read-back, and surface
+    // proofArchived/proofIssues so the receipt only claims "archived"
+    // when it is true.
     let proof: unknown = null;
+    let proofArchived = false;
+    const proofIssues: string[] = [];
     if (result.status === "submitted" || result.status === "failed_on_chain") {
       const kind = result.status === "submitted" ? "payment" : "recorded_refusal";
       const validation = validateProofRow({
@@ -164,37 +171,63 @@ export async function POST(request: Request) {
         token: TESTNET.usdcSac,
         amountStroops: body.amountStroops,
         amountKobo,
-        refusalCode: kind === "recorded_refusal" ? result.refusal?.code : null,
+        refusalCode:
+          kind === "recorded_refusal" ? (result.refusal?.code ?? null) : null,
         attestation:
           kind === "payment"
             ? "Testnet USDC payment to seller claim address; no naira bank credit claimed."
-            : "Recorded testnet refusal; balances unchanged apart from fee.",
+            : result.refusal
+              ? "Recorded testnet refusal; balances unchanged apart from fee."
+              : "Recorded testnet refusal; refusal reason not decoded from diagnostics; balances unchanged apart from fee.",
       });
-      if (validation.ok) {
-        proof = validation.row;
-        await databaseClient
-          .insert(proofRows)
-          .values({
-            id: validation.row.id,
-            householdId: auth.actor.householdId,
-            kind: validation.row.kind,
-            network: "testnet",
-            simulated: false,
-            txHash: validation.row.txHash,
-            ledger: validation.row.ledger,
-            smartAccount: validation.row.smartAccount,
-            seller: validation.row.seller,
-            token: validation.row.token,
-            amountStroops: validation.row.amountStroops,
-            amountKobo: validation.row.amountKobo,
-            refusalCode: validation.row.refusalCode,
-            sellerName: seller?.displayName ?? "",
-            consentTier: "public_anonymous",
-            attestation: validation.row.attestation,
-            createdAt: new Date(validation.row.createdAt),
-          })
-          .onConflictDoNothing();
+      if (!validation.ok) {
+        proofIssues.push(...validation.issues);
+      } else {
+        try {
+          await databaseClient
+            .insert(proofRows)
+            .values({
+              id: validation.row.id,
+              householdId: auth.actor.householdId,
+              kind: validation.row.kind,
+              network: "testnet",
+              simulated: false,
+              txHash: validation.row.txHash,
+              ledger: validation.row.ledger,
+              smartAccount: validation.row.smartAccount,
+              seller: validation.row.seller,
+              token: validation.row.token,
+              amountStroops: validation.row.amountStroops,
+              amountKobo: validation.row.amountKobo,
+              refusalCode: validation.row.refusalCode,
+              sellerName: seller?.displayName ?? "",
+              consentTier: "public_anonymous",
+              attestation: validation.row.attestation,
+              createdAt: new Date(validation.row.createdAt),
+            })
+            .onConflictDoNothing();
+          const archived = await databaseClient
+            .select({ id: proofRows.id })
+            .from(proofRows)
+            .where(
+              and(
+                eq(proofRows.txHash, result.txHash),
+                eq(proofRows.kind, kind),
+              ),
+            )
+            .limit(1);
+          proofArchived = archived.length > 0;
+          if (proofArchived) {
+            proof = validation.row;
+          } else {
+            proofIssues.push("proof row insert did not land (no row on read-back)");
+          }
+        } catch {
+          proofIssues.push("proof row archive insert failed; hash kept on the payment intent for backfill");
+        }
       }
+    } else {
+      proofIssues.push(`proof row not archived for submission status ${result.status}`);
     }
 
     await databaseClient
@@ -217,6 +250,8 @@ export async function POST(request: Request) {
         network: "testnet",
         ...result,
         proof,
+        proofArchived,
+        proofIssues,
         bundle: await getBundle(databaseClient, auth.actor.householdId),
       },
       outcome.httpStatus,
