@@ -17,7 +17,6 @@ export function ProofBoard() {
   return (
     <div className="space-y-3">
       <ProofReceipt />
-      <ShareCard />
 
       <Card>
         <div className="flex items-center justify-between gap-3">
@@ -94,6 +93,8 @@ export function ProofBoard() {
           where a real prepayment exists.
         </p>
       </Card>
+
+      <ShareCard />
     </div>
   );
 }

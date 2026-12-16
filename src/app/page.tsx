@@ -28,18 +28,31 @@ export default function Home() {
       <div>
         <Eyebrow>Family first</Eyebrow>
         <h1 className="mt-1 text-4xl font-extrabold leading-tight">
-          Spending power with the rules built into the account.
+          Spending power, with <span className="rounded-lg bg-lime px-1">house rules</span> built in.
         </h1>
         <p className="mt-2 text-base text-black/70">
           Only approved sellers, under a cap, revocable instantly — and every payment, including the
           refused ones, leaves public proof. No cash, no accusation.
         </p>
       </div>
+      <Card className="bg-gradient-to-br from-pine to-pine-dark text-white">
+        <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-lime">Balance · you own this money</p>
+        <p className="font-display mt-1 text-5xl font-extrabold">₦20,000</p>
+        <p className="mt-1 text-sm text-white/85">
+          Example set-aside. Your spender can only spend it by your rules — nobody else can move it.
+        </p>
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <div className="h-full w-1/4 bg-lime" />
+        </div>
+        <p className="mt-2 text-sm">₦1,200 of ₦5,000 cap used · <strong>₦3,800 left</strong>. Anything over the cap is refused automatically.</p>
+      </Card>
       <PrimaryLink href="/testnet">Open the real testnet household</PrimaryLink>
       <Link href="/demo" className="block rounded-2xl border-2 border-pine bg-white px-5 py-4 text-center text-base font-bold text-pine-dark">Start the guided judge demo</Link>
-      <Link href="/enrol" className="block rounded-2xl border-2 border-pine bg-white px-5 py-4 text-center text-base font-bold text-pine-dark">
-        Enrol this phone — passkey / PIN test
-      </Link>
+      <p className="text-center text-sm">
+        <Link href="/enrol" className="font-bold text-pine underline">Enrol this phone — passkey / PIN test</Link>
+        {" · "}
+        <Link href="/about" className="font-bold text-pine underline">About HouseRules</Link>
+      </p>
       <div className="grid grid-cols-3 gap-2 text-center text-sm font-bold">
         <Card className="p-3">Approved sellers</Card>
         <Card className="p-3">Rolling cap</Card>

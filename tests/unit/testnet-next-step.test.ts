@@ -62,7 +62,7 @@ describe("testnet next step", () => {
         sellers: approvedSeller(false),
       }),
     ).toMatchObject({
-      title: "Next: switch to seller and sign the USDC trustline",
+      title: "Seller trustline needed",
       action: "switch-seller",
     });
     expect(
@@ -111,7 +111,7 @@ describe("testnet next step", () => {
         members: activeMembers,
         sellers: approvedSeller(true),
       }),
-    ).toMatchObject({ title: "Next: pay the approved seller", action: "pay" });
+    ).toMatchObject({ title: "Next: make the first payment", action: "pay" });
     expect(
       householdNextStep({
         actorRole: "seller",
