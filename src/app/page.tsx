@@ -36,6 +36,9 @@ export default function Home() {
         </p>
       </div>
       <PrimaryLink href="/demo">Start the guided judge demo</PrimaryLink>
+      <Link href="/enrol" className="block rounded-2xl border-2 border-pine bg-white px-5 py-4 text-center text-base font-bold text-pine-dark">
+        Enrol this phone — passkey / PIN test
+      </Link>
       <div className="grid grid-cols-3 gap-2 text-center text-sm font-bold">
         <Card className="p-3">Approved sellers</Card>
         <Card className="p-3">Rolling cap</Card>
