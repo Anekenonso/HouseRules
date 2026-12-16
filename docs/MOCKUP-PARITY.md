@@ -47,3 +47,5 @@ live https://houserules-pay.vercel.app and `main` at `9317f97`.
   screen keeps the honest rolling-window wording. Real expiry enforcement
   is a contract/product item, UNVERIFIED in UI copy.
 - Dark mode exists in the mockup source only; live app is light-only.
+
+<!-- Preview retriggered 2026-12-16 after Neon preview-branch cleanup. -->
