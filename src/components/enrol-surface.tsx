@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Card, Eyebrow, Field, inputClass } from "@/components/ui";
+import { BusyOverlay } from "@/components/busy-overlay";
 import {
   assertRpFrozen,
   base64UrlToBytes,
@@ -74,7 +75,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
   const [deviceRecord, setDeviceRecord] = useState<DeviceKeyRecord | null>(null);
   const [deviceSupported, setDeviceSupported] = useState<boolean | null>(null);
   const [pin, setPin] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
+  const busy = busyLabel !== null;
   const [status, setStatus] = useState<string>("Checking this phone…");
   const [banner, setBanner] = useState<EnrolBanner | null>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
@@ -88,36 +90,59 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
   }, [banner]);
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
-    setOrigin(originVerdict(window.location.hostname));
-    try {
-      const raw = window.localStorage.getItem(passkeyStorageKey(role));
-      setStored(raw ? (JSON.parse(raw) as StoredPasskey) : null);
-      const rawDevice = window.localStorage.getItem(deviceKeyStorageKey(role));
-      setDeviceRecord(rawDevice ? (JSON.parse(rawDevice) as DeviceKeyRecord) : null);
-    } catch {
-      setStored(null);
-      setDeviceRecord(null);
-    }
-      const caps = await probeCapabilities(window);
-      const decided = decideAuthRoute(caps);
-      setRoute(decided);
-      setDeviceSupported(await deviceKeySupported().catch(() => false));
-      setStatus(
-        decided.kind === "passkey"
-          ? "This phone can use a passkey. Enrol below, then sign once to prove it."
-          : decided.kind === "handoff-to-browser"
-            ? decided.reason
-            : `Passkey route unavailable: ${decided.reason} Use the PIN fallback below.`,
-      );
+      setBusyLabel("Checking this phone…");
+      try {
+        setOrigin(originVerdict(window.location.hostname));
+        try {
+          const raw = window.localStorage.getItem(passkeyStorageKey(role));
+          if (!cancelled) setStored(raw ? (JSON.parse(raw) as StoredPasskey) : null);
+          const rawDevice = window.localStorage.getItem(deviceKeyStorageKey(role));
+          if (!cancelled) {
+            setDeviceRecord(rawDevice ? (JSON.parse(rawDevice) as DeviceKeyRecord) : null);
+          }
+        } catch {
+          if (!cancelled) {
+            setStored(null);
+            setDeviceRecord(null);
+          }
+        }
+        const caps = await probeCapabilities(window);
+        if (cancelled) return;
+        const decided = decideAuthRoute(caps);
+        setRoute(decided);
+        setDeviceSupported(await deviceKeySupported().catch(() => false));
+        if (cancelled) return;
+        setStatus(
+          decided.kind === "passkey"
+            ? "This phone can use a passkey. Enrol below, then sign once to prove it."
+            : decided.kind === "handoff-to-browser"
+              ? decided.reason
+              : `Passkey route unavailable: ${decided.reason} Use the PIN fallback below.`,
+        );
+      } catch (err) {
+        if (!cancelled) {
+          setRoute(null);
+          setDeviceSupported(false);
+          setStatus(
+            `Could not finish checking this phone: ${err instanceof Error ? err.message : "unknown error"}. Try the PIN fallback below.`,
+          );
+        }
+      } finally {
+        if (!cancelled) setBusyLabel(null);
+      }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [role]);
 
   const blocked = origin?.kind === "blocked";
   const rpId = origin && origin.kind !== "blocked" ? origin.rpId : FROZEN_RP_ID;
 
   async function run(workingTitle: string, fn: () => Promise<EnrolBanner>) {
-    setBusy(true);
+    setBusyLabel(workingTitle);
     setBanner({
       kind: "working",
       title: workingTitle,
@@ -151,7 +176,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       });
       setStatus(detail);
     } finally {
-      setBusy(false);
+      setBusyLabel(null);
     }
   }
 
@@ -311,6 +336,16 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
 
   return (
     <div className="space-y-4">
+      <BusyOverlay
+        busy={
+          busyLabel
+            ? {
+                label: busyLabel,
+                detail: "Approve with fingerprint or phone PIN if prompted. Please wait — do not tap again.",
+              }
+            : null
+        }
+      />
       <div>
         <Eyebrow>Enrol · testnet device test</Eyebrow>
         <h1 className="mt-1 text-3xl font-extrabold">Enrol this phone</h1>
@@ -349,6 +384,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
           <button
             key={r}
             type="button"
+            disabled={busy}
             onClick={() => { setRole(r); setBanner(null); }}
             aria-pressed={role === r}
             className={`rounded-2xl px-3 py-3 text-sm font-bold ${
@@ -420,6 +456,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
               autoComplete="off"
               maxLength={6}
               value={pin}
+              disabled={busy}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
               placeholder="4–6 digits"
             />
@@ -446,7 +483,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
           <Link href="/payer">Payer →</Link>
           <Link href="/spender">Spender →</Link>
           <Link href="/seller/claim">Seller claim →</Link>
-          <button type="button" onClick={clearTest} className="text-clay">Clear test enrolment</button>
+          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:opacity-40">Clear test enrolment</button>
         </div>
       </Card>
     </div>
