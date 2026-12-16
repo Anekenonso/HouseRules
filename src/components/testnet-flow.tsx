@@ -349,7 +349,7 @@ function BannerView({
 function TestnetLabel() {
   return (
     <p className="flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-2 text-xs font-bold text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-      Testnet only: test USDC, no real money, and no naira bank/OPay credit is claimed.
+      Test preview only: test dollars, no real money, and no naira bank/OPay credit is claimed.
     </p>
   );
 }
@@ -576,7 +576,7 @@ function SpenderPaymentCard({
             <PinField
               id="spender-pin"
               label="3. Spender PIN"
-              hint={`Enter ${spenderName}'s spender PIN last. It clears after signing and when you switch role.`}
+              hint={`Enter ${spenderName}'s spender PIN last. It clears after you confirm and when you switch role.`}
               pin={pin}
               setPin={setPin}
               disabled={busy}
@@ -599,7 +599,7 @@ function SpenderPaymentCard({
             </Button>
           </div>
           <p className="text-sm text-muted">
-            Optional: try a payment the rules must refuse and keep the public receipt. Amounts are fixed. Enter your PIN again before each check. Simulated refusals elsewhere remain hashless.
+            Optional: try a payment the rules must refuse and keep the public receipt. Amounts are fixed. Enter your PIN again before each check. Example refusals elsewhere have no public receipt.
           </p>
         </div>
       </div>
@@ -880,7 +880,7 @@ export function TestnetFlow() {
       return {
         kind: "success",
         title: "✓ Household created",
-        detail: "Next: invite the spender, then invite a seller. Activation deploys the ruled account.",
+        detail: "Next: invite the spender, then invite a seller. Then switch on the household account.",
       };
     });
   }
@@ -1020,7 +1020,7 @@ export function TestnetFlow() {
   }
 
   async function activate() {
-    await run("Deploying + funding ruled account…", async () => {
+    await run("Setting up household account…", async () => {
       const result = await api<{ smartAccount: string; deployTxHash: string | null; fundTxHash: string | null }>(
         "/api/testnet/activate",
         {},
@@ -1416,7 +1416,7 @@ export function TestnetFlow() {
                   <PinField
                     id="payer-pin"
                     label="Payer PIN"
-                    hint={`Enter ${actorName}'s payer PIN last. It clears after the control is signed and when you switch role.`}
+                    hint={`Enter ${actorName}'s payer PIN last. It clears after you confirm and when you switch role.`}
                     pin={pin}
                     setPin={setPin}
                     disabled={busy}
@@ -1482,7 +1482,7 @@ export function TestnetFlow() {
           <div id="seller-claim">
           <h2 className="text-[17px] font-extrabold leading-[1.2]">Money waiting for you</h2>
           <p className="mt-1 text-sm font-semibold">
-            Claim address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
+            Receiving address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
           </p>
           {ownSeller?.trustlineReady === true ? (
             <p role="status" className="mt-3 rounded-2xl border-2 border-pine bg-mint px-4 py-3 text-sm font-bold text-pine-dark">
@@ -1507,7 +1507,7 @@ export function TestnetFlow() {
               <PinField
                 id="seller-pin"
                 label="Seller PIN"
-                hint={`Enter ${actorName}'s seller PIN last, just before signing. It clears after signing and when you switch role.`}
+                hint={`Enter ${actorName}'s seller PIN last, just before you confirm. It clears after you confirm and when you switch role.`}
                 pin={pin}
                 setPin={setPin}
                 disabled={busy}

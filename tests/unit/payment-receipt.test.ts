@@ -34,7 +34,7 @@ describe("role-scoped transient payment receipt", () => {
       lines: [
         "Paid 1 testnet USDC to Mama Ebuka Store.",
         "Ruled account balance: 9 testnet USDC.",
-        "Mama Ebuka Store claim balance: 1 testnet USDC.",
+        "Mama Ebuka Store HouseRules balance: 1 testnet USDC.",
       ],
     });
     expect(receipt().nextStep).toContain("switch to seller");
@@ -65,7 +65,7 @@ describe("role-scoped transient payment receipt", () => {
       sellerBalanceLabel: "1 testnet USDC",
     });
     expect(refusal.title).toContain("Refusal recorded");
-    expect(refusal.detail).toContain("archived as proof");
+    expect(refusal.detail).toContain("saved on the proof page");
     expect(refusal.detail).toContain("balances unchanged");
     expect(isReceiptForActor(refusal, payer)).toBe(false);
   });
@@ -82,8 +82,8 @@ describe("role-scoped transient payment receipt", () => {
       ruledBalanceLabel: "9 testnet USDC",
       sellerBalanceLabel: null,
     });
-    expect(refusal.detail).toContain("NOT archived");
-    expect(refusal.detail).not.toContain("hash archived as proof");
+    expect(refusal.detail).toContain("not saved on the proof page");
+    expect(refusal.detail).not.toContain("receipt saved on the proof page");
     expect(refusal.title).not.toContain("4108");
     const payment = buildPaymentReceipt({
       ...spender,
@@ -95,7 +95,7 @@ describe("role-scoped transient payment receipt", () => {
       ruledBalanceLabel: "9 testnet USDC",
       sellerBalanceLabel: "1 testnet USDC",
     });
-    expect(payment.detail).toContain("NOT archived");
+    expect(payment.detail).toContain("not saved on the proof page");
   });
 
   it("labels an archived refusal with no decoded code as reason-unknown", () => {
@@ -110,7 +110,7 @@ describe("role-scoped transient payment receipt", () => {
       ruledBalanceLabel: "9 testnet USDC",
       sellerBalanceLabel: "1 testnet USDC",
     });
-    expect(refusal.detail).toContain("archived as proof");
+    expect(refusal.detail).toContain("saved on the proof page");
     expect(refusal.detail).toContain("reason not decoded");
     expect(refusal.title).not.toContain("3221");
     // The client must pass the server result through, never substitute

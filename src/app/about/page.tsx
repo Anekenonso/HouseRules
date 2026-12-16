@@ -62,7 +62,7 @@ const ROADMAP = [
   "Done: payer, spender, seller and receipt screens, with the live test address fixed before phone setup.",
   "Next: more real-phone checks, confirmed testers, and a live seller cash-out check before any bank-payout claim.",
   "Then: tester proof with repeat payments, judge demo and proof bundle.",
-  "Phase two: informal-seller partner payout, then household staff and SME runner plans on the same ruled account.",
+  "Phase two: informal-seller partner payout, then household staff and SME runner plans on the same household account.",
 ] as const;
 
 export default function AboutPage() {
@@ -96,7 +96,7 @@ export default function AboutPage() {
         <p className="mt-2 text-base text-muted">
           HouseRules moves the agreement into the account itself. The payer sets approved sellers
           and a cap once; a family member spends within those rules; both sides see the same
-          record. Family first — household staff and SME runners follow on the same ruled account.
+          record. Family first — household staff and SME runners follow on the same household account.
         </p>
       </div>
 
@@ -115,7 +115,7 @@ export default function AboutPage() {
         ))}
         <p className="text-sm text-muted">
           Refused payments that are submitted leave a public receipt: balances
-          unchanged. Example refusals have no public receipt and are labelled as examples.{" "}
+          unchanged. Example refusals have no public receipt and are marked as examples.{" "}
           <Link className="font-bold text-pine" href="/proof">
             See the proof board →
           </Link>
@@ -126,7 +126,7 @@ export default function AboutPage() {
 
       <Card>
         <Eyebrow>Honest status</Eyebrow>
-        <h2 className="mt-1 text-xl font-extrabold">Testnet today, claims labelled</h2>
+        <h2 className="mt-1 text-xl font-extrabold">Test preview today, plainly marked</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
           <li>This is a Stellar testnet demo. No real money has moved through the live app.</li>
           <li>

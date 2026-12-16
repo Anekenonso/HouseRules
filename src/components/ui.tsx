@@ -19,7 +19,7 @@ export function DemoBanner() {
   return (
     <p className="flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-2 text-xs font-bold text-muted">
       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-      Demo preview · example figures · no real money · simulated actions have no public reference
+      Demo preview · example figures · no real money · example actions have no public receipt
     </p>
   );
 }

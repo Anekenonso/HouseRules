@@ -110,7 +110,7 @@ const REFUSE = {
   paused: { code: "paused", title: "Spending is paused", plain: "The payer paused this spending permission, so the account refused the payment.", nextStep: "Ask the payer to turn spending back on." },
   revoked: { code: "revoked", title: "Spending permission removed", plain: "The payer revoked this delegation, so the account refused the payment.", nextStep: "Ask the payer to set spending up again." },
   unapproved: { code: "recipient_not_allowed", title: "Seller not approved", plain: "This seller is not on the approved list, so the account refused the payment.", nextStep: "Request the seller, or ask the payer to add them first." },
-  cooling: { code: "seller_cooling", title: "Seller still cooling", plain: "New sellers wait through a 24h cooling period before the first payment, so this was refused.", nextStep: "Wait for cooling to finish, then start with a small first payment." },
+  cooling: { code: "seller_cooling", title: "Seller still in the waiting period", plain: "New sellers wait 24 hours before the first payment, so this was refused.", nextStep: "Wait for the waiting period to finish, then start with a small first payment." },
   firstCap: { code: "first_payment_cap", title: "Over the first-payment cap", plain: "A new seller's first payment is capped at ₦1,000 while trust is established.", nextStep: "Try ₦1,000 or less for the first payment." },
   overCap: { code: "spending_limit_exceeded", title: "Over the spending cap", plain: "This amount would go over the cap the payer set, so the account refused it.", nextStep: "Try a smaller amount, or ask the payer to raise the cap." },
   balance: { code: "insufficient_balance", title: "Not enough set aside", plain: "The set-aside balance does not cover this amount.", nextStep: "Ask the payer to fund the account." },
@@ -198,7 +198,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       const seller: DemoSellerSeed = {
         id: slug(name, state.seq),
         name,
-        detail: action.detail.trim() || "Digital seller · claim balance",
+        detail: action.detail.trim() || "Digital seller · HouseRules balance",
         kind: "claim",
         status,
         firstPaymentCapKobo: DEMO.newSeller.firstPaymentCapKobo,
@@ -207,10 +207,10 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         { ...state, sellers: [...state.sellers, seller] },
         {
           at: action.at,
-          title: status === "cooling" ? `Seller added: ${name} — cooling` : `Seller requested: ${name}`,
+          title: status === "cooling" ? `Seller added: ${name} — waiting period` : `Seller requested: ${name}`,
           detail:
             status === "cooling"
-              ? "24h cooling, then a ₦1,000 first-payment cap. Demo only."
+              ? "24-hour waiting period, then a ₦1,000 first-payment cap. Example only."
               : "Waiting for the payer to approve. Demo only.",
           status: "info",
         },
@@ -221,7 +221,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       if (!seller || seller.status !== "requested") return state;
       return withRecord(
         { ...state, sellers: state.sellers.map((s) => (s.id === seller.id ? { ...s, status: "cooling" as SellerStatus } : s)) },
-        { at: action.at, title: `Request approved: ${seller.name} — cooling`, detail: "24h cooling, then a ₦1,000 first-payment cap. Demo only.", status: "info" },
+        { at: action.at, title: `Request approved: ${seller.name} — waiting period`, detail: "24-hour waiting period, then a ₦1,000 first-payment cap. Example only.", status: "info" },
       );
     }
     case "remove-seller": {
@@ -272,7 +272,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         return withRecord(state, {
           at: action.at,
           title: `Refused: ${verdict.title}`,
-          detail: `${seller?.name ?? "Seller"} · simulated refusal — no hash, balances unchanged.`,
+          detail: `${seller?.name ?? "Seller"} · example refusal — no public receipt, balances unchanged.`,
           amountKobo: Number.isSafeInteger(action.amountKobo) && action.amountKobo > 0 ? action.amountKobo : undefined,
           status: "refused",
         });
@@ -294,7 +294,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         title: `Paid ${seller.name} (demo)`,
         detail: isClaim
           ? "Simulated approval — no hash. Claim balance grew; that is dollars on-chain, not naira in a bank."
-          : "Simulated approval — no hash. Biller value would land via a labelled downstream leg.",
+          : "Example payment — no public receipt. Airtime/data would be delivered by the provider; that step is not live yet.",
         amountKobo: action.amountKobo,
         status: "approved",
       });
@@ -319,7 +319,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 export function sellerStatusLabel(status: SellerStatus): string {
   switch (status) {
     case "approved": return "Approved";
-    case "cooling": return "Cooling · 24h";
+    case "cooling": return "Waiting · 24h";
     case "requested": return "Requested · awaiting payer";
     case "unapproved": return "Not approved";
   }

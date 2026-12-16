@@ -42,7 +42,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
         <Eyebrow className="text-lime">Your money · waiting for you</Eyebrow>
         <p className="mt-1 font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(state.sellerClaimKobo)}</p>
         <p className="text-sm text-white/80">
-          From house payments you have received. Example balance in your claim address — dollars, not yet naira in a bank / OPay account.
+          From house payments you have received. Example HouseRules balance — dollars waiting for you, not yet naira in a bank / OPay account.
         </p>
         <p className="mt-2 text-sm text-white/80">
           You do not need to install any app. This page opens in your browser, and the money is yours. Open the link and set up your fingerprint — about 30 seconds.

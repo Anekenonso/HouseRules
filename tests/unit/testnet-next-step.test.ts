@@ -189,7 +189,7 @@ describe("testnet PIN placement and clearing", () => {
     expect(ui).toMatch(/setPin\(""\);\s+setConfirmRevoke\(false\);\s+await run\(`Switching to/);
     expect(ui).toMatch(/finally \{\s+setPin\(""\);\s+setConfirmRevoke\(false\);\s+setBusyLabel\(null\);/);
     expect(ui).toContain("clears any PIN typed for the previous role");
-    expect(ui).toContain("It clears after signing and when you switch role");
+    expect(ui).toContain("It clears after you confirm and when you switch role");
   });
 
   it("shows next step and role action before household status and role switcher", () => {

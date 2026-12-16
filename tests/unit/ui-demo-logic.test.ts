@@ -40,10 +40,10 @@ describe("ui demo logic: payment verdicts", () => {
     expect(next.sellerPayments[0].amountKobo).toBe(245_000);
     expect(next.records[0]).toMatchObject({ status: "approved", hash: null });
   });
-  it("biller payment does not grow the claim balance", () => {
+  it("biller payment does not grow the seller balance", () => {
     const next = pay(initialDemoState(), "quickdata", 100_000);
     expect(next.sellerClaimKobo).toBe(1_000_000);
-    expect(next.records[0].detail).toContain("downstream");
+    expect(next.records[0].detail).toContain("not live yet");
   });
   it("refuses unapproved, over-cap, zero and paused — hashless, balances unchanged", () => {
     const base = initialDemoState();

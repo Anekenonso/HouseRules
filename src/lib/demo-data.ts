@@ -34,12 +34,12 @@ export const DEMO = {
   },
   spender: { name: "Chidi, 19" },
   sellers: [
-    { id: "adaeze", name: "Adaeze Fabrics", detail: "Digital seller · claim balance", kind: "claim", status: "approved" },
-    { id: "quickdata", name: "QuickData (airtime/data)", detail: "Biller · labelled downstream leg", kind: "biller", status: "approved" },
+    { id: "adaeze", name: "Adaeze Fabrics", detail: "Digital seller · HouseRules balance", kind: "claim", status: "approved" },
+    { id: "quickdata", name: "QuickData (airtime/data)", detail: "Biller · airtime/data top-up", kind: "biller", status: "approved" },
     { id: "unknown", name: "Unlisted seller", detail: "Not approved by payer", kind: "unknown", status: "unapproved" },
   ] as DemoSellerSeed[],
   /** New sellers: 24h cooling, then a small first-payment cap. */
-  newSeller: { coolingLabel: "24h cooling", firstPaymentCapKobo: 100_000 },
+  newSeller: { coolingLabel: "24h waiting period", firstPaymentCapKobo: 100_000 },
   sellerClaim: {
     grossKobo: 1_000_000, // ₦10,000 example claim balance
     /** Flat demo cash-out fee borne by the seller; HouseRules adds none. */
