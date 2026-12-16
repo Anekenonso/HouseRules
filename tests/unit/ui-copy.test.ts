@@ -16,7 +16,9 @@ describe("UI copy", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     const chrome = readFileSync("src/components/app-chrome.tsx", "utf8");
     assert.ok(layout.includes("<AppHeader />"));
-    assert.ok(layout.includes("<AppNav />"));
+    assert.ok(layout.includes("<RouteAwareNav />"));
+    assert.ok(chrome.includes("return <AppNav />"));
+    assert.ok(chrome.includes("return <BottomNav />"));
     assert.ok(chrome.includes("Testnet · no real money"));
     assert.ok(chrome.includes("Demo · no real money"));
     assert.ok(chrome.includes('["Household", "/testnet"]'));
