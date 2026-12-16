@@ -27,6 +27,7 @@ import {
   verifyDeviceSignature,
   type DeviceKeyRecord,
 } from "@/lib/auth/device-key";
+import { passkeyIdentityFromRegistration } from "@/lib/auth/signer-identity";
 import {
   deviceKeyStorageKey,
   enrolPath,
@@ -46,7 +47,7 @@ const ROLE_LABEL: Record<AuthRole, string> = {
   seller: "Seller",
 };
 
-type StoredPasskey = { credentialId: string; userHandle: string; createdAtMs: number };
+type StoredPasskey = { credentialId: string; userHandle: string; createdAtMs: number; publicKey?: string };
 
 async function fetchChallenge(): Promise<Uint8Array> {
   const res = await fetch("/api/auth/challenge", { cache: "no-store" });
@@ -185,17 +186,19 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         origin: window.location.origin,
       });
       if (!checked.ok) throw new Error(`Passkey created but check failed: ${checked.reason}`);
+      const identity = await passkeyIdentityFromRegistration(credential);
       const record: StoredPasskey = {
-        credentialId: bytesToBase64Url(new Uint8Array(credential.rawId)),
+        credentialId: identity.credentialId as string,
         userHandle: bytesToBase64Url(userHandle),
         createdAtMs: Date.now(),
+        publicKey: identity.publicKey,
       };
       window.localStorage.setItem(passkeyStorageKey(role), JSON.stringify(record));
       setStored(record);
       return {
         kind: "success",
         title: "✓ Passkey enrolled",
-        detail: `Passkey enrolled for ${ROLE_LABEL[role]} on this phone. Device test only — no account or money moved yet.`,
+        detail: `Passkey enrolled for ${ROLE_LABEL[role]} on this phone, public key captured for the testnet account. No money moved yet.`,
         nextStep: "Next: tap “Sign test” and approve with fingerprint/PIN again.",
         atMs: record.createdAtMs,
         credentialId: record.credentialId,
