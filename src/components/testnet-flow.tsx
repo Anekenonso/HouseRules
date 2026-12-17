@@ -348,7 +348,7 @@ function BannerView({
 
 function TestnetLabel() {
   return (
-    <p className="flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-2 text-xs font-bold text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
+    <p className="flex items-center gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-xs font-medium text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
       Test preview only: test dollars, no real money, and no naira bank/OPay credit is claimed.
     </p>
   );

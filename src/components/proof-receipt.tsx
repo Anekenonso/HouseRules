@@ -10,23 +10,23 @@ export function ProofReceipt() {
   return (
     <Card>
       <Eyebrow>Example receipt</Eyebrow>
-      <h2 className="mt-1 text-2xl font-extrabold">Payment receipt</h2>
-      <dl className="mt-3 space-y-2 text-sm">
+      <h2 className="mt-1 text-2xl font-semibold">Payment receipt</h2>
+      <dl className="mt-3 space-y-2 text-sm font-normal">
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Status</dt>
           <dd><Badge>Approved</Badge></dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Amount</dt>
-          <dd className="font-bold">₦2,450</dd>
+          <dd className="font-medium tabular-nums">₦2,450</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Seller</dt>
-          <dd className="font-bold">Adaeze Fabrics</dd>
+          <dd className="font-medium">Adaeze Fabrics</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Rule checked</dt>
-          <dd className="text-right font-bold">Approved seller, within cap</dd>
+          <dd className="text-right font-medium">Approved seller, within cap</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Public reference</dt>
@@ -34,28 +34,28 @@ export function ProofReceipt() {
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Balances after a refusal</dt>
-          <dd className="font-bold">Unchanged</dd>
+          <dd className="font-medium">Unchanged</dd>
         </div>
       </dl>
-      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-[20px] border-[1.5px] border-line bg-mint p-4">
-          <h3 className="font-bold">What this proves</h3>
-          <ul className="mt-1 list-disc pl-5">
+      <div className="mt-4 grid gap-3 text-sm font-normal sm:grid-cols-2">
+        <div className="rounded-xl border border-line bg-mint p-4">
+          <h3 className="font-semibold">What this proves</h3>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5">
             <li>Money moved, or a submitted payment was refused</li>
             <li>The account rules were enforced</li>
             <li>Amount and destination</li>
           </ul>
         </div>
-        <div className="rounded-[20px] border-[1.5px] border-line bg-clay-soft p-4">
-          <h3 className="font-bold">What it does not prove</h3>
-          <ul className="mt-1 list-disc pl-5">
+        <div className="rounded-xl border border-line bg-clay-soft p-4">
+          <h3 className="font-semibold">What it does not prove</h3>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5">
             <li>Naira landed in a bank / OPay account</li>
             <li>Goods changed hands</li>
             <li>Distinct real people, or willingness to pay</li>
           </ul>
         </div>
       </div>
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 text-sm font-normal text-muted">
         Example refusals have no public receipt. A recorded refusal must be a real submitted payment that the rules refused.
       </p>
     </Card>

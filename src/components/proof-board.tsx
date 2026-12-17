@@ -15,14 +15,14 @@ import { Badge, Card, Eyebrow } from "./ui";
 export function ProofBoard() {
   const { state } = useDemo();
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <ProofReceipt />
 
       <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
             <Eyebrow>Saved test receipts</Eyebrow>
-            <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Receipts anyone can check</h2>
+            <h2 className="mt-1 text-base font-semibold">Receipts anyone can check</h2>
           </div>
           <Badge tone="amber">testnet · no real money</Badge>
         </div>
@@ -55,7 +55,7 @@ export function ProofBoard() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <Eyebrow>This example</Eyebrow>
-            <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Example activity</h2>
+            <h2 className="mt-1 text-base font-semibold">Example activity</h2>
           </div>
           <Badge tone="amber">example · no public receipt</Badge>
         </div>
@@ -63,9 +63,9 @@ export function ProofBoard() {
           {state.records.slice(0, 10).map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-semibold">{r.title}</p>
+                <p className="font-medium">{r.title}</p>
                 {r.amountKobo !== undefined && (
-                  <p className="shrink-0 font-bold">{formatNaira(r.amountKobo)}</p>
+                  <p className="shrink-0 font-semibold tabular-nums">{formatNaira(r.amountKobo)}</p>
                 )}
               </div>
               <p className="text-sm text-muted">{r.detail}</p>

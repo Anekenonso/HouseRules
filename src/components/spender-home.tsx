@@ -20,11 +20,11 @@ export function SpenderHome() {
   const history = state.records.filter((r) => r.status !== "info" || r.title.includes("spent so far"));
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
         <p className="text-sm text-white/80">Hello, {DEMO.spender.name} · left to spend now</p>
-        <p className="mt-1 text-[44px] font-extrabold leading-[1.05]">{formatNaira(left)}</p>
-        <p className="mt-1 text-sm text-white/80">
+        <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(left)}</p>
+        <p className="mt-2 text-sm font-normal text-white/80">
           {state.spenderStatus === "active" &&
             `At approved sellers only, under the ${formatNaira(state.capKobo)} cap (${state.windowLabel}). No cash to hold.`}
           {state.spenderStatus === "paused" && "Spending is paused by your payer. Payments will be refused until it resumes."}
@@ -56,32 +56,32 @@ export function SpenderHome() {
 
       <Card>
         <Eyebrow>Your history</Eyebrow>
-        <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Payments and refusals</h2>
+        <h2 className="mt-1 text-base font-semibold">Payments and refusals</h2>
         <ul className="mt-2 divide-y divide-black/5">
           {history.slice(0, 8).map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-semibold">{r.title}</p>
-                {r.amountKobo !== undefined && <p className="shrink-0 font-bold">{formatNaira(r.amountKobo)}</p>}
+                <p className="font-medium">{r.title}</p>
+                {r.amountKobo !== undefined && <p className="shrink-0 font-semibold tabular-nums">{formatNaira(r.amountKobo)}</p>}
               </div>
-              <p className="text-sm text-muted">{r.detail}</p>
-              <p className="mt-1 text-xs text-muted">{r.at} · no public receipt</p>
+              <p className="text-sm font-normal text-muted">{r.detail}</p>
+              <p className="mt-1 text-xs font-normal text-muted">{r.at} · no public receipt</p>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted">
+        <p className="text-xs font-normal text-muted">
           Refusals are shown plainly, with the reason — the account refused, not a person accusing you.
         </p>
       </Card>
 
       <Card>
         <Eyebrow>Request a seller</Eyebrow>
-        <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Need a seller who is not listed?</h2>
-        <p className="mt-1 text-sm text-muted">
+        <h2 className="mt-1 text-base font-semibold">Need a seller who is not listed?</h2>
+        <p className="mt-1 text-sm font-normal text-muted">
           Ask your payer. If they approve, the seller cools for 24h and the first payment is capped
           at ₦1,000.
         </p>
-        <div className="mt-3 space-y-[14px]">
+        <div className="mt-3 space-y-4">
           <Field id="request-name" label="Seller name">
             <input id="request-name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
           </Field>

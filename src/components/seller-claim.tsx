@@ -37,14 +37,14 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
   }, [exit, expired]);
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
         <Eyebrow className="text-lime">Your money · waiting for you</Eyebrow>
-        <p className="mt-1 font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(state.sellerClaimKobo)}</p>
-        <p className="text-sm text-white/80">
+        <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(state.sellerClaimKobo)}</p>
+        <p className="mt-2 text-sm font-normal text-white/80">
           From house payments you have received. Example HouseRules balance — dollars waiting for you, not yet naira in a bank / OPay account.
         </p>
-        <p className="mt-2 text-sm text-white/80">
+        <p className="mt-2 text-sm font-normal text-white/80">
           You do not need to install any app. This page opens in your browser, and the money is yours. Open the link and set up your fingerprint — about 30 seconds.
         </p>
       </Card>
@@ -72,26 +72,26 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             </Field>
           </div>
         )}
-        <p className="mt-3 text-sm font-bold">Send it to</p>
+        <p className="mt-3 text-sm font-medium">Send it to</p>
         <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Cash-out destination">
           {([["opay", "OPay ····4821"], ["bank", "Bank account ····9034"]] as const).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={destination === id} onClick={() => { setDestination(id); setDone(null); }} className={`min-h-[52px] rounded-2xl px-2.5 py-[13px] text-[15.5px] font-extrabold leading-[1.35] transition-colors ${destination === id ? "border-2 border-pine bg-mint" : "border-[1.5px] border-line bg-card-2"}`}>
+            <button key={id} type="button" aria-pressed={destination === id} onClick={() => { setDestination(id); setDone(null); }} className={`min-h-12 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${destination === id ? "border border-pine bg-mint" : "border border-line bg-card-2 hover:border-pine/50"}`}>
               {label}
             </button>
           ))}
         </div>
-        <dl className="mt-3 space-y-2 text-base">
+        <dl className="mt-3 space-y-2 text-sm font-normal">
           <div className="flex justify-between">
-            <dt>Your balance</dt>
-            <dd className="font-bold">{formatNaira(amountKobo)}</dd>
+            <dt className="text-muted">Your balance</dt>
+            <dd className="font-medium tabular-nums">{formatNaira(amountKobo)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>Cash-out fee (you pay this)</dt>
-            <dd className="font-bold">− {formatNaira(quote?.feeKobo ?? 0)}</dd>
+            <dt className="text-muted">Cash-out fee (you pay this)</dt>
+            <dd className="font-medium tabular-nums">− {formatNaira(quote?.feeKobo ?? 0)}</dd>
           </div>
-          <div className="flex justify-between border-t border-line pt-[11px] text-[19px]">
-            <dt className="font-bold">You receive exactly</dt>
-            <dd className="font-extrabold text-pine-dark">{quote ? formatNaira(quote.netKobo) : "—"}</dd>
+          <div className="flex justify-between border-t border-line pt-3 text-lg">
+            <dt className="font-semibold">You receive exactly</dt>
+            <dd className="font-semibold text-pine-dark tabular-nums">{quote ? formatNaira(quote.netKobo) : "—"}</dd>
           </div>
         </dl>
         <p className="mt-2 text-sm text-muted">

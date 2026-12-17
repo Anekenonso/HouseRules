@@ -40,22 +40,22 @@ export function ShareCard() {
     <Card>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <HouseRulesLogo className="h-11 w-11 shrink-0" />
+          <HouseRulesLogo className="h-10 w-10 shrink-0" />
           <div>
           <Eyebrow>Share</Eyebrow>
-          <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Share HouseRules</h2>
+          <h2 className="mt-1 text-base font-semibold">Share HouseRules</h2>
           </div>
         </div>
         <Badge tone="amber">testnet demo</Badge>
       </div>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-2 text-sm font-normal text-muted">
         The card carries the name, the pitch, and the honest label: testnet
         demo, no real money, example refusals have no public receipt.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={share}>Share / copy link</Button>
         <a
-          className="inline-flex items-center rounded-full border border-black/15 px-4 py-2 text-sm font-bold text-pine-dark"
+          className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card-2 px-4 py-2 text-sm font-semibold text-pine-dark transition-colors hover:border-pine/50"
           href="/opengraph-image"
           download="houserules-share-card.png"
         >

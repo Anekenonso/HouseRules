@@ -78,20 +78,20 @@ export function JudgeDemo() {
   const doneCount = done.filter(Boolean).length;
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
         <Eyebrow className="text-mint">Guided example</Eyebrow>
-        <h2 className="mt-1 text-2xl font-extrabold">Seven steps, one shared demo</h2>
-        <p className="mt-1 text-sm text-white/80">
+        <h2 className="mt-1 text-2xl font-semibold">Seven steps, one shared demo</h2>
+        <p className="mt-1 text-sm font-normal text-white/80">
           Each step happens on the real demo screens and carries over — pause as payer and the
           spender is refused. Example payments and refusals have no public receipt; the only saved receipts are
           the saved test receipts in step 7.
         </p>
-        <p className="mt-3 text-sm font-bold" aria-live="polite">
+        <p className="mt-3 text-sm font-medium tabular-nums" aria-live="polite">
           {doneCount} of {STEPS.length} steps done
         </p>
-        <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-          <div className="cap-fill h-full bg-lime" style={{ width: `${(doneCount / STEPS.length) * 100}%` }} />
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <div className="cap-fill h-full w-full bg-lime" style={{ transform: `scaleX(${doneCount / STEPS.length})` }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
@@ -112,12 +112,12 @@ export function JudgeDemo() {
         )}
       </Card>
 
-      <ol className="space-y-[14px]">
+      <ol className="space-y-4">
         {STEPS.map((step, i) => (
           <li key={step.title}>
-            <Card className={done[i] ? "ring-2 ring-pine" : ""}>
+            <Card className={done[i] ? "border-pine" : ""}>
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-[17px] font-extrabold leading-[1.2]">
+                <h3 className="text-base font-semibold">
                   {i + 1}. {step.title}
                 </h3>
                 <Badge tone={done[i] ? "mint" : "neutral"}>{done[i] ? "done" : "to do"}</Badge>

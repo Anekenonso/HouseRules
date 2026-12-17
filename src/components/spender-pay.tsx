@@ -37,33 +37,33 @@ export function SpenderPay() {
   }
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <Card>
         <Eyebrow>Spender · pick – amount – confirm</Eyebrow>
         <p className="mt-2 text-sm text-muted">Left to spend now</p>
-        <p className="font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(leftNow)}</p>
+        <p className="mt-1 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(leftNow)}</p>
         {state.spenderStatus !== "active" && (
-          <p className="mt-2 rounded-2xl bg-clay-soft px-4 py-3 text-sm font-semibold">
+          <p className="mt-3 rounded-xl bg-clay-soft px-4 py-3 text-sm font-medium">
             Spending is {state.spenderStatus} by your payer — confirming will be refused, which is
             exactly what the account is for.
           </p>
         )}
 
         <fieldset className="mt-4">
-          <legend className="text-sm font-bold">1. Pick a seller</legend>
+          <legend className="text-sm font-medium">1. Pick a seller</legend>
           <div className="mt-2 space-y-2">
             {state.sellers.map((s, i) => (
               <label
                 key={s.id}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-[18px] border-2 px-[14px] py-[13px] transition-colors ${
-                  seller?.id === s.id ? "border-pine bg-mint" : "border-line bg-card"
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
+                  seller?.id === s.id ? "border-pine bg-mint" : "border-line bg-card hover:border-pine/40"
                 }`}
               >
                 <span className="flex items-center gap-3">
                   <Avatar name={s.name} index={i} />
                   <span>
-                  <span className="block font-semibold">{s.name}</span>
-                  <span className="block text-sm text-muted">{s.detail}</span>
+                  <span className="block font-medium">{s.name}</span>
+                  <span className="block text-sm font-normal text-muted">{s.detail}</span>
                   <span className="mt-1 block">
                     <Badge tone={s.status === "approved" ? "mint" : s.status === "unapproved" ? "clay" : "amber"}>
                       {sellerStatusLabel(s.status)}
@@ -88,7 +88,7 @@ export function SpenderPay() {
           </div>
         </fieldset>
 
-        <label className="mt-4 block text-sm font-bold" htmlFor="amt">
+        <label className="mt-4 block text-sm font-medium" htmlFor="amt">
           2. Amount (₦)
         </label>
         <input
@@ -99,14 +99,14 @@ export function SpenderPay() {
             setAmount(e.target.value);
             setResult(null);
           }}
-          className={`${inputClass} font-display text-[34px] font-extrabold leading-[1.05]`}
+          className={`${inputClass} font-display text-3xl font-semibold leading-none tabular-nums`}
         />
         <div className="mt-2 flex flex-wrap gap-2">
           {QUICK_AMOUNTS.map((n) => (
             <Button
               key={n}
               variant="ghost"
-              className="min-h-[46px] px-4 py-2 text-[15px]"
+              className="min-h-10 px-3.5 py-2 text-sm tabular-nums"
               onClick={() => {
                 setAmount(String(n));
                 setResult(null);

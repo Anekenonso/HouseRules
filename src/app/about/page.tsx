@@ -67,25 +67,25 @@ const ROADMAP = [
 
 export default function AboutPage() {
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-6">
       <DemoBanner />
       <div>
         <Eyebrow>About HouseRules</Eyebrow>
-        <h1 className="mt-1 font-display text-[44px] font-extrabold leading-[1.05] leading-tight">No cash, no accusation.</h1>
-        <p className="mt-3 text-lg font-semibold leading-relaxed text-pine-dark">{PITCH}</p>
-        <p className="mt-2 text-sm font-bold text-pine">#HouseRules #Stellar #FamilyFinance</p>
-        <div className="mt-4 space-y-[14px]">
+        <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06]">No cash, no accusation</h1>
+        <p className="mt-3 text-lg font-medium leading-relaxed text-pine-dark">{PITCH}</p>
+        <p className="mt-2 font-mono text-xs font-medium text-pine">#HouseRules #Stellar #FamilyFinance</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {FIRST_SCREEN.map((item) => (
             <Card key={item.title}>
-              <h2 className="text-base font-extrabold text-pine-dark">{item.title}</h2>
-              <p className="mt-1 text-sm text-muted">{item.body}</p>
+              <h2 className="text-base font-semibold text-pine-dark">{item.title}</h2>
+              <p className="mt-1.5 text-sm font-normal text-muted">{item.body}</p>
             </Card>
           ))}
         </div>
-        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-pine">
-          <Link href="/">Live app →</Link>
-          <Link href="/demo">Guided demo →</Link>
-          <Link href="/proof">Proof board →</Link>
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-pine">
+          <Link href="/" className="underline">Live app →</Link>
+          <Link href="/demo" className="underline">Guided demo →</Link>
+          <Link href="/proof" className="underline">Proof board →</Link>
         </p>
         <p className="mt-2 text-base text-muted">
           When someone pays for the household from abroad or across town, money usually travels as
@@ -102,21 +102,23 @@ export default function AboutPage() {
 
       <PrimaryLink href="/demo">Start the guided judge demo</PrimaryLink>
 
-      <div className="space-y-[14px]">
+      <div className="space-y-4">
         <div>
           <Eyebrow>The rules</Eyebrow>
-          <h2 className="mt-1 text-2xl font-extrabold">Spending power, with limits built in</h2>
+          <h2 className="mt-1 text-2xl font-semibold">Spending power, with limits built in</h2>
         </div>
-        {RULES.map((rule) => (
-          <Card key={rule.title}>
-            <h3 className="text-[17px] font-extrabold leading-[1.2] text-pine-dark">{rule.title}</h3>
-            <p className="mt-1 text-sm text-muted">{rule.body}</p>
-          </Card>
-        ))}
-        <p className="text-sm text-muted">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {RULES.map((rule) => (
+            <Card key={rule.title}>
+              <h3 className="text-base font-semibold text-pine-dark">{rule.title}</h3>
+              <p className="mt-1.5 text-sm font-normal text-muted">{rule.body}</p>
+            </Card>
+          ))}
+        </div>
+        <p className="text-sm font-normal text-muted">
           Refused payments that are submitted leave a public receipt: balances
           unchanged. Example refusals have no public receipt and are marked as examples.{" "}
-          <Link className="font-bold text-pine" href="/proof">
+          <Link className="font-medium text-pine underline" href="/proof">
             See the proof board →
           </Link>
         </p>
@@ -126,7 +128,7 @@ export default function AboutPage() {
 
       <Card>
         <Eyebrow>Honest status</Eyebrow>
-        <h2 className="mt-1 text-xl font-extrabold">Test preview today, plainly marked</h2>
+        <h2 className="mt-1 text-xl font-semibold">Test preview today, plainly marked</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
           <li>This is a Stellar testnet demo. No real money has moved through the live app.</li>
           <li>
@@ -146,10 +148,10 @@ export default function AboutPage() {
 
       <Pricing />
 
-      <div className="space-y-[14px]">
+      <div className="space-y-4">
         <div>
           <Eyebrow>Roadmap</Eyebrow>
-          <h2 className="mt-1 text-2xl font-extrabold">Where this goes next</h2>
+          <h2 className="mt-1 text-2xl font-semibold">Where this goes next</h2>
         </div>
         <Card>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-muted">

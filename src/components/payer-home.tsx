@@ -34,8 +34,8 @@ function FundQuote() {
   return (
     <Card>
       <Eyebrow>Fund the set-aside</Eyebrow>
-      <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Top up with a quote first</h2>
-      <div className="mt-3 space-y-[14px]">
+      <h2 className="mt-1 text-base font-semibold">Top up with a quote first</h2>
+      <div className="mt-3 space-y-4">
         <Field id="fund-amount" label="Amount to set aside (₦)">
           <input
             id="fund-amount"
@@ -91,12 +91,12 @@ function InviteSpender() {
   return (
     <Card>
       <Eyebrow>Invite your spender</Eyebrow>
-      <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">One link, fingerprint setup</h2>
-      <p className="mt-1 text-sm text-muted">
+      <h2 className="mt-1 text-base font-semibold">One link, fingerprint setup</h2>
+      <p className="mt-1 text-sm font-normal text-muted">
         Family first: invite a child, parent, or household member. They never hold cash — they can
         only pay sellers you approved, under your cap.
       </p>
-      <div className="mt-3 space-y-[14px]">
+      <div className="mt-3 space-y-4">
         <Field id="invite-name" label="Spender name">
           <input id="invite-name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </Field>
@@ -148,21 +148,21 @@ export function PayerHome() {
   const visibleSellers = state.sellers.filter((s) => s.status !== "unapproved");
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
         <p className="text-sm text-white/80">Balance · you own this money · {DEMO.payer.name}</p>
-        <p className="mt-1 font-display text-[44px] font-extrabold leading-[1.05]">{formatNaira(state.balanceKobo)}</p>
-        <p className="text-sm text-white/80">
+        <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(state.balanceKobo)}</p>
+        <p className="mt-2 text-sm font-normal text-white/80">
           Your spender can only spend it by your rules. Nobody else can move it. About {formatUsd(fundQuoteUsdCents(state.balanceKobo))} held as dollars until a seller exits.
         </p>
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-          <div className="cap-fill h-full bg-lime" style={{ width: `${pct}%` }} />
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <div className="cap-fill h-full w-full bg-lime" style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-sm font-normal tabular-nums">
           {formatNaira(state.spentKobo)} spent of {formatNaira(state.capKobo)} cap ({state.windowLabel}) ·{" "}
-          <strong>{formatNaira(left)} left to spend now</strong>
+          <strong className="font-semibold">{formatNaira(left)} left to spend now</strong>
         </p>
-        <p className="text-xs text-white/70">
+        <p className="mt-1 text-xs text-white/70">
           Rolling cap, not a calendar-day reset. Amounts free up as older payments age out.
         </p>
       </Card>
@@ -171,8 +171,8 @@ export function PayerHome() {
 
       <Card>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[17px] font-extrabold leading-[1.2]">Sellers</h2>
-          <Link className="font-bold text-pine" href="/payer/rules">
+          <h2 className="text-base font-semibold">Sellers</h2>
+          <Link className="text-sm font-medium text-pine underline" href="/payer/rules">
             Change rules or sellers →
           </Link>
         </div>
@@ -182,8 +182,8 @@ export function PayerHome() {
               <div className="flex items-center gap-3">
                 <Avatar name={s.name} index={i} />
                 <div>
-                  <p className="font-semibold">{s.name}</p>
-                  <p className="text-sm text-muted">{s.detail}</p>
+                  <p className="font-medium">{s.name}</p>
+                  <p className="text-sm font-normal text-muted">{s.detail}</p>
                 </div>
               </div>
               <Badge tone={s.status === "approved" ? "mint" : "amber"}>{sellerStatusLabel(s.status)}</Badge>
@@ -198,8 +198,8 @@ export function PayerHome() {
 
       <Card>
         <Eyebrow>Unused money stays yours</Eyebrow>
-        <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Sweep back {formatNaira(sweepable)}</h2>
-        <p className="mt-1 text-sm text-muted">
+        <h2 className="mt-1 text-base font-semibold tabular-nums">Sweep back {formatNaira(sweepable)}</h2>
+        <p className="mt-1 text-sm font-normal text-muted">
           Everything above what {DEMO.spender.name.split(",")[0]} could still spend can return to
           you{state.spenderStatus === "revoked" ? " — after a revoke, that is the whole balance" : ""}.
         </p>
@@ -213,11 +213,11 @@ export function PayerHome() {
         </Button>
       </Card>
 
-      <Card className="ring-2 ring-pine">
+      <Card className="border-pine">
         <p className="text-sm text-muted">Family plan</p>
-        <p className="font-display mt-1 text-[27px] font-extrabold leading-[1.05]">₦1,500<span className="text-sm font-semibold text-muted"> /month, paid by you</span></p>
-        <p className="mt-1 text-sm text-muted">No percentage fee. Spender free, seller monthly free.</p>
-        <Link className="mt-2 inline-block font-bold text-pine underline" href="/#pricing">See who pays what →</Link>
+        <p className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">₦1,500<span className="font-sans text-sm font-normal text-muted"> /month, paid by you</span></p>
+        <p className="mt-1.5 text-sm font-normal text-muted">No percentage fee. Spender free, seller monthly free.</p>
+        <Link className="mt-2 inline-block text-sm font-medium text-pine underline" href="/#pricing">See who pays what →</Link>
       </Card>
     </div>
   );

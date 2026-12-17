@@ -63,8 +63,8 @@ export function BottomNav() {
   }
 
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 border-t-[1.5px] border-line bg-card">
-      <div className="mx-auto grid max-w-[402px] grid-cols-5 gap-0.5 px-2 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 border-t border-line bg-card">
+      <div className="mx-auto grid max-w-md grid-cols-5 gap-1 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:max-w-3xl">
         {nav.map(([label, href]) => {
           const active = isActive(label, href);
           return (
@@ -72,11 +72,11 @@ export function BottomNav() {
               key={label}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[54px] flex-col items-center justify-center gap-[3px] rounded-[14px] px-0.5 py-[7px] text-center text-xs font-extrabold transition-colors ${
-                active ? "bg-mint text-pine" : "text-muted"
+              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-xs font-medium transition-colors ${
+                active ? "bg-mint text-pine-dark" : "text-muted hover:text-ink"
               }`}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[23px] w-[23px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">{ICONS[label]}</svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">{ICONS[label]}</svg>
               {label}
             </Link>
           );
