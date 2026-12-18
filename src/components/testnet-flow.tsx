@@ -342,11 +342,6 @@ function BannerView({
         >
           {dismissLabel}
         </button>
-      ) : banner?.kind === "error" ? (
-        <Card>
-          <p className="text-sm text-muted">Ask the payer to resend the full invite link, then open it in Chrome.</p>
-          <a href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 font-semibold text-white">Back to HouseRules home</a>
-        </Card>
       ) : null}
     </div>
   );
@@ -1710,7 +1705,7 @@ export function TestnetInvite() {
       ) : banner?.kind === "error" ? (
         <Card>
           <p className="text-sm text-muted">Ask the payer to resend the full invite link, then open it in Chrome.</p>
-          <a href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 font-semibold text-white">Back to HouseRules home</a>
+          <Link href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 font-semibold text-white">Back to HouseRules home</Link>
         </Card>
       ) : null}
     </div>
