@@ -8,19 +8,17 @@
  * HouseRules adds none and charges no percentage. Confirming records
  * a demo exit only: partner payout is not live, so no naira lands.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { formatNaira } from "@/lib/money/format";
 import { demoExitQuote } from "./demo-logic";
 import { useDemo } from "./demo-state";
 import { Badge, Button, Card, Eyebrow, Field, ResultPanel, inputClass, nairaInputToKobo, nowLabel } from "./ui";
 
-const QUOTE_SECONDS = 60;
 
 export function SellerClaim({ exit = false }: { exit?: boolean }) {
   const { state, dispatch } = useDemo();
   const [amount, setAmount] = useState("");
-  const [secondsLeft, setSecondsLeft] = useState(QUOTE_SECONDS);
   const [done, setDone] = useState<number | null>(null);
   const [destination, setDestination] = useState<"opay" | "bank">("opay");
 
@@ -28,13 +26,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
   const amountKobo = amount === "" ? state.sellerClaimKobo : nairaInputToKobo(amount);
   const quote = demoExitQuote(amountKobo);
   const overBalance = amountKobo > state.sellerClaimKobo;
-  const expired = secondsLeft <= 0;
 
-  useEffect(() => {
-    if (!exit || expired) return;
-    const t = setInterval(() => setSecondsLeft((s) => Math.max(s - 1, 0)), 1000);
-    return () => clearInterval(t);
-  }, [exit, expired]);
 
   return (
     <div className="space-y-4">
@@ -50,7 +42,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
       </Card>
 
       <Card>
-        <Eyebrow>{exit ? "Exit · exact net before you confirm" : "Cash out when you choose"}</Eyebrow>
+        <Eyebrow>{exit ? "Cash out · amount shown before you confirm" : "Cash out when you choose"}</Eyebrow>
         {exit && (
           <div className="mt-3">
             <Field
@@ -74,7 +66,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
         )}
         <p className="mt-3 text-sm font-medium">Send it to</p>
         <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Cash-out destination">
-          {([["opay", "OPay ····4821"], ["bank", "Bank account ····9034"]] as const).map(([id, label]) => (
+          {([["opay", "OPay"], ["bank", "Bank account"]] as const).map(([id, label]) => (
             <button key={id} type="button" aria-pressed={destination === id} onClick={() => { setDestination(id); setDone(null); }} className={`min-h-12 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${destination === id ? "border border-pine bg-mint" : "border border-line bg-card-2 hover:border-pine/50"}`}>
               {label}
             </button>
@@ -90,19 +82,11 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             <dd className="font-medium tabular-nums">− {formatNaira(quote?.feeKobo ?? 0)}</dd>
           </div>
           <div className="flex justify-between border-t border-line pt-3 text-lg">
-            <dt className="font-semibold">You receive exactly</dt>
+            <dt className="font-semibold">Example amount you receive</dt>
             <dd className="font-semibold text-pine-dark tabular-nums">{quote ? formatNaira(quote.netKobo) : "—"}</dd>
           </div>
         </dl>
-        <p className="mt-2 text-sm text-muted">
-          {exit
-            ? expired
-              ? "Demo quote expired — refresh it before confirming, exactly as a live quote would require."
-              : `Demo quote valid for ${secondsLeft}s. `
-            : ""}
-          No monthly fee. No percentage taken from your sales. This one fee is the only cost, and you see it before you confirm. Mock figures —
-          a live quote and one completed exit are required before any bank-payout claim.
-        </p>
+        <p className="mt-2 text-sm text-muted">Example figures only — bank payout is not live yet, so this is not a promised amount. When payout is live, the amount you receive is shown before you confirm. No monthly fee and no percentage taken from your sales; the cash-out fee is the only cost.</p>
         {overBalance && (
           <p className="mt-2 text-sm font-semibold text-clay">
             That is more than your balance of {formatNaira(state.sellerClaimKobo)}.
@@ -114,7 +98,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
               <Button
                 variant="lime"
                 className="flex-1 py-4 text-base"
-                disabled={!quote || overBalance || expired}
+                disabled={!quote || overBalance}
                 onClick={() => {
                   if (!quote) return;
                   dispatch({ type: "exit-seller", amountKobo: quote.grossKobo, at: nowLabel() });
@@ -124,15 +108,12 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
               >
                 Send {quote ? formatNaira(quote.netKobo) : "—"} to {destination === "opay" ? "OPay" : "bank"}
               </Button>
-              <Button variant="ghost" onClick={() => setSecondsLeft(QUOTE_SECONDS)}>
-                Refresh quote
-              </Button>
             </div>
             {done !== null && (
               <div className="mt-3">
                 <ResultPanel ok title="On its way">
                   <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(done)}</p>
-                  <p className="mt-1 text-sm">Fee exactly as shown. Partner bank/OPay payout is pending and not live — no naira landed in any account, and this example only reduced the balance shown here.</p>
+                  <p className="mt-1 text-sm">Example only. Partner bank/OPay payout is pending and not live — no naira landed in any account, and this example only reduced the balance shown here.</p>
                 </ResultPanel>
               </div>
             )}
@@ -145,7 +126,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             href="/seller/exit"
             className="mt-4 block rounded-2xl bg-pine px-5 py-4 text-center font-bold text-white"
           >
-            See exact-net exit
+            See cash-out example
           </Link>
         )}
       </Card>
@@ -153,7 +134,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
       <Card>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[17px] font-extrabold leading-[1.2]">Payments received</h2>
-          <Badge tone="amber">example payments</Badge>
+          <Badge tone="neutral">example payments</Badge>
         </div>
         <ul className="mt-2 divide-y divide-black/5 text-sm">
           {state.sellerPayments.slice(0, 8).map((p) => (

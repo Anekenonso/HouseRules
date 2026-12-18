@@ -17,7 +17,7 @@ export function LiveFeed({ limit = 8 }: { limit?: number }) {
           <Eyebrow>Live feed</Eyebrow>
           <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">What happened, as it happens</h2>
         </div>
-        <Badge tone="amber">example activity</Badge>
+        <Badge tone="neutral">example activity</Badge>
       </div>
       <ul className="mt-2 divide-y divide-black/5">
         {state.records.slice(0, limit).map((r) => (

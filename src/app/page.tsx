@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Card, DemoBanner, Eyebrow, PrimaryLink } from "@/components/ui";
 import { Pricing } from "@/components/pricing";
+import { DEMO } from "@/lib/demo-data";
+import { formatNaira } from "@/lib/money/format";
 import { ProofReceipt } from "@/components/proof-receipt";
 
 const ROLES = [
@@ -17,7 +19,7 @@ const ROLES = [
   {
     href: "/seller/claim",
     title: "Seller",
-    body: "Payments wait safely for you. Cash out when you choose, with the exact net shown before you confirm.",
+    body: "Payments wait safely for you. Cash out when you choose, with the amount you receive shown before you confirm.",
   },
 ] as const;
 
@@ -47,14 +49,14 @@ export default function Home() {
         </div>
         <Card className="bg-pine-dark text-white">
           <p className="text-xs font-medium text-lime">Balance · you own this money</p>
-          <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">₦20,000</p>
+          <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(DEMO.payer.balanceKobo)}</p>
           <p className="mt-2 text-sm font-normal text-white/85">
             Example set-aside. Your spender can only spend it by your rules — nobody else can move it.
           </p>
           <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-            <div className="cap-fill h-full w-full bg-lime" style={{ transform: "scaleX(0.25)" }} />
+            <div className="cap-fill h-full w-full bg-lime" style={{ transform: `scaleX(${DEMO.payer.spentKobo / DEMO.payer.capKobo})` }} />
           </div>
-          <p className="mt-2 text-sm font-normal tabular-nums">₦1,200 of ₦5,000 cap used · <strong className="font-semibold">₦3,800 left</strong>. Anything over the cap is refused automatically.</p>
+          <p className="mt-2 text-sm font-normal tabular-nums">{formatNaira(DEMO.payer.spentKobo)} of {formatNaira(DEMO.payer.capKobo)} cap used · <strong className="font-semibold">{formatNaira(DEMO.payer.capKobo - DEMO.payer.spentKobo)} left</strong>. Anything over the cap is refused automatically.</p>
         </Card>
       </div>
       <div className="grid grid-cols-3 gap-3 text-center text-sm font-medium">

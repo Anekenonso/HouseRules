@@ -97,7 +97,7 @@ export function SpenderHome() {
               setSent(true);
             }}
           >
-            Send request (demo)
+            Send request
           </Button>
           {sent && (
             <p role="status" className="text-sm font-semibold text-pine-dark">
