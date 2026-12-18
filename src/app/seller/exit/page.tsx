@@ -1,4 +1,3 @@
-import { DemoBanner } from "@/components/ui";
 import { DemoProvider } from "@/components/demo-state";
 import { SellerClaim } from "@/components/seller-claim";
 

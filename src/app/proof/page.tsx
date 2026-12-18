@@ -6,7 +6,7 @@ export default function Page() {
   return (
     <DemoProvider>
       <div className="space-y-[14px]">
-        <ScreenHead greet="Anyone with the link can check this" title="Payment receipt" />
+        <ScreenHead greet="Anyone with the link can check this" title="Proof anyone can check" />
         <ProofBoard />
       </div>
     </DemoProvider>
