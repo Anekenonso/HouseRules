@@ -164,7 +164,8 @@ function formatUsdc(stroops: bigint | string | null | undefined): string {
   const value = BigInt(stroops);
   const whole = value / 10_000_000n;
   const fraction = (value % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
-  return `${whole}${fraction ? `.${fraction}` : ""} test dollars`;
+  const naira = Math.round((Number(value) / 10_000_000) * 1500);
+  return `${whole}${fraction ? `.${fraction}` : ""} test dollars (≈ ₦${naira.toLocaleString("en-NG")} example rate)`;
 }
 
 function short(value: string | null | undefined): string {
@@ -341,6 +342,11 @@ function BannerView({
         >
           {dismissLabel}
         </button>
+      ) : banner?.kind === "error" ? (
+        <Card>
+          <p className="text-sm text-muted">Ask the payer to resend the full invite link, then open it in Chrome.</p>
+          <a href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 font-semibold text-white">Back to HouseRules home</a>
+        </Card>
       ) : null}
     </div>
   );
@@ -618,7 +624,7 @@ export function TestnetFlow() {
   // Only before any household/actor exists (create-household errors).
   const [preHouseholdBanner, setPreHouseholdBanner] = useState<Banner | null>(null);
   const [paymentReceipt, setPaymentReceipt] = useState<PaymentReceipt | null>(null);
-  const [firstName, setFirstName] = useState("Austin");
+  const [firstName, setFirstName] = useState("");
   const [cap, setCap] = useState("2");
   const [method, setMethod] = useState<"passkey" | "pin">("passkey");
   const [pin, setPin] = useState("");
@@ -1189,9 +1195,9 @@ export function TestnetFlow() {
         <Card>
           <div className="space-y-[14px]">
             <Field id="payer-name" label="Payer first name">
-              <input id="payer-name" className={inputClass} disabled={busy} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <input id="payer-name" className={inputClass} disabled={busy} placeholder="Your first name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             </Field>
-            <Field id="cap" label="Daily spending cap (test dollars)" hint="Example: 2. Your household starts with 10 test dollars.">
+            <Field id="cap" label="Daily spending cap (test dollars)" hint="Example: 2 test dollars ≈ ₦3,000 at the example rate. Your household starts with 10 test dollars (≈ ₦15,000).">
               <input id="cap" className={inputClass} inputMode="decimal" disabled={busy} value={cap} onChange={(e) => setCap(e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-2">
@@ -1400,10 +1406,10 @@ export function TestnetFlow() {
               <div id="household-rules" className="scroll-mt-24">
               <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch on the rules</h2>
               <p className="mt-1 text-sm text-muted">
-                Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars. No PIN or fingerprint is needed for this step.
+                Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars (≈ ₦15,000 example rate). No PIN or fingerprint is needed for this step.
               </p>
               <Button className="mt-3 w-full" disabled={busy || !spender || approvedSellers.length === 0} onClick={() => void activate()}>
-                Switch on and add 10 test dollars
+                Switch on and add 10 test dollars (≈ ₦15,000)
               </Button>
               </div>
             </Card>
@@ -1600,7 +1606,7 @@ export function TestnetInvite() {
       : {
           kind: "error",
           title: "Invite link incomplete",
-          detail: "Open the full single-use link from the payer.",
+          detail: "Open the full single-use link from the payer, or ask the payer to resend it.",
         },
   );
 
@@ -1661,7 +1667,7 @@ export function TestnetInvite() {
       <div>
         <Eyebrow>HouseRules invite · test preview</Eyebrow>
         <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">
-          {preview ? `Join as ${preview.role}` : "Checking invite…"}
+          {preview ? `Join as ${preview.role}` : banner?.kind === "error" ? banner.title : "Checking invite…"}
         </h1>
         {preview ? (
           <p className="mt-2 text-muted">
@@ -1700,6 +1706,11 @@ export function TestnetInvite() {
               Correct page: <a className="font-bold text-pine" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
             </p>
           </div>
+        </Card>
+      ) : banner?.kind === "error" ? (
+        <Card>
+          <p className="text-sm text-muted">Ask the payer to resend the full invite link, then open it in Chrome.</p>
+          <a href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 font-semibold text-white">Back to HouseRules home</a>
         </Card>
       ) : null}
     </div>
