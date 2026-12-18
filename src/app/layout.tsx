@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AppHeader, RouteAwareNav } from "@/components/app-chrome";
 import { Bricolage_Grotesque, IBM_Plex_Mono, Manrope } from "next/font/google";
 import "./globals.css";
+import { BRAND_MECHANISM, BRAND_TITLE } from "@/lib/brand";
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-bricolage" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-manrope" });
@@ -17,20 +18,17 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? "https://houserules-pay.vercel.app",
   ),
-  title: "HouseRules \u2014 family spending with rules in the account",
-  description:
-    "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof. #HouseRules #Stellar — testnet demo, no real money.",
+  title: BRAND_TITLE,
+  description: `${BRAND_MECHANISM} Test preview; no real money.`,
   openGraph: {
-    title: "HouseRules",
-    description:
-      "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof for every payment and refusal. #HouseRules #Stellar #FamilyFinance",
+    title: BRAND_TITLE,
+    description: BRAND_MECHANISM,
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "HouseRules — family spending with rules in the account",
-    description:
-      "Approved sellers only, under a cap, revocable instantly, with public proof. #HouseRules #Stellar",
+    title: BRAND_TITLE,
+    description: BRAND_MECHANISM,
   },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

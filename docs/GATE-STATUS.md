@@ -1,4 +1,4 @@
-# HouseRules spike gate status (updated 2026-12-16, gate moment 16 Dec evening)
+# HouseRules spike gate status (updated 2026-12-18)
 
 Testnet only. No tester money before the gate passes. This doc is the
 honest ledger: closed items link evidence, open items stay UNVERIFIED.
@@ -64,10 +64,15 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
 2. Roster: light interest reported; still need 4 family pairs + 2
    sellers committed, consent, phone/Android/browser per person,
    dignity check, amounts. **Austin TODO.**
-3. Migration `0001_testnet_real_flow.sql` + full deployed `/testnet`
-   household sequence on Austin's phone. **Austin TODO after merge.**
-4. Live exact-net seller exit rehearsal (Austin's verified Busha
-   account, dust first) before any bank-payout recruitment claim.
+3. ~~Migration + full deployed `/testnet` household sequence~~ —
+   DONE 2026-12-16 on Austin's phone: migrations applied, household
+   created, invites, seller trustline, deploy + fund 10 test USDC,
+   approved payments, genuine server-decoded 4108/3221 recorded
+   refusals, pause/resume/revoke; 7 proof rows.
+4. Live exact-net seller exit rehearsal before any bank-payout
+   recruitment claim. Palremit Tier 1 verification finalising
+   (2026-12-18); next step is the Stellar USDC deposit screen
+   screenshot before sending anything. Busha is the fallback.
    **Austin TODO.**
 5. Sponsored seller claim at 0 XLM on testnet with a real phone;
    platform-principal attempts failing on-chain.

@@ -8,7 +8,7 @@
  *   account's auth entry arrives PRE-SIGNED by the spender. The
  *   relayer's envelope signature authorizes only its own fee/sequence.
  * - Fee-bump path: the inner transaction is pre-signed by its source
- *   (e.g. a seller moving her own claim balance); the relayer signs
+ *   (e.g. a seller moving their own claim balance); the relayer signs
  *   only the fee-bump wrapper. The inner transaction is unalterable.
  *
  * The guard REJECTS anything where the relayer would need to sign a

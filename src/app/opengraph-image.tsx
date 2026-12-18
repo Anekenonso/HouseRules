@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 /** Share card: product name + one-line pitch + honest testnet label. */
 export const alt =
-  "HouseRules — family spending with rules in the account. Approved sellers, a cap, instant pause. Testnet demo, no real money.";
+  "HouseRules — No cash, no accusation. A payer gives a family member spending power that can only pay approved sellers, under a cap, revocable instantly, with public proof. Test preview, no real money.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -32,8 +32,8 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 92, fontWeight: 800, letterSpacing: -2 }}>HouseRules</div>
         </div>
         <div style={{ fontSize: 44, marginTop: 24, lineHeight: 1.25 }}>
-          Family spending with the rules in the account: only approved
-          sellers, under a cap, revocable instantly — with public proof.
+          No cash, no accusation. Spending power that can only pay
+          approved sellers, under a cap, revocable instantly — with public proof.
         </div>
         <div style={{ fontSize: 32, marginTop: 40, color: "#8a5a12" }}>
           Test preview · no real money · example refusals have no public receipt

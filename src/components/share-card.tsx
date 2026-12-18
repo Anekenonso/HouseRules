@@ -15,8 +15,8 @@ export function ShareCard() {
   async function share() {
     const url = window.location.origin + "/";
     const payload = {
-      title: "HouseRules",
-      text: "Family spending with the rules in the account: approved sellers, a cap, instant pause, public proof. Test preview, no real money.",
+      title: "HouseRules — No cash, no accusation",
+      text: "No cash, no accusation. Spending power that can only pay approved sellers, under a cap, revocable instantly, with public proof. Test preview, no real money.",
       url,
     };
     try {

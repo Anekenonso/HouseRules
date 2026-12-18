@@ -6,7 +6,7 @@
  * sellers, under a rolling cap, before an expiry, and the payer can pause
  * or revoke instantly. Revenue is a payer-paid monthly subscription only —
  * never a percentage of any payment, never charged to sellers. A seller
- * bears her own chosen exit fee; HouseRules adds no exit fee.
+ * bears their own chosen exit fee; HouseRules adds no exit fee.
  *
  * Testnet only. Amounts in this layer are integer kobo (naira-equivalent
  * accounting); the on-chain asset is testnet USDC and a claim balance is

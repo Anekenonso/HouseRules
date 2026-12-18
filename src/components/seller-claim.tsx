@@ -4,7 +4,7 @@
  *
  * The claim balance is dollars in the seller's on-chain claim address
  * — never described as naira in a bank/OPay account. Exit shows the
- * exact net before confirm; the seller bears her own cash-out fee,
+ * exact net before confirm; the seller bears their own cash-out fee,
  * HouseRules adds none and charges no percentage. Confirming records
  * a demo exit only: partner payout is not live, so no naira lands.
  */
