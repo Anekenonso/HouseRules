@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pricing } from "@/components/pricing";
-import { ProofReceipt } from "@/components/proof-receipt";
 import { Card, Eyebrow, PrimaryLink } from "@/components/ui";
 
 const PITCH =
@@ -9,7 +7,7 @@ const PITCH =
 
 export const metadata: Metadata = {
   title: "About HouseRules — family spending with rules in the account",
-  description: `${PITCH} #HouseRules #Stellar — Stellar testnet demo; no real money.`,
+  description: `${PITCH} #HouseRules #Stellar — Test preview; no real money.`,
   openGraph: {
     title: "HouseRules — no cash, no accusation",
     description: `${PITCH} #HouseRules #Stellar #FamilyFinance`,
@@ -61,7 +59,7 @@ const ROADMAP = [
   "Done: test preview — approved payments go through; unapproved, over-cap, paused and revoked payments are refused with public receipts saved.",
   "Done: payer, spender, seller and receipt screens, with the live test address fixed before phone setup.",
   "Next: more real-phone checks, confirmed testers, and a live seller cash-out check before any bank-payout claim.",
-  "Then: tester proof with repeat payments, judge demo and proof bundle.",
+  "Then: tester proof with repeat payments, guided example and proof bundle.",
   "Phase two: informal-seller partner payout, then household staff and SME runner plans on the same household account.",
 ] as const;
 
@@ -72,7 +70,6 @@ export default function AboutPage() {
         <Eyebrow>About HouseRules</Eyebrow>
         <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06]">No cash, no accusation</h1>
         <p className="mt-3 text-lg font-medium leading-relaxed text-pine-dark">{PITCH}</p>
-        <p className="mt-2 font-mono text-xs font-medium text-pine">#HouseRules #Stellar #FamilyFinance</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {FIRST_SCREEN.map((item) => (
             <Card key={item.title}>
@@ -83,14 +80,8 @@ export default function AboutPage() {
         </div>
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-pine">
           <Link href="/" className="underline">Live app →</Link>
-          <Link href="/demo" className="underline">Guided demo →</Link>
+          <Link href="/demo" className="underline">Guided example →</Link>
           <Link href="/proof" className="underline">Proof board →</Link>
-        </p>
-        <p className="mt-2 text-base text-muted">
-          When someone pays for the household from abroad or across town, money usually travels as
-          cash or an unrestricted transfer. The payer cannot say &ldquo;this is for food from these
-          sellers, up to this amount today&rdquo; without trusting blindly or interrogating
-          receipts afterwards — and the spender carries both the cash and the suspicion.
         </p>
         <p className="mt-2 text-base text-muted">
           HouseRules moves the agreement into the account itself. The payer sets approved sellers
@@ -99,7 +90,7 @@ export default function AboutPage() {
         </p>
       </div>
 
-      <PrimaryLink href="/demo">Start the guided judge demo</PrimaryLink>
+      <PrimaryLink href="/demo">Start the guided example</PrimaryLink>
 
       <div className="space-y-4">
         <div>
@@ -123,20 +114,17 @@ export default function AboutPage() {
         </p>
       </div>
 
-      <ProofReceipt />
-
       <Card>
         <Eyebrow>Honest status</Eyebrow>
         <h2 className="mt-1 text-xl font-semibold">Test preview today, plainly marked</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-          <li>This is a Stellar testnet demo. No real money has moved through the live app.</li>
+          <li>This is a test preview. No real money has moved through the live app.</li>
           <li>
             Money waiting for a seller is in test dollars — not naira in a bank
             or OPay account. Partner bank payout is pending and is not live.
           </li>
           <li>
-            Exact-net cash-out figures in the demo are examples until a live exit rehearsal proves
-            a real quote.
+            Cash-out figures shown are examples until a live exit check proves a real quote.
           </li>
           <li>
             More real-phone checks, tester results, and willingness to pay are still to be proven
@@ -144,8 +132,6 @@ export default function AboutPage() {
           </li>
         </ul>
       </Card>
-
-      <Pricing />
 
       <div className="space-y-4">
         <div>
