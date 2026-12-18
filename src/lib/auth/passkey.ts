@@ -148,27 +148,25 @@ export function decideAuthRoute(env: CapabilityEnv): AuthRoute {
     return {
       kind: "handoff-to-browser",
       webview,
-      reason: `Opened inside ${webview}; passkeys need a real browser.`,
+      reason: `This opened inside ${webview}. Open it in Chrome to set up your fingerprint.`,
     };
   }
   if (!env.isSecureContext) {
     return {
       kind: "device-key-fallback",
-      reason: "Not a secure context (https/localhost); WebAuthn unavailable.",
+      reason: "This page is not on a secure connection, so fingerprint setup cannot run here.",
     };
   }
   if (!env.hasPublicKeyCredential) {
     return {
       kind: "device-key-fallback",
-      reason: "Browser has no WebAuthn (PublicKeyCredential missing).",
+      reason: "This browser does not support fingerprint setup.",
     };
   }
   if (env.platformAuthenticatorAvailable === false) {
     return {
       kind: "device-key-fallback",
-      reason:
-        "No platform authenticator (no screen lock / credential manager). " +
-        "Android passkeys assume Android 9+, Chrome, screen lock (§7A).",
+reason: "This phone has no screen lock set up, so fingerprint setup is unavailable.",
     };
   }
   return { kind: "passkey" };

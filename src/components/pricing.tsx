@@ -16,7 +16,7 @@ export function Pricing() {
         <h2 className="mt-1 text-2xl font-semibold">Who pays what</h2>
         <p className="mt-1 text-sm font-normal text-muted">
           No seller transaction fee. No spender fee. The seller only bears her own chosen cash-out
-          cost, shown exact before she confirms.
+          cost, shown before she confirms.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -56,10 +56,6 @@ export function Pricing() {
           The monthly fee is how HouseRules earns. We do not take a cut of each payment.
         </p>
       </Card>
-      <p className="text-xs font-normal text-muted">
-        Starting prices to test with real prepayments — willingness to pay is still to be proven until someone
-        actually pays.
-      </p>
     </div>
   );
 }

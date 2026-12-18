@@ -262,7 +262,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       return {
         kind: "success",
         title: "✓ Check it works passed",
-        detail: `Fingerprint/PIN on this phone approved as ${ROLE_LABEL[role]}. Testnet device proof only — no payment was made.`,
+        detail: `Fingerprint/PIN on this phone approved as ${ROLE_LABEL[role]}. Phone check only — no payment was made.`,
         nextStep: "Next: report phone model + this result. Phone gate step done for this role.",
         atMs: Date.now(),
         credentialId,
@@ -406,7 +406,6 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
                   ? "Local rehearsal only"
                   : "Wrong page — setup blocked"}
           </Badge>
-          <Badge tone="amber">Testnet · no real money</Badge>
           {stored ? <Badge>Fingerprint set up ✓</Badge> : null}
           {deviceRecord ? <Badge>PIN set up ✓</Badge> : null}
         </div>
@@ -427,13 +426,15 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       <Card>
         <h2 className="text-[17px] font-extrabold leading-[1.2]">1 · Fingerprint or phone PIN</h2>
         <p className="mt-1 text-sm text-muted">
-          Tap Set up, approve on this phone, then tap Check and approve again.
+          {route && route.kind !== "passkey"
+            ? "Fingerprint is unavailable on this phone — use the PIN below instead."
+            : "Tap Set up, approve on this phone, then tap Check and approve again."}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button onClick={enrol} disabled={busy || blocked || route?.kind === "handoff-to-browser"}>
+          <Button onClick={enrol} disabled={busy || blocked || route?.kind !== "passkey"}>
             Set up fingerprint
           </Button>
-          <Button variant="ghost" onClick={signTest} disabled={busy || blocked || route?.kind === "handoff-to-browser"}>
+          <Button variant="ghost" onClick={signTest} disabled={busy || blocked || route?.kind !== "passkey"}>
             Check it works
           </Button>
         </div>

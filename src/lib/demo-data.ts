@@ -22,7 +22,7 @@ export interface DemoSellerSeed {
 }
 
 export const DEMO = {
-  label: "Demo · testnet preview · no real money",
+  label: "Example · no real money",
   /** Demo-only reference rate for quotes: ₦1,500 ≈ $1. Not a live FX quote. */
   demoNairaPerUsd: 1500,
   payer: {
@@ -45,8 +45,8 @@ export const DEMO = {
     /** Flat demo cash-out fee borne by the seller; HouseRules adds none. */
     demoExitFeeKobo: 20_000, // ₦200 → exact net ₦9,800 on the full balance
     payments: [
-      { id: "seed-1", label: "Adaeze Fabrics · fabric order", amountKobo: 245_000, at: "Demo row" },
-      { id: "seed-2", label: "Family order · delivery", amountKobo: 755_000, at: "Demo row" },
+      { id: "seed-1", label: "Adaeze Fabrics · fabric order", amountKobo: 245_000, at: "Example" },
+      { id: "seed-2", label: "Family order · delivery", amountKobo: 755_000, at: "Example" },
     ],
   },
   pricing: [
@@ -54,15 +54,15 @@ export const DEMO = {
       id: "family",
       name: "Family",
       priceKobo: 150_000, // ₦1,500/month
-      note: "per month, paid by the payer",
+      note: "Paid by the payer",
       features: ["1 spender to start", "Approved sellers + rolling cap", "Instant pause / revoke", "Public proof receipts"],
     },
     {
       id: "business",
       name: "Business",
       priceKobo: 500_000, // ₦5,000/month
-      note: "per month per business, paid by the payer",
-      features: ["About 3 spenders included", "Household staff / SME runner", "Approved sellers + rolling cap", "Public proof receipts"],
+      note: "Per business, paid by the payer",
+      features: ["3 spenders included", "Household staff / SME runner", "Approved sellers + rolling cap", "Public proof receipts"],
     },
   ],
 } as const;

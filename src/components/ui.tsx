@@ -15,15 +15,6 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
   );
 }
 
-export function DemoBanner() {
-  return (
-    <p className="flex items-center gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-xs font-medium text-muted">
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-      Demo preview · example figures · no real money · example actions have no public receipt
-    </p>
-  );
-}
-
 export function PrimaryLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className="flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 text-center text-base font-semibold text-white transition-colors hover:bg-pine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine">
@@ -67,7 +58,7 @@ export function Button({ variant = "primary", className = "", ...props }: Button
 }
 
 export const inputClass =
-  "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 text-base font-medium text-ink transition-colors placeholder:font-normal placeholder:text-muted/70 focus:border-pine focus:outline-none focus:ring-2 focus:ring-mint";
+  "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 text-base font-medium text-ink transition-colors placeholder:font-normal placeholder:text-muted focus:border-pine focus:outline-none focus:ring-2 focus:ring-mint";
 
 export function Field({
   id,
@@ -102,7 +93,8 @@ export function nowLabel(): string {
   return new Date().toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
 }
 
-const AVATAR_TONES = ["bg-lime", "bg-amber", "bg-[#9fe3c0]", "bg-[#a8d8f0]", "bg-[#f6c1b8]"] as const;
+/* Restrained green-family tints only — amber/blue/pink avatars competed with the lime accent. */
+const AVATAR_TONES = ["bg-lime", "bg-mint", "bg-[#9fe3c0]", "bg-page-2", "bg-card-2"] as const;
 
 /** Pastel initial avatar, as on the mockup's people/seller rows. */
 export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
@@ -117,7 +109,7 @@ export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
 /** Centred approved/refused result panel from the mockup. */
 export function ResultPanel({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
   return (
-    <section aria-live="polite" className={`rounded-2xl border px-5 py-6 text-center [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${ok ? "border-pine bg-mint" : "border-clay bg-clay-soft"}`}>
+    <section aria-live="polite" className={`rounded-2xl border px-5 py-6 text-center [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${ok ? "border-pine bg-card" : "border-clay bg-card"}`}>
       <span aria-hidden="true" className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-white ${ok ? "bg-pine" : "bg-clay"}`}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {ok ? <path d="m5 12 5 5L20 7" /> : <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>}

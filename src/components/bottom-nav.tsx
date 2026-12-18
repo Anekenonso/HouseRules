@@ -51,15 +51,16 @@ export function BottomNav() {
   const nav = household ? HOUSEHOLD_NAV : DEMO_NAV;
 
   function isActive(label: Label, href: string): boolean {
-    if (label === "Home") return pathname === "/" || pathname === "/payer";
+    if (label === "Home") return pathname === "/";
     if (label === "Proof") return pathname === "/proof" || pathname.startsWith("/proof/");
     if (household) {
       if (!pathname.startsWith("/testnet")) return false;
-      const anchor = href.split("#")[1];
-      if (label === "Rules") return hash === "" || hash === `#${anchor}` || hash === "#household-rules";
-      return hash === `#${anchor}`;
+      return hash === `#${href.split("#")[1]}`;
     }
-    return pathname === href || pathname.startsWith(`${href}/`);
+    if (label === "Rules") return pathname.startsWith("/payer");
+    if (label === "Pay") return pathname.startsWith("/spender");
+    if (label === "Seller") return pathname.startsWith("/seller");
+    return pathname === href;
   }
 
   return (

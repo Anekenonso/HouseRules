@@ -16,7 +16,7 @@ export function ShareCard() {
     const url = window.location.origin + "/";
     const payload = {
       title: "HouseRules",
-      text: "Family spending with the rules in the account: approved sellers, a cap, instant pause, public proof. Testnet demo, no real money.",
+      text: "Family spending with the rules in the account: approved sellers, a cap, instant pause, public proof. Test preview, no real money.",
       url,
     };
     try {
@@ -46,11 +46,11 @@ export function ShareCard() {
           <h2 className="mt-1 text-base font-semibold">Share HouseRules</h2>
           </div>
         </div>
-        <Badge tone="amber">testnet demo</Badge>
+        <Badge tone="neutral">test preview</Badge>
       </div>
       <p className="mt-2 text-sm font-normal text-muted">
-        The card carries the name, the pitch, and the honest label: testnet
-        demo, no real money, example refusals have no public receipt.
+        The card carries the name, the pitch, and the honest label: test
+        preview, no real money, example refusals have no public receipt.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={share}>Share / copy link</Button>
