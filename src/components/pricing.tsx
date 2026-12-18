@@ -1,8 +1,8 @@
 /**
  * Pricing: payer subscription only — ₦1,500/month family first,
  * ₦5,000/month business. No percentage fee, no seller transaction
- * fee, no spender fee; the seller bears only her own chosen cash-out
- * cost, shown exact-net before she confirms.
+ * fee, no spender fee; the seller bears only their own chosen cash-out
+ * cost, shown exact-net before they confirm.
  */
 import { DEMO } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/money/format";
@@ -15,8 +15,8 @@ export function Pricing() {
         <Eyebrow>Simple flat pricing</Eyebrow>
         <h2 className="mt-1 text-2xl font-semibold">Who pays what</h2>
         <p className="mt-1 text-sm font-normal text-muted">
-          No seller transaction fee. No spender fee. The seller only bears her own chosen cash-out
-          cost, shown before she confirms.
+          No seller transaction fee. No spender fee. The seller only bears their own chosen cash-out
+          cost, shown before they confirm.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

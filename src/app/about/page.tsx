@@ -2,22 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, Eyebrow, PrimaryLink } from "@/components/ui";
 
-const PITCH =
-  "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof for every payment and refusal.";
+import { BRAND_LINE, BRAND_MECHANISM, BRAND_TITLE } from "@/lib/brand";
+
+const PITCH = BRAND_MECHANISM;
 
 export const metadata: Metadata = {
-  title: "About HouseRules — family spending with rules in the account",
-  description: `${PITCH} #HouseRules #Stellar — Test preview; no real money.`,
+  title: `About ${BRAND_TITLE}`,
+  description: `${PITCH} Test preview; no real money.`,
   openGraph: {
-    title: "HouseRules — no cash, no accusation",
-    description: `${PITCH} #HouseRules #Stellar #FamilyFinance`,
+    title: BRAND_TITLE,
+    description: PITCH,
     type: "website",
     url: "https://houserules-pay.vercel.app/about",
   },
   twitter: {
     card: "summary_large_image",
-    title: "HouseRules — family spending with rules in the account",
-    description: `${PITCH} #HouseRules #Stellar`,
+    title: BRAND_TITLE,
+    description: PITCH,
   },
 };
 
@@ -68,7 +69,7 @@ export default function AboutPage() {
     <div className="space-y-6">
       <div>
         <Eyebrow>About HouseRules</Eyebrow>
-        <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06]">No cash, no accusation</h1>
+        <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06]">{BRAND_LINE}</h1>
         <p className="mt-3 text-lg font-medium leading-relaxed text-pine-dark">{PITCH}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {FIRST_SCREEN.map((item) => (

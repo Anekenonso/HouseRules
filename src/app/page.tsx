@@ -4,6 +4,7 @@ import { Pricing } from "@/components/pricing";
 import { DEMO } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/money/format";
 import { ProofReceipt } from "@/components/proof-receipt";
+import { BRAND_LINE, BRAND_MECHANISM } from "@/lib/brand";
 
 const ROLES = [
   {
@@ -28,13 +29,12 @@ export default function Home() {
     <div className="space-y-6">
       <div className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-center">
         <div>
-          <Eyebrow>Family first</Eyebrow>
+          <Eyebrow>HouseRules · family first</Eyebrow>
           <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06] sm:text-5xl">
-            Spending power, with house rules built in
+            {BRAND_LINE}
           </h1>
           <p className="mt-3 text-base font-normal leading-relaxed text-muted">
-            Only approved sellers, under a cap, revocable instantly — and every payment, including the
-            refused ones, leaves public proof. No cash, no accusation.
+            {BRAND_MECHANISM}
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <PrimaryLink href="/testnet">Open your household</PrimaryLink>

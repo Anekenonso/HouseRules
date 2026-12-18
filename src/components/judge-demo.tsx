@@ -104,7 +104,7 @@ export function JudgeDemo() {
         <p className="mt-1 text-sm text-muted">
           No real money, no bank/OPay payout, no tester rows, and no willingness-to-pay claim.
           Pricing is a payer subscription — ₦1,500/month family, ₦5,000/month business — with no
-          percentage fee; the seller bears only her own cash-out cost, shown before she confirms.
+          percentage fee; the seller bears only their own cash-out cost, shown before they confirm.
         </p>
       </Card>
     </div>
