@@ -15,15 +15,6 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
   );
 }
 
-export function DemoBanner() {
-  return (
-    <p className="flex items-center gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-xs font-medium text-muted">
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-      Demo preview · example figures · no real money · example actions have no public receipt
-    </p>
-  );
-}
-
 export function PrimaryLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className="flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 text-center text-base font-semibold text-white transition-colors hover:bg-pine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine">

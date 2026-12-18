@@ -19,8 +19,8 @@ describe("UI copy", () => {
     assert.ok(layout.includes("<RouteAwareNav />"));
     assert.ok(chrome.includes("return <BottomNav />"));
     assert.ok(!chrome.includes("AppNav"));
-    assert.ok(chrome.includes("Testnet · no real money"));
-    assert.ok(chrome.includes("Demo · no real money"));
+    assert.ok(chrome.includes("Test preview · no real money"));
+    assert.ok(chrome.includes("Example · no real money"));
     const nav = readFileSync("src/components/bottom-nav.tsx", "utf8");
     for (const label of ["Home", "Rules", "Pay", "Seller", "Proof"]) {
       assert.ok(nav.includes(`["${label}",`), `missing ${label} tab`);

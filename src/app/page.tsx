@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, DemoBanner, Eyebrow, PrimaryLink } from "@/components/ui";
+import { Card, Eyebrow, PrimaryLink } from "@/components/ui";
 import { Pricing } from "@/components/pricing";
 import { DEMO } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/money/format";
@@ -26,7 +26,6 @@ const ROLES = [
 export default function Home() {
   return (
     <div className="space-y-6">
-      <DemoBanner />
       <div className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-center">
         <div>
           <Eyebrow>Family first</Eyebrow>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Pricing } from "@/components/pricing";
 import { ProofReceipt } from "@/components/proof-receipt";
-import { Card, DemoBanner, Eyebrow, PrimaryLink } from "@/components/ui";
+import { Card, Eyebrow, PrimaryLink } from "@/components/ui";
 
 const PITCH =
   "HouseRules lets a payer give a family member spending power that can only pay approved sellers, under a cap, revocable instantly — with public proof for every payment and refusal.";
@@ -68,7 +68,6 @@ const ROADMAP = [
 export default function AboutPage() {
   return (
     <div className="space-y-6">
-      <DemoBanner />
       <div>
         <Eyebrow>About HouseRules</Eyebrow>
         <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06]">No cash, no accusation</h1>
