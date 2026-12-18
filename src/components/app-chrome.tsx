@@ -22,7 +22,7 @@ export function AppHeader() {
         <HouseRulesLogo className="h-8 w-8 shrink-0" />
         <span>House<span className="text-pine">Rules</span></span>
       </Link>
-      <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-soft px-2.5 py-1 text-xs font-medium text-[#8a5a00]">{badge}</span>
+      <span className="shrink-0 whitespace-nowrap rounded-md bg-mint px-2.5 py-1 text-xs font-semibold text-pine-dark">{badge}</span>
     </header>
   );
 }

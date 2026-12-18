@@ -67,7 +67,7 @@ export function Button({ variant = "primary", className = "", ...props }: Button
 }
 
 export const inputClass =
-  "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 text-base font-medium text-ink transition-colors placeholder:font-normal placeholder:text-muted/70 focus:border-pine focus:outline-none focus:ring-2 focus:ring-mint";
+  "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 text-base font-medium text-ink transition-colors placeholder:font-normal placeholder:text-muted focus:border-pine focus:outline-none focus:ring-2 focus:ring-mint";
 
 export function Field({
   id,
@@ -102,7 +102,8 @@ export function nowLabel(): string {
   return new Date().toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
 }
 
-const AVATAR_TONES = ["bg-lime", "bg-amber", "bg-[#9fe3c0]", "bg-[#a8d8f0]", "bg-[#f6c1b8]"] as const;
+/* Restrained green-family tints only — amber/blue/pink avatars competed with the lime accent. */
+const AVATAR_TONES = ["bg-lime", "bg-mint", "bg-[#9fe3c0]", "bg-page-2", "bg-card-2"] as const;
 
 /** Pastel initial avatar, as on the mockup's people/seller rows. */
 export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
@@ -117,7 +118,7 @@ export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
 /** Centred approved/refused result panel from the mockup. */
 export function ResultPanel({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
   return (
-    <section aria-live="polite" className={`rounded-2xl border px-5 py-6 text-center [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${ok ? "border-pine bg-mint" : "border-clay bg-clay-soft"}`}>
+    <section aria-live="polite" className={`rounded-2xl border px-5 py-6 text-center [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${ok ? "border-pine bg-card" : "border-clay bg-card"}`}>
       <span aria-hidden="true" className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-white ${ok ? "bg-pine" : "bg-clay"}`}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {ok ? <path d="m5 12 5 5L20 7" /> : <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>}

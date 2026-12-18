@@ -1,9 +1,9 @@
 @import "tailwindcss";
 @theme {
   --color-cream: #f7fbf7;
-  --color-page: #dcefe2;
-  --color-page-2: #c9e6d3;
-  --color-muted: #3d5c4d;
+  --color-page: #eef6f0;
+  --color-page-2: #dcefe2;
+  --color-muted: #2f4f3f; /* secondary text: >=7:1 on page/card/mint (docs/COLOUR-SYSTEM.md) */
   --color-card: #ffffff;
   --color-card-2: #f2f8f3;
   --color-line: #cfe0d4;
@@ -14,7 +14,7 @@
   --color-amber-soft: #fff3d6;
   --color-amber: #ffb43a;
   --color-lime: #c8f169;
-  --color-clay: #c0392b;
+  --color-clay: #a93226; /* danger only; white on clay 6.6:1 */
   --color-clay-soft: #fdecea;
   --font-sans: var(--font-manrope), ui-sans-system, system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-manrope), sans-serif;

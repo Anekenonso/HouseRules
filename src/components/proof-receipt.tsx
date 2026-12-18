@@ -38,7 +38,7 @@ export function ProofReceipt() {
         </div>
       </dl>
       <div className="mt-4 grid gap-3 text-sm font-normal sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-mint p-4">
+        <div className="rounded-xl border border-pine/40 bg-card p-4">
           <h3 className="font-semibold">What this proves</h3>
           <ul className="mt-1.5 list-disc space-y-1 pl-5">
             <li>Money moved, or a submitted payment was refused</li>
@@ -46,7 +46,7 @@ export function ProofReceipt() {
             <li>Amount and destination</li>
           </ul>
         </div>
-        <div className="rounded-xl border border-line bg-clay-soft p-4">
+        <div className="rounded-xl border border-clay/40 bg-card p-4">
           <h3 className="font-semibold">What it does not prove</h3>
           <ul className="mt-1.5 list-disc space-y-1 pl-5">
             <li>Naira landed in a bank / OPay account</li>
