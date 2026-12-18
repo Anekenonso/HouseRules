@@ -8,7 +8,7 @@
  * Locked seller promise (§2A): claim link + fingerprint/PIN enrolment in
  * ~30s (hard limit ~1 min), install nothing, no KYC to RECEIVE, seller
  * holds 0 XLM, sponsored fees/reserves/trustline, exact approved amount
- * in claim balance, seller bears her own chosen exit fee, HouseRules
+ * in claim balance, seller bears their own chosen exit fee, HouseRules
  * adds no exit fee and no percentage anywhere. Claim balance is dollars
  * on-chain — never described as naira in a bank/OPay account.
  *

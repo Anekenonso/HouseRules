@@ -2,17 +2,17 @@
   <img src="public/logo.svg" alt="HouseRules logo" width="112" height="112" />
 </p>
 
-# HouseRules — family spending with the rules in the account
+# HouseRules
 
-> **HouseRules lets a payer give a family member spending power that
-> can only pay approved sellers, under a cap, revocable instantly —
-> with public proof for every payment and refusal.**
+> **No cash, no accusation.**
 >
-> #HouseRules #Stellar #FamilyFinance
+> A payer gives a family member spending power that can only pay
+> approved sellers, under a cap, revocable instantly — with public
+> proof for every payment and refusal.
 
 **Live (Stellar testnet):** https://houserules-pay.vercel.app ·
 [Real testnet household](https://houserules-pay.vercel.app/testnet) ·
-[Guided demo](https://houserules-pay.vercel.app/demo) ·
+[Guided example](https://houserules-pay.vercel.app/demo) ·
 [Proof](https://houserules-pay.vercel.app/proof) ·
 [About — what it is, who it is for, and how it works](https://houserules-pay.vercel.app/about)
 
@@ -21,7 +21,7 @@ account itself. **Who:** a payer abroad or across town, a trusted
 family spender at home, and the sellers they already use. **How:**
 the payer approves sellers and sets a cap; the spender pays within
 those rules; approved and submitted refused payments leave checkable
-proof. No cash, no accusation.
+proof.
 
 ## The problem
 
@@ -36,13 +36,17 @@ spender pays within those rules, and both sides see the same record.
 Family first; household staff and SME runners follow on the same ruled
 account. The payer pays a monthly subscription (₦1,500 family / ₦5,000
 business anchors). There is no percentage or per-payment fee, from
-anyone. A seller bears her own chosen cash-out fee, with the exact net
-shown before she confirms.
+anyone. A seller bears their own chosen cash-out fee, with the exact net
+shown before they confirm.
 
 **Status: Stellar testnet. No real money.** `/testnet` runs the real
-household flow with test USDC after migration; demo figures elsewhere
-are examples, simulated refusals have no hash, and nothing here claims
-naira landed in a bank/OPay account. See Honest labels and UNVERIFIED.
+household flow with test USDC; the full sequence (passkey/PIN enrol,
+invites, seller trustline, deploy + fund, approved payments, recorded
+unapproved/over-cap refusals, pause/resume/revoke) was proven on a real
+phone on 2026-12-16, with 7 proof rows on `/proof`. Figures elsewhere
+are examples, example refusals have no public receipt, and nothing here
+claims naira landed in a bank/OPay account. See Honest labels and
+UNVERIFIED.
 
 **Frozen production origin (2026-12-15, before tester enrolment):**
 https://houserules-pay.vercel.app — passkey RP ID
@@ -52,7 +56,7 @@ real testers.
 ## Judge path (60 seconds, zero secrets)
 
 Live: open the [real testnet household](https://houserules-pay.vercel.app/testnet)
-or [guided demo](https://houserules-pay.vercel.app/demo),
+or [guided example](https://houserules-pay.vercel.app/demo),
 then [proof](https://houserules-pay.vercel.app/proof), then
 [about](https://houserules-pay.vercel.app/about). No account, no keys,
 no wallet needed.
@@ -65,12 +69,12 @@ npx -y pnpm@12.29.0 install --frozen-lockfile
 npx -y pnpm@12.29.0 dev
 ```
 
-1. Open `/demo` — guided seven-step walkthrough (payer rules →
-   approved pay → unapproved refused → over-cap refused → pause →
-   seller claim/exit → proof).
-2. Open `/proof` — archived testnet spike hashes with explorer links,
-   kept separate from this session's hashless simulated rows.
-   Share/download the share card from here.
+1. Open `/demo` — guided example (payer rules → approved pay →
+   unapproved refused → over-cap refused → pause → seller
+   claim/exit → proof).
+2. Open `/proof` — real household receipts first (7 rows incl.
+   server-decoded 4108/3221 refusals), earlier spike rows next,
+   example activity last. Share/download the share card from here.
 3. Read the evidence: `docs/SPIKE-EVIDENCE.md`,
    `docs/USDC-BYPASS-EVIDENCE.md`, `docs/KIT-SIGNING.md`,
    `docs/GATE-STATUS.md`.
@@ -98,7 +102,7 @@ balances unchanged, Horizon-verified. Full set in
 Bypass attempts (approve, transfer_from, burn, second token, muxed
 mismatch, spender admin attempts, expired-auth replay) were also
 submitted and refused on-chain; see `docs/USDC-BYPASS-EVIDENCE.md`.
-Simulated refusals in the demo have no hash and are never pitched as
+Example refusals have no public receipt and are never pitched as
 rejection proof.
 
 ## Routes
@@ -108,9 +112,8 @@ rejection proof.
 proof limits, roadmap ·
 `/payer` + `/payer/rules` · `/spender` + `/spender/pay` (approved /
 unapproved / over-cap / paused states) · `/seller/claim` +
-`/seller/exit` (exact net shown; ₦10,000 − ₦200 = ₦9,800 is a mock
-figure, not a live quote) · `/proof` honest receipt + share card ·
-`/demo` guided judge flow.
+`/seller/exit` (example cash-out figures only; payout not live) ·
+`/proof` real receipts first + share card · `/demo` guided example.
 
 APIs (testnet only): `/api/testnet/*` household/invite/activate/
 payment/admin/seller-trustline flow (`docs/TESTNET-REAL-FLOW.md`),
@@ -118,7 +121,7 @@ payment/admin/seller-trustline flow (`docs/TESTNET-REAL-FLOW.md`),
 envelopes, idempotent), `GET /api/proof` (public), `POST /api/proof`
 and `POST /api/alerts` (Bearer `API_WRITE_TOKEN` required in
 production). Stores are DB-backed when `DATABASE_URL` is set
-(`storeMode: "database"`), otherwise labelled in-memory demo stores.
+(`storeMode: "database"`), otherwise labelled in-memory example stores.
 
 ## How it works
 
@@ -144,7 +147,7 @@ flowchart LR
   pre-signed envelopes, cannot move principal or alter signed auth,
   never double-pays on retry.
 - **Proof** (`src/lib/proof/`): recorded rows require a real 64-hex
-  hash; simulated rows must have `txHash: null` and are excluded from
+  hash; example rows must have `txHash: null` and are excluded from
   the recorded count. Every row states what it proves and does not.
 - **Auth**: passkey enrolment/signing with device-key plus PIN
   fallback, ready for real-phone testing under the frozen origin
@@ -156,7 +159,7 @@ flowchart LR
 `src/lib/core/` domain rules · `src/lib/stellar/` signing and relayer ·
 `src/lib/proof/` proof archive · `src/lib/db/` DB-backed stores ·
 `contracts/` Soroban policies and ruled account · `docs/` evidence,
-gate status, deployment, demo and submission runbooks · `tests/` unit
+gate status, deployment, brand, demo and submission runbooks · `tests/` unit
 tests. Commits are atomic per step so a problem can be traced to the
 change that introduced it.
 
@@ -185,27 +188,27 @@ real people, or willingness to pay.
 
 ## UNVERIFIED
 
-WebAuthn payment/admin signing from a real phone, full deployed
-household activation/payment sequence, roster/dignity/price gate,
-live exact-net seller bank/OPay exit, CCTP measured transfer, VTpass
-account/float/KYC, tester proof, willingness to pay, mainnet dust.
-Database mode and relayer configuration were live-verified
-2026-12-16; migration `0001` must still be applied for `/testnet`.
-Testnet only; no mainnet or tester money until the
-gate closes (`docs/GATE-STATUS.md`, `docs/DEPLOYMENT.md`). No secrets,
-no agent instruction files, and no workflow files in this repo.
+Roster/dignity/price gate, live exact-net seller bank/OPay exit
+(Palremit Tier 1 / Stellar USDC deposit check pending; Busha fallback),
+CCTP measured transfer, VTpass account/float/KYC, tester proof with
+repeat payments, willingness to pay, mainnet dust. Database mode,
+relayer configuration, migrations and the full real-phone household
+sequence were live-verified 2026-12-16. Testnet only; no mainnet or
+tester money until the gate closes (`docs/GATE-STATUS.md`,
+`docs/DEPLOYMENT.md`). No secrets, no agent instruction files, and no
+workflow files in this repo. Brand and name checks: `docs/BRAND.md`.
 
 ## Roadmap
 
 Spike gate (testnet policy rejection — done, evidence archived) →
 core payment/refusal/revoke (done) → deployment readiness: DB-backed
 stores, write auth, judge path (done) → live testnet origin frozen
-(done) → real testnet household flow (implemented; migration + phone
-sequence pending) → gate: roster, real-phone proof, exact-net exit → seller
-claim + proven exit → tester proof with repeat payments → judge demo
-+ proof bundle → informal-seller partner payout phase two →
-household staff and SME runner plans on the same ruled account.
+(done) → real testnet household flow (done on a real phone,
+2026-12-16) → gate: roster, exact-net exit → seller claim + proven
+exit → tester proof with repeat payments → demo video + proof bundle
+→ informal-seller partner payout phase two → household staff and SME
+runner plans on the same ruled account.
 
 ## Licence
 
-To be added by the project owner before submission.
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Okenwa Kenneth Nonso.

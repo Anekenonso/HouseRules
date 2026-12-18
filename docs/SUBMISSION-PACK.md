@@ -7,9 +7,10 @@ and literal; refresh every number from the live product on the day.
 
 ## Fields (draft, verify before paste)
 
-- Project name + one-line pitch: HouseRules — family spending power
-  with the rules in the account: approved sellers, a cap, instant
-  revoke, public proof for every payment and refusal.
+- Project name + one-line pitch: HouseRules — No cash, no
+  accusation. A payer gives a family member spending power that can
+  only pay approved sellers, under a cap, revocable instantly, with
+  public proof for every payment and refusal.
 - Problem / who: payer delegating household spending without cash or
   accusation; family first, household staff and SME runners follow.
 - How it works: payer-owned ruled smart account, spender delegate,
@@ -29,7 +30,7 @@ and literal; refresh every number from the live product on the day.
 ## Honest labels (must appear)
 
 - Claim balance is not bank/OPay naira; partner payout pending.
-- Simulated refusals have no hash; recorded refusals are submitted
+- Example refusals have no public receipt; recorded refusals are submitted
   failed transactions (fee charged, balances unchanged).
 - Seeded vs testers' own money disclosed per proof row.
 - Unfinished/mocked/pending parts listed; unaudited custom policy
@@ -39,7 +40,7 @@ and literal; refresh every number from the live product on the day.
 
 ## Pre-submit checklist
 
-- [ ] README judge path, roadmap before licence, share card live.
+- [ ] README judge path, roadmap before licence (MIT, LICENSE file), share card live.
 - [ ] Tracked tree audited: no `AGENTS.md`, internal notes, secrets.
 - [ ] Numbers reconciled across video/README/submission/live app.
 - [ ] Every proof hash clicked through to explorer.

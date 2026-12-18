@@ -103,7 +103,7 @@ export const sellers = pgTable(
     /** Payable ceiling while cooling (first-payment cap). */
     firstPaymentCapKobo: bigint("first_payment_cap_kobo", { mode: "number" }).notNull(),
     coolingUntil: timestamp("cooling_until", { withTimezone: true }).notNull(),
-    /** Claim enrolment completed (seller holds her own key; no secret stored). */
+    /** Claim enrolment completed (seller holds their own key; no secret stored). */
     claimEnrolled: boolean("claim_enrolled").notNull().default(false),
     claimAddress: text("claim_address"),
     signerKind: text("signer_kind").$type<"passkey" | "pin-ed25519">(),

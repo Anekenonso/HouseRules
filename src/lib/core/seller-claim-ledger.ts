@@ -1,11 +1,11 @@
 /**
  * Seller claim balance ledger.
  *
- * A seller's claim balance is dollars (testnet USDC) in her own on-chain
+ * A seller's claim balance is dollars (testnet USDC) in their own on-chain
  * claim address — never naira in a bank/OPay account, and the platform
  * cannot move it. This ledger is the app-side accounting mirror: credits
  * land only from confirmed on-chain payments (hash required), exits are
- * initiated by the seller, and the seller bears her own chosen exit fee.
+ * initiated by the seller, and the seller bears their own chosen exit fee.
  * HouseRules adds no exit fee and no percentage anywhere.
  *
  * Pure and immutable like the household machine; entries are idempotent
@@ -128,7 +128,7 @@ export function creditClaim(
 /**
  * Seller exits some or all of her balance. She bears the exit fee of the
  * route she chose; exact net = gross - fee, computed in integer kobo and
- * shown before she confirms. HouseRules fee is always 0.
+ * shown before they confirm. HouseRules fee is always 0.
  */
 export function exitClaim(
   ledger: SellerClaimLedger,
