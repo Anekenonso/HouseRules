@@ -183,3 +183,5 @@ Nothing below is done by merging this package:
    the existing gate checklist (`docs/GATE-CHECKLIST.md`) — this
    package closes the contracts/verifier/TTL/sponsored-claim slice,
    not the roster, phone-matrix, or willingness-to-pay gates.
+
+<!-- preview retrigger 2026-12-19: Neon preview branches cleaned -->
