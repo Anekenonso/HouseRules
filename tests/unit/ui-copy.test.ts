@@ -19,8 +19,11 @@ describe("UI copy", () => {
     assert.ok(layout.includes("<RouteAwareNav />"));
     assert.ok(chrome.includes("return <BottomNav />"));
     assert.ok(!chrome.includes("AppNav"));
-    assert.ok(chrome.includes("Test preview · no real money"));
-    assert.ok(chrome.includes("Example · no real money"));
+    // Badge wording is gated on the mainnet env in one module; the
+    // header must read it from there, never hard-code real-money copy.
+    assert.ok(chrome.includes("NETWORK_LABELS.badge"));
+    assert.ok(chrome.includes("NETWORK_LABELS.demoBadge"));
+    assert.ok(!chrome.includes("Live · real money"));
     const nav = readFileSync("src/components/bottom-nav.tsx", "utf8");
     for (const label of ["Home", "Rules", "Pay", "Seller", "Proof"]) {
       assert.ok(nav.includes(`["${label}",`), `missing ${label} tab`);
@@ -31,6 +34,10 @@ describe("UI copy", () => {
     assert.ok(nav.includes('["Seller", "/testnet#seller-claim"]'));
     assert.ok(!nav.includes('"Household"'));
     assert.ok(!nav.includes('"Demo"'));
+    // Nav never routes into the guided-example screens.
+    for (const demoRoute of ['"/payer/rules"', '"/spender/pay"', '"/seller/claim"']) {
+      assert.ok(!nav.includes(demoRoute), `nav still routes to ${demoRoute}`);
+    }
   });
 
   it("keeps surviving jargon out of user-facing copy", () => {
