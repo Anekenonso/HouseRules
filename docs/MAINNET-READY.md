@@ -82,3 +82,5 @@ stays testnet until the env sheet below is applied at migration.
 5. First-household rehearsal: payer deposit lands, approved payment,
    unapproved probe (mainnet probe pays the recipient-guard contract —
    verify 4108 on first run), over-cap probe, seller exit exact net.
+
+Checks 2026-12-19 on this tree: lint 0 errors, typecheck clean, 280 unit tests pass, production build pass.
