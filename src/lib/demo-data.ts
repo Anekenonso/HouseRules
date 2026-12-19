@@ -96,6 +96,20 @@ export const ARCHIVED_PROOF = [
     outcome: "refused" as const,
     hash: "f1bb4a7088b18538480fad9169d113aa3d40c0a848c56d26e1816f70020c867e",
   },
+  {
+    id: "spike-paused",
+    label: "Pay while paused",
+    detail: "Spender tried to pay while paused — refused (3016), balances unchanged.",
+    outcome: "refused" as const,
+    hash: "2b97cbbb360844b37f6242bdae47011df64550586a9e4c30f21e14036631226f",
+  },
+  {
+    id: "spike-revoked",
+    label: "Pay after revoke",
+    detail: "Spender tried to pay after revoke — refused (3000), balances unchanged.",
+    outcome: "refused" as const,
+    hash: "c5ea9e6b9420b63493a3795d26786c8706e28ce3e708205427418d81f814df9b",
+  },
 ] as const;
 
 /**

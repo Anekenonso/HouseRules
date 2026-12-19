@@ -16,7 +16,7 @@ import {
   DbIdempotencyRegistry,
   DbProofStore,
 } from "@/lib/db/stores";
-import { InMemoryAlertStore, type AlertStore } from "@/lib/proof/alerts";
+import { InMemoryAlertStore, recordAlert, type AlertStore } from "@/lib/proof/alerts";
 import { InMemoryProofStore, type ProofStore } from "@/lib/proof/archive";
 import { activeNetwork } from "@/lib/stellar/network";
 import {
@@ -207,6 +207,28 @@ export function networkGuard(): NextResponse | null {
       error instanceof Error ? error.message : "network is misconfigured",
     );
   }
+}
+
+/** Shared relayer alert sink: DB store + optional webhook. */
+export function alertSink(stores: { alertStore: AlertStore }) {
+  return (event: {
+    type: "relayer_failure" | "refusal" | "budget" | "system";
+    severity: "info" | "warn" | "critical";
+    code: string;
+    txHash?: string;
+    refusalCode?: number;
+  }) => {
+    void recordAlert(
+      {
+        type: event.type,
+        severity: event.severity,
+        code: event.code,
+        txHash: event.txHash,
+        refusalCode: event.refusalCode,
+      },
+      { store: stores.alertStore, webhookUrl: process.env.ALERT_WEBHOOK_URL },
+    ).catch(() => undefined);
+  };
 }
 
 /** @deprecated Use networkGuard; kept for consolidation with PR #36. */

@@ -12,7 +12,7 @@ import {
   TRUSTLINE_NEXT_STEP,
 } from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
-import { apiStores, clientBucket, errorJson, json, readJsonBody, networkGuard } from "../../_shared";
+import { alertSink, apiStores, clientBucket, errorJson, json, readJsonBody, networkGuard } from "../../_shared";
 import { database, requireActor } from "../_shared";
 
 export const runtime = "nodejs";
@@ -138,6 +138,7 @@ export async function POST(request: Request) {
         registry: stores.registry,
         budget: stores.budget,
         rateLimiter: stores.rateLimiter,
+        onAlert: alertSink(stores),
       },
       clientBucket(request, "payment"),
     );

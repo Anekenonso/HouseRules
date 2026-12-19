@@ -29,15 +29,25 @@ describe("UI copy", () => {
       assert.ok(nav.includes(`["${label}",`), `missing ${label} tab`);
     }
     // Household routes keep the same five tabs, anchored into sections.
-    assert.ok(nav.includes('["Rules", "/testnet#payer-controls"]'));
-    assert.ok(nav.includes('["Pay", "/testnet#pay-approved-seller"]'));
-    assert.ok(nav.includes('["Seller", "/testnet#seller-claim"]'));
+    assert.ok(nav.includes('["Rules", "/household#payer-controls"]'));
+    assert.ok(nav.includes('["Pay", "/household#pay-approved-seller"]'));
+    assert.ok(nav.includes('["Seller", "/household#seller-claim"]'));
     assert.ok(!nav.includes('"Household"'));
     assert.ok(!nav.includes('"Demo"'));
     // Nav never routes into the guided-example screens.
     for (const demoRoute of ['"/payer/rules"', '"/spender/pay"', '"/seller/claim"']) {
       assert.ok(!nav.includes(demoRoute), `nav still routes to ${demoRoute}`);
     }
+  });
+
+  it("homepage is the real product — no dummy/example/testnet copy", () => {
+    const home = readFileSync("src/app/page.tsx", "utf8");
+    for (const dummy of ["Example", "example", "testnet", "Testnet", "dummy", "DEMO", "guided"]) {
+      assert.ok(!home.includes(dummy), `homepage still contains ${dummy}`);
+    }
+    assert.ok(home.includes("Open your household"));
+    const chrome = readFileSync("src/components/app-chrome.tsx", "utf8");
+    assert.ok(chrome.includes('pathname === "/"'), "homepage must carry no dummy badge");
   });
 
   it("keeps surviving jargon out of user-facing copy", () => {

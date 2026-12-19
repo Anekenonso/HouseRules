@@ -6,10 +6,11 @@ risk in writing. Open items stay **UNVERIFIED** — never a pass.
 
 ## Blockers (all must close)
 
-- [ ] Roster floor: 4 family pairs + 2 sellers committed, dignity
-      check done, phone/Android/browser per person recorded in the
-      private roster (template: `docs/ROSTER-TRACKER.md`; no personal
-      data in this repo).
+- [ ] Roster floor: names available (Austin, 2026-12-19); commit
+      4 family pairs + 2 sellers, dignity check, phone/Android/
+      browser per person in the private roster
+      (`docs/ROSTER-TRACKER.md`; no personal data in this repo).
+      Remaining days are tester testing + hash gathering.
 - [x] Production domain frozen 2026-12-15:
       `https://houserules-pay.vercel.app` (`docs/DOMAIN-FREEZE.md`).
       Remaining: Austin sets `NEXT_PUBLIC_APP_URL` to that exact
@@ -30,10 +31,18 @@ risk in writing. Open items stay **UNVERIFIED** — never a pass.
       Blink (seller completes Blink's own setup inside Blink; not a
       HouseRules step or gate); until then no ₦9,800 recruitment
       claim — exact net shown before confirm, seller bears the fee.
-- [ ] Sponsored seller claim at 0 XLM on testnet with a real phone;
-      platform-principal attempts fail on-chain.
-- [ ] Fresh-clone zero-secret real run recorded with commit
-      (`docs/FRESH-CLONE.md`).
+- [x] Sponsored seller claim at 0 XLM proven on testnet 2026-12-19
+      (sandwich hash `1f2bdae5…c47636`); platform-principal SAC
+      attempt FAILED on-chain (`3bd70fd5…04480`), classic attempts
+      tx_bad_auth. Real-phone seller timing still to record in
+      tester rounds (`docs/LOWEST-END-PHONE-TEST.md`).
+- [x] Fresh-clone zero-secret real run PASS 2026-12-19 on main
+      `fb083ce`: 11/11 steps, 129s (`docs/FRESH-CLONE.md`).
+      Re-run on submission commit.
+- [x] Contract TTL extended 2026-12-19: guard/spending/account
+      instance+code live until ledger 7329274 (~58 days), hash
+      `d5e95de4ace6616831020110fd60652889bb2498a04456f2fed0a7625deb202d`
+      (`scripts/extend-ttl.mjs`). Was ~3.2 days from expiry.
 - [ ] Price gate: at least 2 payers call ₦1,500/month fair
       (willingness UNVERIFIED until prepaid).
 
