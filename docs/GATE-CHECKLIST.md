@@ -21,9 +21,15 @@ risk in writing. Open items stay **UNVERIFIED** — never a pass.
       Partial 2026-12-16: payer passkey enrol/sign + PIN fallback
       (weak/wrong PIN refused) PASS on one real phone, model unknown;
       lowest-end status + WhatsApp handoff still UNVERIFIED.
-- [ ] Live Busha exact-net exit rehearsal recorded
-      (`docs/BUSHA-EXIT-REHEARSAL.md`); until then no bank-payout or
-      ₦9,800 recruitment claim — claim balance is the only claim.
+- [x] Interim exact-net exit route recorded: Blink, 2026-12-10,
+      9 Stellar USDC → ₦13,015.97 OPay, fees ₦187.03, hash
+      `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2` (`docs/EXIT-QUOTE.md`).
+      Palremit pending; Busha fallback
+      (`docs/BUSHA-EXIT-REHEARSAL.md`).
+- [ ] Blink seller setup/KYC constraints verified (setup time,
+      verification, limits) + one HouseRules seller cash-out through
+      Blink; until then no ₦9,800 recruitment claim — exact net shown
+      before confirm, seller bears the fee.
 - [ ] Sponsored seller claim at 0 XLM on testnet with a real phone;
       platform-principal attempts fail on-chain.
 - [ ] Fresh-clone zero-secret real run recorded with commit

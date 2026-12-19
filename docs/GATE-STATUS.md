@@ -1,4 +1,4 @@
-# HouseRules spike gate status (updated 2026-12-18)
+# HouseRules spike gate status (updated 2026-12-19)
 
 Testnet only. No tester money before the gate passes. This doc is the
 honest ledger: closed items link evidence, open items stay UNVERIFIED.
@@ -38,9 +38,17 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
   holds 0 XLM) + smart-passkey variant, sequencing guards, platform
   cannot-move-principal op allowlist, exact-net arithmetic refusing
   unquoted/expired rates. `src/lib/seller/claim.ts`, `docs/SELLER-CLAIM.md`.
-- **Exact-net exit research** — Busha only direct Stellar-USDC→NGN
-  candidate; NGN withdrawal ₦107.50 doc-verified, sell spread/minimums/
-  KYC/memo UNVERIFIED. `docs/EXIT-QUOTE.md`. No bank-payout claim yet.
+- **Interim exact-net exit route (Blink, proven 2026-12-10)** —
+  9 Stellar USDC → ₦13,015.97 OPay; platform fee ₦132.03 + transfer
+  fee ₦55.00 = ₦187.03; hash
+  `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`; receipt screenshots
+  reviewed 2026-12-19. Exact net shown before confirm; seller bears
+  the fee, HouseRules adds none. Palremit pending until Austin's
+  account issue is sorted; Busha is the fallback (NGN withdrawal
+  ₦107.50 doc-verified, sell spread/minimums/KYC/memo UNVERIFIED).
+  `docs/EXIT-QUOTE.md`. This proves the route for Austin's own USDC,
+  not yet a HouseRules seller cash-out; Blink seller setup/KYC
+  constraints stay UNVERIFIED below.
 - **External Ed25519 signer spike (2026-12-16)** — payer + spender
   External Ed25519 signers deployed/funded/paid through the HouseRules
   WASM on testnet; hashes in `docs/TESTNET-REAL-FLOW.md`. WebAuthn
@@ -69,11 +77,11 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
    created, invites, seller trustline, deploy + fund 10 test USDC,
    approved payments, genuine server-decoded 4108/3221 recorded
    refusals, pause/resume/revoke; 7 proof rows.
-4. Live exact-net seller exit rehearsal before any bank-payout
-   recruitment claim. Palremit Tier 1 verification finalising
-   (2026-12-18); next step is the Stellar USDC deposit screen
-   screenshot before sending anything. Busha is the fallback.
-   **Austin TODO.**
+4. ~~Live exact-net seller exit rehearsal~~ — route proven via Blink
+   2026-12-10 (see above). Remaining: Blink seller setup/KYC
+   constraints (time, verification, limits) and one HouseRules
+   seller cash-out through Blink before recruiting sellers on bank
+   payout. Palremit pending; Busha fallback. **Austin TODO.**
 5. Sponsored seller claim at 0 XLM on testnet with a real phone;
    platform-principal attempts failing on-chain.
 6. Fresh-clone zero-secret real run (CI/manual) recorded with commit.
