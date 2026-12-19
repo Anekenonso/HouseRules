@@ -47,6 +47,8 @@ Verified in the authoring environment (2026-12-19, testnet):
   link, hence deploy-time extension + keeper.
 - Deploy script dry-run plan + mainnet guard refusal; script syntax
   checks (`bash -n`, `node --check`).
+- App production build (`pnpm build`) on the merged-with-main tree,
+  verified locally 2026-12-19 (this PR touches no app code).
 
 **UNVERIFIED** (no Rust/Stellar toolchain in authoring
 environment): contract build/test/clippy/fmt including the two new
