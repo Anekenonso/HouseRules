@@ -8,21 +8,19 @@
 >
 > A payer gives a family member spending power that can only pay
 > approved sellers, under a cap, revocable instantly — with public
-> proof for every payment and refusal.
+> proof for every submitted payment and refusal.
 
 **Live app:** https://houserules-pay.vercel.app ·
-[Open your household](https://houserules-pay.vercel.app/testnet) ·
+[Open your household](https://houserules-pay.vercel.app/household) ·
 [Proof](https://houserules-pay.vercel.app/proof) ·
-[About](https://houserules-pay.vercel.app/about) ·
-[Guided example](https://houserules-pay.vercel.app/demo) (clearly
-separated; no real money)
+[About — what it is, who it is for, and how it works](https://houserules-pay.vercel.app/about)
 
 **What:** delegated household spending with the rules enforced by the
 account itself. **Who:** a payer abroad or across town, a trusted
 family spender at home, and the sellers they already use. **How:**
 the payer approves sellers and sets a cap; the spender pays within
-those rules; approved and submitted refused payments leave checkable
-proof.
+those rules; approved payments and submitted refusals leave checkable
+public proof.
 
 ## The problem
 
@@ -35,71 +33,86 @@ the account: the payer sets approved sellers and a cap once, the
 spender pays within those rules, and both sides see the same record.
 
 Family first; household staff and SME runners follow on the same ruled
-account.
+account. The payer pays a monthly subscription (₦1,500 family / ₦5,000
+business). There is no percentage or per-payment fee, from anyone. A
+seller bears their own chosen cash-out fee, with the exact net shown
+before they confirm.
 
-## Pricing — who pays what
+## Why the account itself enforces the rules
 
-The payer pays a monthly subscription: **₦1,500/month family,
-₦5,000/month business**. That subscription is how HouseRules earns.
-There is no percentage or per-payment fee, from anyone; the spender is
-free and the seller pays no monthly fee.
+A normal app database can only promise the cap and the approved list —
+whoever controls the server can change both. In HouseRules the rules
+live in the payer's Stellar smart account: the spender is a delegate
+signer on a token-only context rule carrying a spending-limit policy
+and a custom approved-seller policy. A payment outside the rules is
+refused by the account, submitted as a real failed transaction with a
+public receipt, and balances do not move. The payer alone can change
+sellers, pause, or revoke; the platform relayer pays fees only and
+cannot move principal or alter signed authorisation. Sellers receive
+into a sponsored claim account they control with their own phone key
+and hold 0 XLM; cash-out to naira runs through a recommended
+simple-KYC withdrawal app (Blink today), exact net shown before
+confirm, seller bears the fee.
 
-The seller bears the Blink exit fee when they cash out, and
-HouseRules adds none; the exact net they receive is shown before they
-confirm. We only recommend simple-KYC withdrawal apps — the seller
-does their own setup and KYC inside that app. Money waiting for a
-seller is dollars in their HouseRules balance, not naira in a bank or
-OPay account until they cash out.
+## Status
 
-## Status today — plainly marked
+The live deployment runs the complete household flow — passkey/PIN
+enrolment, invites, sponsored seller claim, ruled-account deploy and
+funding, approved payments, recorded unapproved/over-cap refusals,
+pause/resume/revoke — proven end to end on a real phone on
+2026-12-16. It currently runs on the Stellar test network with test
+USDC, so no real money moves yet. **Mainnet launch is pending founder
+approval and funding** (contract deployment, relayer/sponsor funding,
+and tester-money caps — see `docs/MAINNET-READINESS.md`); nothing in
+this repo claims mainnet is live.
 
-HouseRules is a **test preview today: no real money has moved through
-the live app yet.** The household flow (passkey/PIN enrol, invites,
-seller readiness, deploy + fund, approved payments, recorded
-unapproved/over-cap refusals, pause/resume/revoke) was proven end to
-end on a real phone on 2026-12-16, with 7 proof rows on `/proof`,
-using test value. Real-money wording in the app is gated on the
-mainnet environment (`NEXT_PUBLIC_STELLAR_NETWORK="public"`, set only
-as part of the mainnet migration once mainnet is actually live — see
-`src/lib/network-labels.ts`); until then every label says test
-preview, and archived test receipts keep their test labels forever.
+Seller cash-out route: Blink. A completed exit on 2026-12-10 took
+9 Stellar USDC to ₦13,015.97 in OPay (fees ₦187.03; hash
+`da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`).
+That proves the route; a HouseRules seller cash-out through Blink is
+recorded during tester rounds. Palremit is pending, Busha is the
+fallback. Only simple-KYC withdrawal apps are ever recommended, and
+the seller completes that app's own setup themselves.
 
-The interim seller-exit route is Blink: a completed exit on
-2026-12-10 took 9 Stellar USDC to ₦13,015.97 in OPay (fees ₦187.03;
-hash `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`).
-That proves the route for Austin's own USDC, not yet a HouseRules
-seller cash-out. See Honest labels and UNVERIFIED.
-
-**Frozen production origin (2026-12-15, before tester enrolment):**
+**Frozen production origin (2026-12-15):**
 https://houserules-pay.vercel.app — passkey RP ID
 `houserules-pay.vercel.app`. Preview deployment URLs must never enrol
 real testers.
 
-## See it in 60 seconds (zero secrets)
+## Run it
 
-Open the [household](https://houserules-pay.vercel.app/testnet), then
-[proof](https://houserules-pay.vercel.app/proof), then
-[about](https://houserules-pay.vercel.app/about). The
-[guided example](https://houserules-pay.vercel.app/demo) is a separate
-walkthrough with example figures and no public receipts. No account,
-no keys, no wallet needed to look.
+Live, no account or keys needed: [home](https://houserules-pay.vercel.app),
+then [proof](https://houserules-pay.vercel.app/proof), then
+[about](https://houserules-pay.vercel.app/about), then
+[your household](https://houserules-pay.vercel.app/household).
 
-Locally:
+Locally, zero secrets:
 
 ```bash
-node --version   # engines: Node 24.x; .nvmrc pins 24.24.0
+git clone https://github.com/Anekenonso/HouseRules.git
+cd HouseRules
+node --version   # Node 24.x; .nvmrc pins 24.24.0
 npx -y pnpm@12.29.0 install --frozen-lockfile
 npx -y pnpm@12.29.0 dev
+# open http://localhost:3000
 ```
 
-Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
-(use `npx -y pnpm@12.29.0 <cmd>` where pnpm is not installed).
-Fresh-clone criteria: `docs/FRESH-CLONE.md`. Demo video script:
-`docs/DEMO-SCRIPT.md`. Deployment runbook: `docs/DEPLOYMENT.md`.
+Checks: `npx -y pnpm@12.29.0 lint`, `typecheck`, `test`, `build`.
+Contracts: `cargo test --workspace` (Rust 1.100.1, soroban-sdk
+28.0.0, stellar-accounts 0.8.0). Fresh-clone record and criteria:
+`docs/FRESH-CLONE.md`.
 
-Note: the scaffold was built on Node 24.22.1; `.nvmrc` pins 24.24.0.
+Environment variables are all optional for the local run. Without
+`DATABASE_URL` (or the `HOUSERULES_DB_`-prefixed Neon pair) stores are
+in-memory and labelled as such; without `RELAYER_SECRET_KEY` /
+`SPONSOR_SECRET_KEY` the household flow cannot submit transactions;
+without `API_WRITE_TOKEN`, proof/alert writes are refused in
+production. Local `/proof` therefore does not show the production
+receipt rows — those live in the production database and are visible
+on the live proof page. Secrets belong in the deployment platform
+only, never in this repo.
 
-## Evidence (archived test receipts)
+## Evidence
 
 Submitted-failure refusals are real failed transactions: fee charged,
 balances unchanged, Horizon-verified. Full set in
@@ -112,28 +125,37 @@ balances unchanged, Horizon-verified. Full set in
 | Over cap | Refused (3221) | `f1bb4a7088b18538480fad9169d113aa3d40c0a848c56d26e1816f70020c867e` |
 | Pay while paused | Refused (3016) | `2b97cbbb360844b37f6242bdae47011df64550586a9e4c30f21e14036631226f` |
 | Pay after revoke | Refused (3000) | `c5ea9e6b9420b63493a3795d26786c8706e28ce3e708205427418d81f814df9b` |
+| Sponsored seller claim (0 XLM) | Success | `1f2bdae5018a3b578ecc9e03e5c6901e8cfc589278885745226b456bcfc47636` |
+| Platform tries to move seller principal | Refused on-chain | `3bd70fd5db19b6b22e968ff5197165b24a32b913b464ba10051104e91ae04480` |
+
+Household proof rows: 4 rule-proving rows (2 approved payments +
+server-decoded 4108/3221 refusals) headline the proof page. Three
+earlier submitted attempts failed before the guard ran; they are
+shown separately as undecided and never counted as rule proof.
+
+Contract IDs (Stellar test network): recipient guard
+`CB35EQNL2TBNADVRKGUQC7UD35DAGKBALCNAVWVI756WK3KT5ZHD54CB`,
+spending limit
+`CCC4SB7Q64CR6UBKZ2VW4BQCPZJBER6CZONRMBNVHX6DP2LVUJ3AJZ3Q`,
+USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
 
 Bypass attempts (approve, transfer_from, burn, second token, muxed
 mismatch, spender admin attempts, expired-auth replay) were also
 submitted and refused on-chain; see `docs/USDC-BYPASS-EVIDENCE.md`.
-Guided-example refusals have no public receipt and are never pitched
-as rejection proof.
 
 ## Routes
 
-`/` home + pricing · `/testnet` household + invite flow ·
-`/about` one-line pitch, what/who/how, rules, proof limits, roadmap ·
-`/proof` receipts first + share card · `/demo` guided example
-(separate surface; example figures only, badged as such, as are the
-`/payer`, `/spender` and `/seller` example screens it links to).
+`/` home + pricing · `/household` household + invite flow ·
+`/about` what/who/how, rules, proof limits, roadmap ·
+`/proof` receipts first + share card · `/enrol` phone enrolment.
+Walkthrough surfaces for payer/spender/seller live under
+`/payer`, `/spender`, `/seller`, `/demo`.
 
-APIs: `/api/testnet/*` household/invite/activate/payment/admin/
-seller-trustline flow (`docs/TESTNET-REAL-FLOW.md`),
-`POST /api/relayer` (fee-only, pre-signed envelopes, idempotent),
-`GET /api/proof` (public), `POST /api/proof` and `POST /api/alerts`
-(Bearer `API_WRITE_TOKEN` required in production). Stores are
-DB-backed when `DATABASE_URL` is set (`storeMode: "database"`),
-otherwise labelled in-memory example stores.
+APIs: `/api/household/*` household/invite/activate/payment/admin flow, `POST /api/relayer` (fee-only,
+pre-signed envelopes, idempotent), `GET /api/proof` (public),
+`POST /api/proof` and `POST /api/alerts` (Bearer `API_WRITE_TOKEN`
+required in production). Stores are DB-backed when `DATABASE_URL`
+is set (`storeMode: "database"`), otherwise labelled in-memory.
 
 ## How it works
 
@@ -141,10 +163,10 @@ otherwise labelled in-memory example stores.
 flowchart LR
   Payer -- sets rules --> Account[Ruled smart account]
   Spender -- pays within rules --> Account
-  Account -- approved + under cap --> Seller[Seller balance]
+  Account -- approved + under cap --> Seller[Seller claim balance]
   Account -- unapproved / over cap / paused --> Refused[Submitted failure, fee charged, balances unchanged]
   Account --> Proof[Public proof rows with hashes]
-  Seller -- cash out via Blink, exact net shown --> Exit[Bank / OPay, seller bears exit fee]
+  Seller -- cash out, exact net shown --> Exit[Exit route, seller bears fee]
 ```
 
 - **Contracts** (`contracts/`): OpenZeppelin smart account — payer sole
@@ -153,48 +175,40 @@ flowchart LR
   approved-seller policy (payer-only admin). Pause removes the spender
   signer; revoke removes the context rule.
 - **Core** (`src/lib/core/`): household state machine, payment intents
-  with idempotency, proof validation, seller ledger
+  with idempotency, proof validation, seller claim ledger
   (`houseRulesFeeKobo: 0` on every exit).
+- **Seller claim** (`src/lib/seller/`): sponsored 0-XLM claim account
+  with USDC trustline in one sandwich transaction, exact-shape
+  validated before the sponsor co-signs; platform-principal attempts
+  fail on-chain (evidence above).
 - **Relayer** (`src/lib/stellar/relayer.ts`): pays fees only, submits
   pre-signed envelopes, cannot move principal or alter signed auth,
   never double-pays on retry.
 - **Proof** (`src/lib/proof/`): recorded rows require a real 64-hex
-  hash; example rows must have `txHash: null` and are excluded from
-  the recorded count. Every row states what it proves and does not.
+  hash; undecided rows are segregated and excluded from the
+  rule-proving count. Every row states what it proves and does not.
 - **Auth**: passkey enrolment/signing with device-key plus PIN
-  fallback, ready for real-phone testing under the frozen origin
+  fallback under the frozen origin
   (`docs/REAL-PHONE-PASSKEY-TEST.md`).
-- **Labels** (`src/lib/network-labels.ts`): one fail-safe gate for
-  test-preview vs real-money wording; only
-  `NEXT_PUBLIC_STELLAR_NETWORK="public"` flips it, at mainnet
-  migration.
 
 ## Repository map
 
 `src/app/` routes and APIs · `src/components/` shared UI ·
 `src/lib/core/` domain rules · `src/lib/stellar/` signing and relayer ·
-`src/lib/proof/` proof archive · `src/lib/db/` DB-backed stores ·
-`contracts/` Soroban policies and ruled account · `docs/` evidence,
-gate status, deployment, brand, demo and submission runbooks · `tests/` unit
-tests. Commits are atomic per step so a problem can be traced to the
-change that introduced it.
+`src/lib/seller/` claim + exit · `src/lib/proof/` proof archive ·
+`src/lib/db/` DB-backed stores · `contracts/` Soroban policies and
+ruled account · `docs/` evidence, gate status, deployment, brand,
+demo and submission runbooks · `tests/` unit tests. Commits are
+atomic per step so a problem can be traced to the change that
+introduced it.
 
 ## Honest labels
 
-Money waiting for a seller is dollars in their HouseRules balance,
-not naira in a bank/OPay account. Partner bank/OPay payout is pending
-KYB and is not live in the app. Interim exit route: Blink, proven
-2026-12-10 (9 Stellar USDC → ₦13,015.97 OPay, platform fee ₦132.03 +
-transfer fee ₦55.00 = ₦187.03, hash `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`).
-Palremit stays pending until Austin's account issue is sorted; Busha
-is the fallback. Blink is the recommended withdrawal app: the seller
-completes Blink's own simple-KYC setup inside Blink and withdraws
-direct to their bank/OPay account; that setup is Blink's, not a
-HouseRules step or gate. Recommendation rule: only recommend a
-withdrawal app whose KYC is simple — never a hard-KYC app; the seller
-does their own KYC in that app. Seller exit conversion is quoted
-exact-net before confirm; the seller bears the Blink exit fee and
-HouseRules adds none. The custom `recipient_guard` policy and
+Claim balance is dollars in the seller's on-chain claim address, not
+naira in a bank/OPay account. Partner bank/OPay payout is pending KYB
+and is not live in the app; seller cash-out today is the recommended
+Blink route above, exact net shown before confirm, seller bears the
+fee, HouseRules adds none. The custom `recipient_guard` policy and
 `smart-account-kit` are unaudited; OpenZeppelin library differential
 audits do not cover them. Passkey support varies by phone; spender
 device-key plus PIN fallback is part of the product. CCTP USDC-in is
@@ -213,27 +227,25 @@ real people, or willingness to pay.
 
 ## UNVERIFIED
 
-Roster/dignity/price gate, a HouseRules seller cash-out through
-recommended Blink (route itself proven 2026-12-10; Palremit
-pending, Busha fallback), CCTP measured transfer, VTpass
-account/float/KYC, tester proof with repeat payments, willingness to
-pay, mainnet. Database mode, relayer configuration, migrations and
-the full real-phone household sequence were live-verified 2026-12-16.
-No mainnet or tester money until the gate closes
-(`docs/GATE-STATUS.md`, `docs/DEPLOYMENT.md`). No secrets, no agent
-instruction files, and no workflow files in this repo. Brand and name
-checks: `docs/BRAND.md`.
+Tester proof with repeat payments, a HouseRules seller cash-out
+through Blink, willingness to pay, price gate, CCTP measured
+transfer, VTpass account/float/KYC, mainnet deployment (pending
+founder approval and funding — `docs/MAINNET-READINESS.md`).
+Database mode, relayer configuration, migrations, sponsored claim,
+and the full real-phone household sequence are live-verified. No
+secrets, no agent instruction files, and no workflow files in this
+repo. Brand and name checks: `docs/BRAND.md`.
 
 ## Roadmap
 
-Spike gate (policy rejection — done, evidence archived) → core
-payment/refusal/revoke (done) → deployment readiness: DB-backed
-stores, write auth, judge path (done) → live origin frozen (done) →
-household flow proven on a real phone (done, 2026-12-16) → gate:
-roster → seller balance + proven exit → tester proof with repeat
-payments → mainnet migration (labels flip with the environment) →
-demo video + proof bundle → informal-seller partner payout phase two
-→ household staff and SME runner plans on the same ruled account.
+Ruled account + policies (done, evidence archived) → core
+payment/refusal/revoke (done) → DB-backed stores, write auth, judge
+path (done) → live origin frozen (done) → real household flow on a
+real phone (done, 2026-12-16) → sponsored seller claim (done,
+2026-12-19) → tester rounds: repeat payments, refusals, seller
+cash-out, attestations → demo video + proof bundle → mainnet launch
+on founder approval → informal-seller partner payout phase two →
+household staff and SME runner plans on the same ruled account.
 
 ## Licence
 

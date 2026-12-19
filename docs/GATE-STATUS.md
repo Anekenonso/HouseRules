@@ -34,10 +34,22 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
   frozen origin. Phone model/Android/Chrome not recorded and
   lowest-end-roster status UNVERIFIED, so the roster-phone gate
   item below stays open. `docs/REAL-PHONE-PASSKEY-TEST.md`.
-- **Seller claim enrolment flow** — sponsored classic claim (seller
-  holds 0 XLM) + smart-passkey variant, sequencing guards, platform
-  cannot-move-principal op allowlist, exact-net arithmetic refusing
-  unquoted/expired rates. `src/lib/seller/claim.ts`, `docs/SELLER-CLAIM.md`.
+- **Sponsored seller claim at 0 XLM (proven 2026-12-19)** — one-tx
+  sandwich (begin-sponsoring + create 0 XLM + seller USDC trustline +
+  end-sponsoring), seller XLM 0.0000000 before/during/after, sponsor
+  carries 3 reserves: hash
+  `1f2bdae5018a3b578ecc9e03e5c6901e8cfc589278885745226b456bcfc47636`.
+  Seller paid 1 testnet USDC
+  (`f511472563508aad7096c80da8b3014b139123f359627738b2985988904fc247`).
+  Platform-principal SAC transfer attempt FAILED on-chain
+  (`3bd70fd5db19b6b22e968ff5197165b24a32b913b464ba10051104e91ae04480`,
+  balances unchanged); classic payment/add-signer/merge/trustline-
+  removal attempts rejected tx_bad_auth pre-ledger (no hash exists,
+  labelled honestly). Wired into invite accept (prepare → seller PIN
+  signs → exact-shape validation → sponsor co-signs).
+  `scripts/sponsored-claim-spike.mjs`, `src/lib/seller/sponsored-claim.ts`,
+  `docs/SELLER-CLAIM.md`. Real-phone seller enrolment timing still
+  UNVERIFIED until tester rounds.
 - **Interim exact-net exit route (Blink, proven 2026-12-10)** —
   9 Stellar USDC → ₦13,015.97 OPay; platform fee ₦132.03 + transfer
   fee ₦55.00 = ₦187.03; hash
