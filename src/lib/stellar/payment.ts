@@ -1,7 +1,8 @@
 /**
  * Payment intent validation + signed-envelope inspection guard.
  *
- * Trust model (testnet Phase 1): the relayer/sponsor pays FEES ONLY.
+ * Trust model: the relayer pays FEES ONLY; the sponsor only creates
+ * seller claim accounts (2 XLM each) and never funds households.
  * It can never move principal or alter signed authorization, because:
  * - Soroban path: the transaction source is the relayer (fee payer),
  *   the single operation is a token `transfer` invoke, and the smart
@@ -21,7 +22,6 @@
 import {
   Address,
   Keypair,
-  Networks,
   StrKey,
   TransactionBuilder,
   scValToNative,
@@ -31,20 +31,21 @@ import {
 } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { isContractAddress } from "./explorer";
+import { CAPS, passphraseFor } from "./network";
 import { isKnownRefusalCode } from "./refusal";
 
 /** Demo guard rails. Amounts are token stroops (USDC SAC, 7 decimals). */
-export const MAX_PAYMENT_STROOPS = 1_000_000_000n; // 100 USDC
+export const MAX_PAYMENT_STROOPS = CAPS.maxPaymentStroops; // 20 USDC
 /**
- * Per-envelope testnet fee ceiling: 0.5 XLM. Simulation-assembled
+ * Per-envelope fee ceiling: 0.5 XLM. Simulation-assembled
  * HouseRules envelopes carry a max fee well above the fee finally
  * charged (unused Soroban resource fee is refunded): Austin's live
  * payment simulated at 3,251,495 stroops and 2026-12-16 spike max
  * fees reached 3,692,142 stroops, while charged fees stayed below
  * 2,000,000. 5,000,000 gives roughly 35% headroom over the highest
- * observed assembled fee and remains a hard testnet-only bound.
+ * observed assembled fee and remains a hard bound on both networks.
  */
-export const MAX_FEE_STROOPS = 5_000_000n;
+export const MAX_FEE_STROOPS = CAPS.maxFeeStroops;
 
 export function feeWithinCap(feeStroops: bigint | string): boolean {
   return BigInt(feeStroops) <= MAX_FEE_STROOPS;
@@ -55,14 +56,14 @@ const stroopsString = z
   .string()
   .regex(/^[1-9]\d*$/, "amountStroops must be a positive integer string")
   .refine((v) => /^[1-9]\d*$/.test(v) && BigInt(v) <= MAX_PAYMENT_STROOPS, {
-    message: `amountStroops exceeds demo cap of ${MAX_PAYMENT_STROOPS} stroops`,
+    message: `amountStroops exceeds the 20 USDC payment cap (${MAX_PAYMENT_STROOPS} stroops)`,
   });
 
 export const paymentIntentSchema = z.strictObject({
   idempotencyKey: z
     .string()
     .regex(/^[A-Za-z0-9_-]{16,128}$/, "idempotencyKey must be 16-128 chars [A-Za-z0-9_-]"),
-  network: z.literal("testnet"),
+  network: z.enum(["testnet", "mainnet"]),
   purpose: z.enum(["payment", "recorded_refusal"]).default("payment"),
   /** Smart account the principal moves from (C address). */
   smartAccount: z.string().refine(isContractAddress, "smartAccount must be a C address"),
@@ -81,7 +82,7 @@ export const paymentIntentSchema = z.strictObject({
     .int()
     .refine(isKnownRefusalCode, "expectedRefusalCode must be a known refusal code")
     .optional(),
-  /** Pre-signed (principal auth) envelope, base64 XDR. Testnet only. */
+  /** Pre-signed (principal auth) envelope, base64 XDR, for `network`. */
   signedEnvelopeXdr: z
     .string()
     .min(40)
@@ -128,7 +129,7 @@ export type GuardRejectCode =
 
 export interface EnvelopeSummary {
   kind: "soroban_invoke" | "fee_bump";
-  /** Computed testnet tx hash (signatures do not change it). */
+  /** Computed tx hash for the intent network (signatures do not change it). */
   txHash: string;
   feePayer: string;
   feeStroops: string;
@@ -473,8 +474,8 @@ function inspectFeeBump(
 
 /**
  * Inspect a pre-signed envelope against the declared intent. Pure and
- * offline: parsing uses the TESTNET passphrase, so hashes and signature
- * checks are testnet-scoped. This never signs anything.
+ * offline: parsing uses the intent network's passphrase, so hashes and
+ * signature checks are scoped to that network. This never signs.
  */
 export function inspectEnvelope(
   intent: PaymentIntent,
@@ -485,7 +486,7 @@ export function inspectEnvelope(
   }
   let tx: Transaction | FeeBumpTransaction;
   try {
-    tx = TransactionBuilder.fromXDR(intent.signedEnvelopeXdr, Networks.TESTNET);
+    tx = TransactionBuilder.fromXDR(intent.signedEnvelopeXdr, passphraseFor(intent.network));
   } catch {
     return reject("unparseable_envelope", "signedEnvelopeXdr is not a parseable transaction envelope");
   }

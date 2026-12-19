@@ -100,9 +100,13 @@ const successSubmitter = (counter: { calls: number }): EnvelopeSubmitter =>
   };
 
 describe("relayer config", () => {
-  it("defaults daily fee reservations to 50 testnet XLM, env can lower it", () => {
-    expect(DEFAULT_DAILY_FEE_BUDGET_STROOPS).toBe(500_000_000n);
-    expect(relayerConfigFromEnv({}).dailyFeeBudgetStroops).toBe(500_000_000n);
+  it("defaults daily fee reservations to 20 XLM / 100 submissions, env can only lower", () => {
+    expect(DEFAULT_DAILY_FEE_BUDGET_STROOPS).toBe(200_000_000n);
+    expect(relayerConfigFromEnv({}).dailyFeeBudgetStroops).toBe(200_000_000n);
+    expect(relayerConfigFromEnv({}).dailyMaxSubmissions).toBe(100);
+    expect(
+      relayerConfigFromEnv({ RELAYER_DAILY_MAX_SUBMISSIONS: "10000" }).dailyMaxSubmissions,
+    ).toBe(100);
     expect(
       relayerConfigFromEnv({ RELAYER_DAILY_FEE_BUDGET_STROOPS: "50000000" })
         .dailyFeeBudgetStroops,
@@ -117,19 +121,27 @@ describe("relayer config", () => {
     expect(placeholder.reason).toBe("relayer_misconfigured");
     expect(placeholder.relayerPublicKey).toBeNull();
   });
-  it("public network or public endpoint is refused testnet-only", () => {
-    expect(
-      relayerConfigFromEnv({
-        RELAYER_SECRET_KEY: relayer.secret(),
-        NEXT_PUBLIC_STELLAR_NETWORK: "public",
-      }).reason,
-    ).toBe("testnet_only");
+  it("mainnet is selectable via public; mismatched endpoints are refused", () => {
+    const mainnet = relayerConfigFromEnv({
+      RELAYER_SECRET_KEY: relayer.secret(),
+      NEXT_PUBLIC_STELLAR_NETWORK: "public",
+    });
+    expect(mainnet.network).toBe("mainnet");
+    expect(mainnet.horizonUrl).toBe("https://horizon.stellar.org");
+    expect(mainnet.reason).toBe("ok");
     expect(
       relayerConfigFromEnv({
         RELAYER_SECRET_KEY: relayer.secret(),
         STELLAR_HORIZON_URL: "https://horizon.stellar.org",
       }).reason,
-    ).toBe("testnet_only");
+    ).toBe("network_mismatch");
+    expect(
+      relayerConfigFromEnv({
+        RELAYER_SECRET_KEY: relayer.secret(),
+        NEXT_PUBLIC_STELLAR_NETWORK: "public",
+        STELLAR_RPC_URL: "https://soroban-testnet.stellar.org",
+      }).reason,
+    ).toBe("network_mismatch");
   });
   it("unconfigured relay returns 503 and does not claim the key", async () => {
     const registry = new InMemoryIdempotencyRegistry();

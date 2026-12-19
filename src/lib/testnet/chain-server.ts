@@ -1,16 +1,15 @@
-/** Server-only testnet chain actions. Secrets stay in deployment env. */
+/** Server-only chain actions on the active network. Secrets stay in deployment env. */
 import { createHash } from "node:crypto";
 import {
   Address,
-  Asset,
   Keypair,
-  Networks,
   Operation,
   StrKey,
   TransactionBuilder,
   hash,
   nativeToScVal,
   rpc,
+  scValToNative,
   xdr,
   type Transaction,
 } from "@stellar/stellar-sdk";
@@ -18,9 +17,9 @@ import { signerToScVal } from "smart-account-kit";
 import { contractSigner } from "@/lib/auth/signer-identity";
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
 import { feeWithinCap } from "@/lib/stellar/payment";
-import { TESTNET, type SignerIdentity } from "./constants";
+import { NETWORK, contracts, type SignerIdentity } from "./constants";
 
-const server = new rpc.Server(TESTNET.rpcUrl);
+const server = new rpc.Server(NETWORK.rpcUrl);
 
 export function relayerKeypair(): Keypair {
   const secret = process.env.RELAYER_SECRET_KEY;
@@ -37,7 +36,7 @@ export function sponsorKeypair(): Keypair {
 async function build(source: Keypair, op: Parameters<TransactionBuilder["addOperation"]>[0]) {
   return new TransactionBuilder(await server.getAccount(source.publicKey()), {
     fee: "2000000",
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: NETWORK.passphrase,
   })
     .addOperation(op)
     .setTimeout(120)
@@ -59,31 +58,11 @@ async function send(tx: Transaction, signer: Keypair, label: string) {
   throw new Error(`${label} transaction ${sent.hash} not found after polling`);
 }
 
-async function invokeAndSend(args: {
-  source: Keypair;
-  contract: string;
-  fn: string;
-  invokeArgs: xdr.ScVal[];
-  label: string;
-}) {
-  const tx = await build(
-    args.source,
-    Operation.invokeContractFunction({
-      contract: args.contract,
-      function: args.fn,
-      args: args.invokeArgs,
-    }),
-  );
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw new Error(`${args.label}: ${sim.error}`);
-  return send(rpc.assembleTransaction(tx, sim).build(), args.source, args.label);
-}
-
 export function deriveSmartAccount(householdId: string, deployer: string): string {
   const salt = createHash("sha256").update(`houserules:${householdId}`).digest();
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
     new xdr.HashIdPreimageContractId({
-      networkId: hash(Buffer.from(Networks.TESTNET)),
+      networkId: hash(Buffer.from(NETWORK.passphrase)),
       contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
         new xdr.ContractIdPreimageFromAddress({
           address: Address.fromString(deployer).toScAddress(),
@@ -118,19 +97,19 @@ export async function deployHouseholdAccount(args: {
   const constructorArgs = [
     signerToScVal(contractSigner(args.payer)),
     signerToScVal(contractSigner(args.spender)),
-    Address.fromString(TESTNET.usdcSac).toScVal(),
-    Address.fromString(TESTNET.spendingLimit).toScVal(),
-    Address.fromString(TESTNET.recipientGuard).toScVal(),
+    Address.fromString(NETWORK.usdcSac).toScVal(),
+    Address.fromString(contracts().spendingLimit).toScVal(),
+    Address.fromString(contracts().recipientGuard).toScVal(),
     nativeToScVal(args.capStroops, { type: "i128" }),
-    nativeToScVal(TESTNET.periodLedgers, { type: "u32" }),
-    nativeToScVal(TESTNET.validForLedgers, { type: "u32" }),
+    nativeToScVal(NETWORK.periodLedgers, { type: "u32" }),
+    nativeToScVal(NETWORK.validForLedgers, { type: "u32" }),
     xdr.ScVal.scvVec(args.sellerAddresses.map((address) => recipientScVal(address))),
   ];
   const tx = await build(
     relayer,
     Operation.createCustomContract({
       address: Address.fromString(relayer.publicKey()),
-      wasmHash: Buffer.from(TESTNET.accountWasmHash, "hex"),
+      wasmHash: Buffer.from(contracts().accountWasmHash, "hex"),
       salt,
       constructorArgs,
     }),
@@ -142,7 +121,7 @@ export async function deployHouseholdAccount(args: {
 }
 
 async function horizonAccount(address: string) {
-  const response = await fetch(`${TESTNET.horizonUrl}/accounts/${address}`);
+  const response = await fetch(`${NETWORK.horizonUrl}/accounts/${address}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Horizon account read failed (${response.status})`);
   return response.json() as Promise<{
@@ -150,13 +129,29 @@ async function horizonAccount(address: string) {
   }>;
 }
 
-function usdcBalance(account: Awaited<ReturnType<typeof horizonAccount>>): bigint {
-  const row = account?.balances.find(
-    (b) => b.asset_code === "USDC" && b.asset_issuer === TESTNET.usdcIssuer,
-  );
-  if (!row) return 0n;
-  const [whole, fraction = ""] = row.balance.split(".");
-  return BigInt(whole) * 10_000_000n + BigInt(fraction.padEnd(7, "0").slice(0, 7) || "0");
+/**
+ * Household USDC balance (SAC balance simulation). Funding is
+ * payer-funded only: the payer deposits their own USDC to the smart
+ * account; the sponsor never funds households or holds a USDC float.
+ * Returns null when the read fails — do not guess a balance.
+ */
+export async function householdUsdcBalance(account: string): Promise<bigint | null> {
+  try {
+    const relayer = relayerKeypair();
+    const tx = await build(
+      relayer,
+      Operation.invokeContractFunction({
+        contract: NETWORK.usdcSac,
+        function: "balance",
+        args: [Address.fromString(account).toScVal()],
+      }),
+    );
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim) || !sim.result?.retval) return null;
+    return BigInt(scValToNative(sim.result.retval) as bigint);
+  } catch {
+    return null;
+  }
 }
 
 async function classicAndSend(source: Keypair, op: Parameters<TransactionBuilder["addOperation"]>[0], label: string) {
@@ -164,64 +159,20 @@ async function classicAndSend(source: Keypair, op: Parameters<TransactionBuilder
   return send(tx, source, label);
 }
 
-/** Ensure sponsor holds testnet USDC, then fund the smart account. */
-export async function fundHouseholdAccount(account: string): Promise<string | null> {
-  const sponsor = sponsorKeypair();
-  let sponsorAccount = await horizonAccount(sponsor.publicKey());
-  if (!sponsorAccount) throw new Error("sponsor testnet account is not funded");
-  const hasTrustline = sponsorAccount.balances.some(
-    (b) => b.asset_code === "USDC" && b.asset_issuer === TESTNET.usdcIssuer,
-  );
-  if (!hasTrustline) {
-    await classicAndSend(
-      sponsor,
-      Operation.changeTrust({ asset: new Asset("USDC", TESTNET.usdcIssuer) }),
-      "sponsor trustline",
-    );
-    sponsorAccount = await horizonAccount(sponsor.publicKey());
-  }
-  if (usdcBalance(sponsorAccount) < TESTNET.fundUsdcStroops) {
-    await classicAndSend(
-      sponsor,
-      Operation.pathPaymentStrictSend({
-        sendAsset: Asset.native(),
-        sendAmount: "20",
-        destination: sponsor.publicKey(),
-        destAsset: new Asset("USDC", TESTNET.usdcIssuer),
-        destMin: "10",
-        path: [],
-      }),
-      "sponsor USDC swap",
-    );
-  }
-  const result = await invokeAndSend({
-    source: sponsor,
-    contract: TESTNET.usdcSac,
-    fn: "transfer",
-    invokeArgs: [
-      Address.fromString(sponsor.publicKey()).toScVal(),
-      Address.fromString(account).toScVal(),
-      nativeToScVal(TESTNET.fundUsdcStroops, { type: "i128" }),
-    ],
-    label: "fund smart account",
-  });
-  return result.hash;
-}
-
-/** Create the seller claim G account with testnet XLM for reserves/fees. */
+/** Sponsor's only funding role: create the seller claim G account with 2 XLM for reserves/fees. */
 export async function createSellerClaimAccount(address: string): Promise<string | null> {
   if (await horizonAccount(address)) return null;
   const sponsor = sponsorKeypair();
   const result = await classicAndSend(
     sponsor,
-    Operation.createAccount({ destination: address, startingBalance: "2" }),
+    Operation.createAccount({ destination: address, startingBalance: NETWORK.caps.sellerClaimStartingBalanceXlm }),
     "create seller claim account",
   );
   return result.hash;
 }
 
 export async function submitSellerTrustline(envelopeXdr: string, sellerAddress: string) {
-  const tx = TransactionBuilder.fromXDR(envelopeXdr, Networks.TESTNET) as Transaction;
+  const tx = TransactionBuilder.fromXDR(envelopeXdr, NETWORK.passphrase) as Transaction;
   if (tx.source !== sellerAddress || tx.operations.length !== 1) {
     throw new Error("trustline envelope does not match seller");
   }
@@ -254,11 +205,11 @@ export async function submitAdminEnvelope(args: {
   account: string;
 }) {
   const relayer = relayerKeypair();
-  const tx = TransactionBuilder.fromXDR(args.envelopeXdr, Networks.TESTNET) as Transaction;
+  const tx = TransactionBuilder.fromXDR(args.envelopeXdr, NETWORK.passphrase) as Transaction;
   if (tx.source !== relayer.publicKey() || tx.operations.length !== 1) {
     throw new Error("admin envelope source/operation mismatch");
   }
-  if (!feeWithinCap(tx.fee)) throw new Error("admin fee exceeds testnet cap");
+  if (!feeWithinCap(tx.fee)) throw new Error("admin fee exceeds the 0.5 XLM fee cap");
   const op = tx.operations[0];
   if (op.type !== "invokeHostFunction") throw new Error("admin operation must be a contract invoke");
   const func = (op as { func: xdr.HostFunction }).func;
@@ -267,7 +218,7 @@ export async function submitAdminEnvelope(args: {
   const contract = Address.fromScAddress(invoke.contractAddress).toString();
   const fn = invoke.functionName.toString();
   if (!ADMIN_FUNCTIONS.has(fn)) throw new Error(`admin function ${fn} is not allowed`);
-  const allowedContracts = new Set([args.account, TESTNET.recipientGuard]);
+  const allowedContracts = new Set([args.account, contracts().recipientGuard]);
   if (!allowedContracts.has(contract)) throw new Error("admin contract mismatch");
   const auth = (op as { auth?: xdr.SorobanAuthorizationEntry[] }).auth ?? [];
   const hasAccountAuth = auth.some((entry) => {

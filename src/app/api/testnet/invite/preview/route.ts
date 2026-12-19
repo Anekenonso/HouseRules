@@ -1,13 +1,14 @@
 import { z } from "zod";
+import { NETWORK } from "@/lib/testnet/constants";
 import { getBundle, getInvite } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { errorJson, json, readJsonBody, networkGuard } from "../../../_shared";
 import { database } from "../../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     const databaseClient = database();
     const invite = await getInvite(databaseClient, token);
     if (!invite) return errorJson(404, "invite_invalid", "invite is invalid, expired, or already used");
-    const bundle = await getBundle(databaseClient, invite.householdId);
+    const bundle = await getBundle(databaseClient, invite.householdId, null);
     if (!bundle) return errorJson(404, "household_not_found", "household not found");
     const payer = bundle.members.find((member) => member.role === "payer");
     const invited =
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
         : bundle.sellers.find((seller) => seller.id === invite.sellerId);
     return json({
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       role: invite.role,
       invitedName: invited && "firstName" in invited ? invited.firstName : invited?.displayName,
       payerName: payer?.firstName,

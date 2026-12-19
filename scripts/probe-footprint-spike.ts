@@ -28,7 +28,9 @@ import {
 } from "@stellar/stellar-sdk";
 import { signerToScVal } from "smart-account-kit";
 import { buildPaymentEnvelope, server } from "../src/lib/testnet/chain-client";
-import { TESTNET, type SignerIdentity } from "../src/lib/testnet/constants";
+import { NETWORK, contracts, type SignerIdentity } from "../src/lib/testnet/constants";
+
+const TESTNET = { ...NETWORK, ...contracts() };
 import { contractSigner, pinAuthDigestSigner } from "../src/lib/auth/signer-identity";
 import { recipientScVal } from "../src/lib/stellar/kit-adapter";
 

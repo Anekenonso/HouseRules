@@ -16,19 +16,20 @@
  */
 import { relayerPaused, trustedClientBucket } from "@/lib/ops/guards";
 import { recordAlert } from "@/lib/proof/alerts";
+import { NETWORK } from "@/lib/testnet/constants";
 import { relayPayment } from "@/lib/stellar/relayer";
-import { apiStores, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
+import { apiStores, errorJson, json, readJsonBody, networkGuard } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const { config, budget, storeMode, databaseEnv } = apiStores();
   return json({
     ok: true,
-    network: "testnet",
+    network: NETWORK.name,
     configured: config.configured,
     paused: relayerPaused(),
     storeMode,
@@ -43,7 +44,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   if (relayerPaused()) {
     return errorJson(
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
   return json(
     {
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       ...outcome.result,
       feePayer: outcome.summary.feePayer,
       feeStroops: outcome.summary.feeStroops,

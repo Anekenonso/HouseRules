@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { NETWORK } from "@/lib/testnet/constants";
 import {
   decodeRecoveryChallenge,
   verifyRecoveryProof,
 } from "@/lib/testnet/session-recovery";
 import { getSessionTarget } from "@/lib/testnet/session-target";
 import { createSession, getBundle } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { errorJson, json, readJsonBody, networkGuard } from "../../../_shared";
 import {
   availableSessionEntries,
   cookieValue,
@@ -38,7 +39,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -86,10 +87,10 @@ export async function POST(request: Request) {
     const response = withSession(
       json({
         ok: true,
-        network: "testnet",
+        network: NETWORK.name,
         actor,
         sessions: publicSessionEntries([...sessions, entry]),
-        bundle: await getBundle(databaseClient, actor.householdId),
+        bundle: await getBundle(databaseClient, actor.householdId, actor),
       }),
       entry,
       request,
