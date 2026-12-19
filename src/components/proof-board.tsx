@@ -17,11 +17,27 @@ interface ProofRow {
   kind: string;
   txHash: string;
   explorerUrl?: string;
+  ledger?: number;
+  smartAccount?: string;
+  seller?: string;
+  token?: string;
   amountStroops?: string;
   refusalCode?: number | null;
-  refusal?: { title?: string } | null;
+  refusal?: { title?: string; plain?: string } | null;
   attestation?: string;
+  proves?: string;
+  doesNotProve?: string;
   createdAt?: string;
+}
+
+/** Rule-proving = approved payment, or refusal decoded from chain. */
+function isRuleProving(row: ProofRow): boolean {
+  return row.kind === "payment" || (row.kind === "recorded_refusal" && row.refusalCode != null);
+}
+
+function shortAddress(address?: string): string | null {
+  if (!address) return null;
+  return address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-6)}` : address;
 }
 
 function rowTitle(row: ProofRow): string {
@@ -50,6 +66,9 @@ export function ProofBoard() {
     };
   }, []);
 
+  const ruleProving = (rows ?? []).filter(isRuleProving);
+  const undecided = (rows ?? []).filter((row) => !isRuleProving(row));
+
   return (
     <div className="space-y-4">
       <Card>
@@ -61,9 +80,10 @@ export function ProofBoard() {
           <Badge tone="neutral">test preview · no real money</Badge>
         </div>
         <p className="mt-1 text-sm text-muted">
-          Approved payments went through. Unapproved and over-cap payments were refused by the
-          account rules, with balances unchanged apart from the fee. Test value only — a receipt
-          never proves naira landed in a bank or OPay account.
+          {rows
+            ? `${ruleProving.length} rule-proving receipts: approved payments went through; unapproved and over-cap payments were refused by the account rules, balances unchanged apart from the fee.`
+            : "Approved payments and rule refusals, each with a public receipt."}{" "}
+          Test value only — a receipt never proves naira landed in a bank or OPay account.
         </p>
         {rows === null && !loadError ? (
           <p className="mt-3 text-sm text-muted" role="status">Loading saved receipts…</p>
@@ -71,9 +91,9 @@ export function ProofBoard() {
           <p className="mt-3 text-sm font-semibold text-clay" role="alert">
             Saved receipts could not load just now. The earlier receipts below still check out.
           </p>
-        ) : rows && rows.length > 0 ? (
+        ) : rows && ruleProving.length > 0 ? (
           <ul className="mt-2 divide-y divide-black/5">
-            {rows.map((row) => (
+            {ruleProving.map((row) => (
               <li key={row.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{rowTitle(row)}</p>
@@ -86,8 +106,18 @@ export function ProofBoard() {
                     ? `${(Number(row.amountStroops) / 10_000_000).toLocaleString("en-NG")} test dollars`
                     : "Test dollars"}
                   {row.refusalCode ? ` · rule code ${row.refusalCode}` : ""}
+                  {row.ledger ? ` · ledger ${row.ledger}` : ""}
                   {row.createdAt ? ` · ${new Date(row.createdAt).toLocaleDateString("en-NG")}` : ""}
                 </p>
+                {row.refusal?.plain ? <p className="text-sm text-muted">{row.refusal.plain}</p> : null}
+                {row.attestation ? <p className="text-sm text-muted">{row.attestation}</p> : null}
+                {shortAddress(row.smartAccount) || shortAddress(row.seller) ? (
+                  <p className="text-xs text-muted">
+                    {shortAddress(row.smartAccount) ? `Household account ${shortAddress(row.smartAccount)}` : ""}
+                    {shortAddress(row.smartAccount) && shortAddress(row.seller) ? " · " : ""}
+                    {shortAddress(row.seller) ? `Seller ${shortAddress(row.seller)}` : ""}
+                  </p>
+                ) : null}
                 <p className="mt-1 break-all font-mono text-xs">{row.txHash}</p>
                 <a
                   className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-pine-dark underline"
@@ -103,6 +133,43 @@ export function ProofBoard() {
         ) : (
           <p className="mt-3 text-sm text-muted">No household receipts saved yet.</p>
         )}
+      </Card>
+
+      {undecided.length > 0 ? (
+        <Card>
+          <Eyebrow>Submitted, undecided</Eyebrow>
+          <h2 className="mt-1 text-base font-semibold">Failed before the rules ran — not rule proof</h2>
+          <p className="mt-1 text-sm text-muted">
+            These payments were submitted and failed before the account rules could refuse them.
+            They are shown for completeness and are never counted as proof the rules work.
+          </p>
+          <ul className="mt-2 divide-y divide-black/5">
+            {undecided.map((row) => (
+              <li key={row.id} className="py-3">
+                <p className="font-semibold">Submitted payment failed (undecided)</p>
+                <p className="mt-1 break-all font-mono text-xs">{row.txHash}</p>
+                <a
+                  className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-pine underline"
+                  href={row.explorerUrl ?? explorerTxUrl(row.txHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Check this receipt →
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      <Card>
+        <Eyebrow>Contracts</Eyebrow>
+        <h2 className="mt-1 text-base font-semibold">Rule contracts anyone can inspect</h2>
+        <dl className="mt-2 space-y-2 text-sm">
+          <div><dt className="font-semibold">Approved-seller guard</dt><dd className="break-all font-mono text-xs">CB35EQNL2TBNADVRKGUQC7UD35DAGKBALCNAVWVI756WK3KT5ZHD54CB</dd></div>
+          <div><dt className="font-semibold">Spending limit</dt><dd className="break-all font-mono text-xs">CCC4SB7Q64CR6UBKZ2VW4BQCPZJBER6CZONRMBNVHX6DP2LVUJ3AJZ3Q</dd></div>
+          <div><dt className="font-semibold">USDC token</dt><dd className="break-all font-mono text-xs">CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA</dd></div>
+        </dl>
       </Card>
 
       <Card>
