@@ -1640,8 +1640,30 @@ export function TestnetInvite() {
         preview.role === "seller"
           ? StrKey.encodeEd25519PublicKey(base64UrlToBytes(signer.publicKey) as never)
           : undefined;
-      await api("/api/testnet/invite/accept", { token, signer, claimAddress });
-      window.location.href = "/testnet";
+      let claimEnvelopeXdr: string | undefined;
+      if (preview.role === "seller" && claimAddress) {
+        // Sponsored claim setup: server prepares, this phone signs with
+        // the PIN key. Seller holds 0 XLM; trustline included.
+        const prepared = await api<{ envelopeXdr: string | null }>(
+          "/api/testnet/invite/claim-prepare",
+          { token, claimAddress },
+        );
+        if (prepared.envelopeXdr) {
+          const { TransactionBuilder, Networks } = await import("@stellar/stellar-sdk");
+          const tx = TransactionBuilder.fromXDR(prepared.envelopeXdr, Networks.TESTNET);
+          const raw = window.localStorage.getItem(deviceKeyStorageKey("seller"));
+          if (!raw) throw new Error("seller PIN key is not on this phone");
+          const unlocked = await unlockDeviceKey({
+            record: JSON.parse(raw) as DeviceKeyRecord,
+            pin,
+          });
+          const signature = await unlocked.sign(new Uint8Array(tx.hash()));
+          tx.addSignature(claimAddress, Buffer.from(signature).toString("base64"));
+          claimEnvelopeXdr = tx.toXDR();
+        }
+      }
+      await api("/api/testnet/invite/accept", { token, signer, claimAddress, claimEnvelopeXdr });
+      window.location.href = "/household";
     } catch (error) {
       setBanner({
         kind: "error",

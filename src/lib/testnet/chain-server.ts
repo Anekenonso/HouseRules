@@ -19,6 +19,11 @@ import { contractSigner } from "@/lib/auth/signer-identity";
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
 import { feeWithinCap } from "@/lib/stellar/payment";
 import { TESTNET, type SignerIdentity } from "./constants";
+import {
+  assertClaimSandwichTx,
+  buildClaimSandwichTx,
+  hasSellerSignature,
+} from "@/lib/seller/sponsored-claim";
 
 const server = new rpc.Server(TESTNET.rpcUrl);
 
@@ -208,16 +213,54 @@ export async function fundHouseholdAccount(account: string): Promise<string | nu
   return result.hash;
 }
 
-/** Create the seller claim G account with testnet XLM for reserves/fees. */
-export async function createSellerClaimAccount(address: string): Promise<string | null> {
+/**
+ * Prepare the sponsored seller claim sandwich (0 XLM seller) for the
+ * seller phone to sign. Returns null when the account already exists
+ * (legacy funded account: trustline step handles readiness).
+ */
+export async function prepareSellerClaimSandwich(
+  address: string,
+): Promise<{ envelopeXdr: string } | null> {
   if (await horizonAccount(address)) return null;
   const sponsor = sponsorKeypair();
-  const result = await classicAndSend(
-    sponsor,
-    Operation.createAccount({ destination: address, startingBalance: "2" }),
-    "create seller claim account",
+  const account = await server.getAccount(sponsor.publicKey());
+  const tx = buildClaimSandwichTx({
+    sponsorAccount: account,
+    sponsorAddress: sponsor.publicKey(),
+    sellerAddress: address,
+    usdcIssuer: TESTNET.usdcIssuer,
+  });
+  return { envelopeXdr: tx.toXDR() };
+}
+
+/**
+ * Validate the seller-signed sandwich, co-sign as sponsor, submit.
+ * The validator pins the exact 4-op shape, so the sponsor signature
+ * can never be repurposed against the seller principal.
+ */
+export async function submitSellerClaimSandwich(
+  envelopeXdr: string,
+  address: string,
+): Promise<{ hash: string; ledger: number }> {
+  const sponsor = sponsorKeypair();
+  const tx = TransactionBuilder.fromXDR(envelopeXdr, Networks.TESTNET) as Transaction;
+  assertClaimSandwichTx(tx, {
+    sponsorAddress: sponsor.publicKey(),
+    sellerAddress: address,
+    usdcIssuer: TESTNET.usdcIssuer,
+  });
+  if (!hasSellerSignature(tx, address)) {
+    throw new Error("claim envelope is not signed by the seller phone key");
+  }
+  return send(tx, sponsor, "sponsored seller claim");
+}
+
+/** Legacy: account already exists (pre-sponsorship sellers). No-op. */
+export async function createSellerClaimAccount(address: string): Promise<string | null> {
+  if (await horizonAccount(address)) return null;
+  throw new Error(
+    "seller claim account must be created via the sponsored sandwich (0 XLM)",
   );
-  return result.hash;
 }
 
 export async function submitSellerTrustline(envelopeXdr: string, sellerAddress: string) {

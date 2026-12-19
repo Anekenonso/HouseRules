@@ -1,6 +1,9 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
-import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
+import {
+  createSellerClaimAccount,
+  submitSellerClaimSandwich,
+} from "@/lib/testnet/chain-server";
 import { acceptInvite, createSession, getBundle, getInvite } from "@/lib/testnet/store";
 import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
 import { database, resolveSessionEntry, withSession } from "../../_shared";
@@ -16,6 +19,7 @@ const bodySchema = z.object({
     credentialId: z.string().optional(),
   }),
   claimAddress: z.string().optional(),
+  claimEnvelopeXdr: z.string().min(40).max(200_000).optional(),
 });
 
 export async function POST(request: Request) {
@@ -37,7 +41,15 @@ export async function POST(request: Request) {
       }
       const expected = StrKey.encodeEd25519PublicKey(Buffer.from(body.signer.publicKey, "base64url"));
       if (expected !== body.claimAddress) throw new Error("seller receiving address does not match this phone PIN");
-      await createSellerClaimAccount(body.claimAddress);
+      if (body.claimEnvelopeXdr) {
+        // Sponsored sandwich: seller signed on her phone, holds 0 XLM,
+        // USDC trustline included. Validated exact-shape server-side.
+        await submitSellerClaimSandwich(body.claimEnvelopeXdr, body.claimAddress);
+      } else {
+        // Legacy already-existing account only; new accounts must use
+        // the sponsored sandwich above.
+        await createSellerClaimAccount(body.claimAddress);
+      }
     }
     const preserved = await resolveSessionEntry(request).catch(() => null);
     const actor = await acceptInvite(databaseClient, body);
