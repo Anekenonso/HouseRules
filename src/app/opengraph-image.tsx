@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
+import { NETWORK_LABELS } from "@/lib/network-labels";
 
 /** Share card: product name + one-line pitch + gated honest label. */
-import { NETWORK_LABELS } from "@/lib/network-labels";
 export const alt =
   "HouseRules — No cash, no accusation. A payer gives a family member spending power that can only pay approved sellers, under a cap, revocable instantly, with public proof. Test preview, no real money.";
 export const size = { width: 1200, height: 630 };
@@ -37,7 +37,7 @@ export default function OpengraphImage() {
           approved sellers, under a cap, revocable instantly — with public proof.
         </div>
         <div style={{ fontSize: 32, marginTop: 40, color: "#073d2a" }}>
-          {NETWORK_LABELS.badge} · guided-example refusals have no public receipt
+          {`${NETWORK_LABELS.badge} · guided-example refusals have no public receipt`}
         </div>
       </div>
     ),
