@@ -1,7 +1,8 @@
 @import "tailwindcss";
+:root { color-scheme: light; } /* light scheme only: dark overrides buried text on Austin phone 2026-12-19 */
 @theme {
   --color-cream: #f7fbf7;
-  --color-page: #eef6f0;
+  --color-page: #f2f7f2;
   --color-page-2: #dcefe2;
   --color-muted: #2f4f3f; /* secondary text: >=7:1 on page/card/mint (docs/COLOUR-SYSTEM.md) */
   --color-card: #ffffff;
@@ -14,7 +15,7 @@
   --color-amber-soft: #fff3d6;
   --color-amber: #ffb43a;
   --color-lime: #c8f169;
-  --color-clay: #a93226; /* danger only; white on clay 6.6:1 */
+  --color-clay: #8f2318; /* danger only; white on clay 8.7:1, clay on clay-soft 7.6:1 */
   --color-clay-soft: #fdecea;
   --font-sans: var(--font-manrope), ui-sans-system, system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-manrope), sans-serif;
@@ -41,18 +42,6 @@ main { animation: screen-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .cap-fill {
   transform-origin: left;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-cream: #0a2016; --color-page: #071c13; --color-page-2: #0a2a1c;
-    --color-ink: #eaf6ee; --color-muted: #a9c6b3; --color-card: #10291d;
-    --color-card-2: #0d2318; --color-line: #214233; --color-pine: #1d9e6c;
-    --color-pine-dark: #0b3d2a; --color-mint: #123524; --color-amber-soft: #3d2c08;
-    --color-clay: #ff8a7a; --color-clay-soft: #3a1712;
-  }
-  .bg-white { background-color: #10291d !important; }
-  .text-black\/50, .text-black\/60, .text-black\/70 { color: #a9c6b3 !important; }
-  .border-black\/10, .border-black\/15 { border-color: #214233 !important; }
 }
 
 .busy-overlay {

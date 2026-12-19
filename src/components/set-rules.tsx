@@ -43,12 +43,12 @@ export function SetRules() {
           <div>
             <p className="text-sm font-medium">Daily cap for {DEMO.spender.name.split(",")[0]} (₦, rolling window)</p>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <button type="button" aria-label="Lower cap by ₦1,000" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-card-2 text-2xl font-semibold text-pine transition-colors hover:border-pine/50" onClick={() => { setCap(String(Math.max(1000, (capKobo / 100) - 1000))); setSaved(false); }}>−</button>
+              <button type="button" aria-label="Lower cap by ₦1,000" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-card-2 text-2xl font-semibold text-pine-dark transition-colors hover:border-pine/50" onClick={() => { setCap(String(Math.max(1000, (capKobo / 100) - 1000))); setSaved(false); }}>−</button>
               <div className="text-center">
                 <input id="cap" aria-label="Rolling spending cap in naira" inputMode="numeric" value={cap} onChange={(e) => { setCap(e.target.value); setSaved(false); }} className="w-36 bg-transparent text-center font-display text-3xl font-semibold leading-none tabular-nums outline-none" />
                 <p className="mt-1 text-xs text-muted">per window, total · steps of ₦1,000</p>
               </div>
-              <button type="button" aria-label="Raise cap by ₦1,000" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-card-2 text-2xl font-semibold text-pine transition-colors hover:border-pine/50" onClick={() => { setCap(String(Math.min(100000, (capKobo / 100) + 1000))); setSaved(false); }}>+</button>
+              <button type="button" aria-label="Raise cap by ₦1,000" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-card-2 text-2xl font-semibold text-pine-dark transition-colors hover:border-pine/50" onClick={() => { setCap(String(Math.min(100000, (capKobo / 100) + 1000))); setSaved(false); }}>+</button>
             </div>
             <p className="mt-2 text-sm font-normal text-muted">Payments that would pass this amount are refused.</p>
           </div>

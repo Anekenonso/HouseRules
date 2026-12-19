@@ -90,7 +90,7 @@ export function ProofBoard() {
                 </p>
                 <p className="mt-1 break-all font-mono text-xs">{row.txHash}</p>
                 <a
-                  className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-pine underline"
+                  className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-pine-dark underline"
                   href={row.explorerUrl ?? explorerTxUrl(row.txHash)}
                   target="_blank"
                   rel="noreferrer"
@@ -118,7 +118,7 @@ export function ProofBoard() {
               <p className="text-sm text-muted">{row.detail}</p>
               <p className="mt-1 break-all font-mono text-xs">{row.hash}</p>
               <a
-                className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-pine underline"
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-pine-dark underline"
                 href={explorerTxUrl(row.hash)}
                 target="_blank"
                 rel="noreferrer"

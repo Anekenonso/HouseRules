@@ -39,3 +39,8 @@ pause and other reversible states never shout in red.
   waiting or reversible states.
 - Status by colour alone — every status also has a word or icon.
 - Placeholder text fainter than secondary text.
+
+
+## 2026-12-19 light-scheme fix
+
+Austin's phone (dark mode) buried button/nav text: dark card `#10291d` with pine-dark text `#0b3d2a` = 1.26:1. Fix: light scheme only (`color-scheme: light`, dark overrides removed), page `#f2f7f2`, primary buttons/nav-active solid pine-dark with white bold text (12.28:1), secondary button ink on white with pine-dark border, hero secondary text solid `#e6f4ea` on pine-dark (10.5:1, no translucent white), clay darkened to `#8f2318` (white on clay 8.67:1, clay on clay-soft 7.58:1). Every essential pair >=7:1, enforced in `tests/unit/colour-contrast.test.ts`.

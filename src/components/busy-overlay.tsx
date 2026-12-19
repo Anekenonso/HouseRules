@@ -68,7 +68,7 @@ export function BusyOverlay({ busy }: { busy: BusyState }) {
             <span>.</span>
           </span>
         </p>
-        <p className="mt-2 text-sm font-semibold text-black/65">
+        <p className="mt-2 text-sm font-semibold text-muted">
           {busy.detail ?? "Please wait — do not tap again."}
         </p>
       </div>

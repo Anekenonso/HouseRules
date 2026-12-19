@@ -38,18 +38,18 @@ export default function Home() {
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <PrimaryLink href="/testnet">Open your household</PrimaryLink>
-            <Link href="/demo" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-card px-5 py-3 text-center text-base font-semibold text-pine-dark transition-colors hover:border-pine">Try the guided example</Link>
+            <Link href="/demo" className="flex min-h-12 items-center justify-center rounded-xl border-2 border-pine-dark bg-white px-5 py-3 text-center text-base font-bold text-ink transition-colors hover:border-pine">Try the guided example</Link>
           </div>
           <p className="mt-3 text-sm text-muted">
-            <Link href="/enrol" className="font-medium text-pine underline">Set up this phone</Link>
+            <Link href="/enrol" className="font-medium text-pine-dark underline">Set up this phone</Link>
             {" · "}
-            <Link href="/about" className="font-medium text-pine underline">About HouseRules</Link>
+            <Link href="/about" className="font-medium text-pine-dark underline">About HouseRules</Link>
           </p>
         </div>
         <Card className="bg-pine-dark text-white">
           <p className="text-xs font-medium text-lime">Balance · you own this money</p>
           <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(DEMO.payer.balanceKobo)}</p>
-          <p className="mt-2 text-sm font-normal text-white/85">
+          <p className="mt-2 text-sm font-normal text-[#e6f4ea]">
             Example set-aside. Your spender can only spend it by your rules — nobody else can move it.
           </p>
           <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
@@ -80,7 +80,7 @@ export default function Home() {
         </div>
         <p className="text-sm font-normal text-muted">
           Household staff and SME runners follow the same rules after the family launch.{" "}
-          <Link className="font-medium text-pine underline" href="/proof">
+          <Link className="font-medium text-pine-dark underline" href="/proof">
             See what proof does and does not show →
           </Link>
         </p>

@@ -144,7 +144,7 @@ export function SpenderPay() {
               payment, and no naira landed anywhere. A real approved payment would show its public
               receipt number here; the seller balance and payer feed have updated in this example.
             </p>
-            <p className="mt-2 flex justify-center gap-4 text-sm font-bold text-pine">
+            <p className="mt-2 flex justify-center gap-4 text-sm font-bold text-pine-dark">
               <Link href="/seller/claim">See seller balance →</Link>
               <Link href="/proof">See the receipt →</Link>
             </p>
@@ -161,7 +161,7 @@ export function SpenderPay() {
               saved refusal must be a real payment attempt the rules refused (see the saved
               testnet rows on the proof page).
             </p>
-            <p className="mt-2 text-sm font-bold text-pine"><Link href="/proof">See proof of this refusal →</Link></p>
+            <p className="mt-2 text-sm font-bold text-pine-dark"><Link href="/proof">See proof of this refusal →</Link></p>
         </ResultPanel>
       )}
     </div>

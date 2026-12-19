@@ -1346,7 +1346,7 @@ export function TestnetFlow() {
             ? sellerBalance === null ? "Checking…" : formatUsdc(sellerBalance)
             : accountBalance === null ? "Checking…" : formatUsdc(accountBalance)}
         </p>
-        <p className="mt-1 text-[15px] font-semibold leading-[1.45] text-white/90">
+        <p className="mt-1 text-[15px] font-semibold leading-[1.45] text-[#e6f4ea]">
           Daily cap {formatUsdc(bundle.household.capStroops)}. Only approved sellers can be paid,
           and anything over the cap is refused automatically.
         </p>
@@ -1556,7 +1556,7 @@ export function TestnetFlow() {
           {sellerBalance !== null ? ` · ${actor.role === "seller" ? "your" : "selected seller"} balance: ${formatUsdc(sellerBalance)}` : ""}
         </p>
         {bundle.household.deployTxHash ? (
-          <a className="mt-2 block text-sm font-bold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
+          <a className="mt-2 block text-sm font-bold text-pine-dark underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
             Setup receipt {short(bundle.household.deployTxHash)}
           </a>
         ) : null}
@@ -1572,8 +1572,8 @@ export function TestnetFlow() {
       />
 
       <p className="text-sm text-muted">
-        <Link className="font-bold text-pine" href="/proof">Proof board</Link> ·{" "}
-        <button className="font-bold text-pine disabled:opacity-40" type="button" disabled={busy} onClick={() => void refreshHousehold()}>Refresh household</button>
+        <Link className="font-bold text-pine-dark" href="/proof">Proof board</Link> ·{" "}
+        <button className="font-bold text-pine-dark disabled:text-muted" type="button" disabled={busy} onClick={() => void refreshHousehold()}>Refresh household</button>
       </p>
     </div>
   );
@@ -1698,7 +1698,7 @@ export function TestnetInvite() {
               Accept invite
             </Button>
             <p className="text-sm text-muted">
-              Correct page: <a className="font-bold text-pine" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
+              Correct page: <a className="font-bold text-pine-dark" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
             </p>
           </div>
         </Card>

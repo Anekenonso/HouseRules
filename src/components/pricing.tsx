@@ -34,7 +34,7 @@ export function Pricing() {
             <ul className="mt-3 space-y-1.5 text-sm font-normal">
               {p.features.map((f) => (
                 <li key={f} className="flex items-start gap-2">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-pine" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-pine-dark" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m5 12 5 5L20 7" />
                   </svg>
                   <span>{f}</span>
