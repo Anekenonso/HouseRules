@@ -23,7 +23,7 @@ Pins: `stellar-accounts = "=0.8.0"`, `soroban-sdk = "=28.0.0"`
 provenance/trust path: `docs/VERIFIERS.md`. Sponsored-claim proof:
 `docs/SPONSORED-CLAIM-PROOF.md`. Operations:
 `scripts/deploy-contracts.sh`, `scripts/ttl-keeper.mjs`,
-`scripts/sponsored-claim-proof.mjs`, CI `.github/workflows/contracts.yml`.
+`scripts/sponsored-claim-proof.mjs`, CI workflow (`docs/contracts-ci.workflow.yml` — move to `.github/workflows/contracts.yml`; the GitHub App used to author this PR lacks workflows permission, verified by a 403 on push).
 
 Still custom/unaudited: `recipient-guard` + account composition.
 Vendoring verifiers does not audit HouseRules code; small caps
@@ -158,7 +158,7 @@ exists in this design; do not create one for convenience.
 Nothing below is done by merging this package:
 
 1. **Approve the package + CI green**: merge only with
-   `.github/workflows/contracts.yml` passing (build/test/clippy/
+   the contracts CI workflow passing (after moving `docs/contracts-ci.workflow.yml` to `.github/workflows/contracts.yml`) (build/test/clippy/
    fmt + WASM hashes) and `Cargo.lock` regenerated/committed.
 2. **Pin rustc**: approve the exact channel version CI used;
    commit it in `rust-toolchain.toml`.

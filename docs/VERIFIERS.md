@@ -101,4 +101,4 @@ Status: vendored + unit tests written. Build/test/deploy of the
 vendored crates is **UNVERIFIED** in the environment that authored
 this change (no Rust/Stellar toolchain); exact commands are in
 `docs/CONTRACTS-MAINNET.md` §2 and CI
-(`.github/workflows/contracts.yml`) runs them on every PR.
+(`docs/contracts-ci.workflow.yml`, to be moved to `.github/workflows/contracts.yml`) runs them on every PR.
