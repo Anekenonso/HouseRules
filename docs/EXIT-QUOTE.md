@@ -1,13 +1,23 @@
 # Seller exit — exact-net quote research (gate pack C)
 
-**Checked:** 2026-12-15 (official pages fetched live this date; page
-"Updated" stamps noted per row). **Handoff:** §5.5, §7A payout-honesty
-gate, §2A locked seller-bears-exit. **Status: LIVE-UNVERIFIED.** No
-venue account was used, no quote was obtained, no exit was completed
-in this pack. Nothing here is a quote. The ₦160–260 all-in model at
-₦10,000 and the mockup's ₦10,000 → ₦200 fee → ₦9,800 to OPay/bank
-remain **model/mock figures, UNVERIFIED**, until Austin's rehearsal
-below produces a live quote + one completed exit matching it.
+**Checked:** 2026-12-15; updated 2026-12-19. **Handoff:** §5.5, §7A
+payout-honesty gate, §2A locked seller-bears-exit. **Status: interim
+route proven.** Blink is the interim seller-exit route: on 2026-12-10
+Austin completed 9 Stellar USDC → ₦13,015.97 in OPay, platform fee
+₦132.03 + transfer fee ₦55.00 = ₦187.03 total, transaction hash
+`da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2` (receipt screenshots, 2026-12-19).
+That proves the route for Austin's own USDC; a HouseRules seller
+cash-out remains to be recorded. Blink is the recommended
+withdrawal app: the seller completes Blink's own setup inside
+Blink and withdraws direct to their bank/OPay account. HouseRules
+recommends Blink and does not manage or gate that setup.
+Recommendation rule (Austin): any recommended withdrawal app must
+have simple KYC — never recommend a hard-KYC app; the seller
+does their own KYC in that app.
+Palremit stays pending until Austin's account issue is sorted; Busha
+(below) is the fallback. The mockup's ₦10,000 → ₦200 fee → ₦9,800
+remains a **model figure** — never recruit on it; exact net is shown
+before confirm and the seller bears the fee.
 
 Locked rules this research must not break: seller bears her own chosen
 cash-out fee; HouseRules adds **no** exit fee and **no percentage**
@@ -19,7 +29,7 @@ pending KYB — not this document's claim.
 
 ## What official docs prove today
 
-### Busha — the only direct Stellar-USDC → NGN candidate found
+### Busha — fallback direct Stellar-USDC → NGN candidate
 
 | Fact | Value | Source (official) | Tier |
 |---|---|---|---|

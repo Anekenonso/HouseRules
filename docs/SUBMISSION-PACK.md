@@ -30,6 +30,13 @@ and literal; refresh every number from the live product on the day.
 ## Honest labels (must appear)
 
 - Claim balance is not bank/OPay naira; partner payout pending.
+  Interim exit route Blink proven 2026-12-10 (9 Stellar USDC →
+  ₦13,015.97 OPay, fees ₦187.03, hash `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`);
+  Blink is the recommended withdrawal app (seller completes
+  Blink's own setup/KYC in Blink; only simple-KYC withdrawal
+  apps are recommended, never hard-KYC ones), exact net shown
+  before confirm,
+  seller bears fee. Palremit pending; Busha fallback.
 - Example refusals have no public receipt; recorded refusals are submitted
   failed transactions (fee charged, balances unchanged).
 - Seeded vs testers' own money disclosed per proof row.
