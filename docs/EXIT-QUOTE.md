@@ -11,6 +11,9 @@ cash-out remains to be recorded. Blink is the recommended
 withdrawal app: the seller completes Blink's own setup inside
 Blink and withdraws direct to their bank/OPay account. HouseRules
 recommends Blink and does not manage or gate that setup.
+Recommendation rule (Austin): any recommended withdrawal app must
+have simple KYC — never recommend a hard-KYC app; the seller
+does their own KYC in that app.
 Palremit stays pending until Austin's account issue is sorted; Busha
 (below) is the fallback. The mockup's ₦10,000 → ₦200 fee → ₦9,800
 remains a **model figure** — never recruit on it; exact net is shown

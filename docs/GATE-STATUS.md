@@ -49,7 +49,9 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
   `docs/EXIT-QUOTE.md`. This proves the route for Austin's own USDC,
   not yet a HouseRules seller cash-out. Blink is the recommended
   withdrawal app; the seller completes Blink's own setup inside
-  Blink — not a HouseRules step or gate.
+  Blink — not a HouseRules step or gate. Only recommend
+  withdrawal apps with simple KYC, never hard-KYC apps; seller
+  does their own KYC.
 - **External Ed25519 signer spike (2026-12-16)** — payer + spender
   External Ed25519 signers deployed/funded/paid through the HouseRules
   WASM on testnet; hashes in `docs/TESTNET-REAL-FLOW.md`. WebAuthn

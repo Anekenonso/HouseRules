@@ -177,7 +177,9 @@ Palremit stays pending until Austin's account issue is sorted; Busha
 is the fallback. Blink is the recommended withdrawal app: the seller
 completes Blink's own setup inside Blink and withdraws direct to
 their bank/OPay account; that setup is Blink's, not a HouseRules
-step or gate. Seller exit conversion is quoted exact-net before
+step or gate. Recommendation rule: only recommend a withdrawal app
+whose KYC is simple — never a hard-KYC app; the seller does their
+own KYC in that app. Seller exit conversion is quoted exact-net before
 confirm; the seller bears the exit fee and HouseRules adds none. The custom
 `recipient_guard` policy and `smart-account-kit` are unaudited;
 OpenZeppelin library differential audits do not cover them. Passkey
