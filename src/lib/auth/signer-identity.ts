@@ -1,5 +1,5 @@
 /**
- * External-signer identity + auth-digest signing for the real testnet flow.
+ * External-signer identity + auth-digest signing for the real household flow.
  *
  * Passkey: ES256 only. The on-chain WebAuthn verifier key data is the
  * 65-byte uncompressed P-256 public key followed by the credential id;
@@ -15,7 +15,7 @@ import {
   type AuthDigestSigner,
 } from "smart-account-kit";
 import { base64UrlToBytes, bytesToBase64Url } from "./passkey";
-import { TESTNET, type SignerIdentity } from "@/lib/testnet/constants";
+import { contracts, type SignerIdentity } from "@/lib/testnet/constants";
 
 export function validateSignerIdentity(input: unknown): SignerIdentity {
   const v = input as Partial<SignerIdentity> | null;
@@ -41,11 +41,11 @@ export function contractSigner(identity: SignerIdentity) {
   const checked = validateSignerIdentity(identity);
   return checked.kind === "passkey"
     ? createWebAuthnSigner(
-        TESTNET.webauthnVerifier,
+        contracts().webauthnVerifier,
         base64UrlToBytes(checked.publicKey),
         base64UrlToBytes(checked.credentialId as string),
       )
-    : createEd25519Signer(TESTNET.ed25519Verifier, base64UrlToBytes(checked.publicKey));
+    : createEd25519Signer(contracts().ed25519Verifier, base64UrlToBytes(checked.publicKey));
 }
 
 /** Extract the P-256 public key from a registration response (SPKI). */

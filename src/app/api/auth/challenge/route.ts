@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { NETWORK } from "@/lib/testnet/constants";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 export function GET() {
   const challenge = randomBytes(32).toString("base64url");
   return NextResponse.json(
-    { ok: true, challenge, network: "testnet", purpose: "enrolment-device-test-only" },
+    { ok: true, challenge, network: NETWORK.name, purpose: "enrolment-device-test-only" },
     { headers: { "cache-control": "no-store" } },
   );
 }

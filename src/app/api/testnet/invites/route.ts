@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { NETWORK } from "@/lib/testnet/constants";
 import { normalizeSellerName } from "@/lib/testnet/seller-readiness";
 import { createInvite, getBundle } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
+import { actorRateLimit, errorJson, json, readJsonBody, networkGuard } from "../../_shared";
 import { database, firstName, requireActor } from "../_shared";
 
 export const runtime = "nodejs";
@@ -13,13 +14,15 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   try {
     const auth = await requireActor(request, ["payer"]);
     if ("response" in auth) return auth.response;
+    const limited = actorRateLimit("invites", auth.actor.actorId, 20);
+    if (limited) return limited;
     const body = bodySchema.parse(parsed.body);
     const databaseClient = database();
     const bundle = await getBundle(databaseClient, auth.actor.householdId);
@@ -47,12 +50,12 @@ export async function POST(request: Request) {
     });
     return json({
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       inviteId: invite.inviteId,
       role: body.role,
       firstName: name,
-      invitePath: `/testnet/invite#${invite.token}`,
-      bundle: await getBundle(databaseClient, auth.actor.householdId),
+      invitePath: `/household/invite#${invite.token}`,
+      bundle: await getBundle(databaseClient, auth.actor.householdId, auth.actor),
     });
   } catch (error) {
     return errorJson(400, "invite_failed", error instanceof Error ? error.message : "failed");

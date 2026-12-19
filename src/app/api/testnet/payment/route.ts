@@ -3,7 +3,7 @@ import { z } from "zod";
 import { paymentIntents, proofRows } from "@/lib/db/schema";
 import { validateProofRow } from "@/lib/proof/archive";
 import { relayPayment } from "@/lib/stellar/relayer";
-import { TESTNET } from "@/lib/testnet/constants";
+import { NETWORK, contracts } from "@/lib/testnet/constants";
 import { sponsorKeypair } from "@/lib/testnet/chain-server";
 import { PROBE_REFUSAL_CODE, probeRequestError } from "@/lib/testnet/probes";
 import {
@@ -12,7 +12,7 @@ import {
   TRUSTLINE_NEXT_STEP,
 } from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
-import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
+import { apiStores, clientBucket, errorJson, json, readJsonBody, networkGuard } from "../../_shared";
 import { database, requireActor } from "../_shared";
 
 export const runtime = "nodejs";
@@ -37,7 +37,7 @@ const bodySchema = z.object({
  * simulation/submission with a plain next step (Contract #13).
  */
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if ("response" in auth) return auth.response;
     const body = bodySchema.parse(parsed.body);
     const amount = BigInt(body.amountStroops);
-    if (amount > TESTNET.fundUsdcStroops) throw new Error("testnet payment is at most 10 USDC");
+    if (amount > NETWORK.caps.maxPaymentStroops) throw new Error("payment is at most 20 USDC");
 
     const databaseClient = database();
     const bundle = await getBundle(databaseClient, auth.actor.householdId);
@@ -61,14 +61,18 @@ export async function POST(request: Request) {
       throw new Error("approved seller required for a payment; use recorded refusal to probe rules");
     }
     // Refusal probes use fixed amounts. The unapproved probe pays the
-    // controlled sponsor account (trustline ensured at activation, never
-    // an approved seller) and bypasses the seller trustline gate, so it
-    // reaches the recipient guard instead of dying on Contract #13.
+    // controlled probe destination (testnet: sponsor account; mainnet:
+    // recipient-guard contract, sponsor stays claim-creation only) and
+    // bypasses the seller trustline gate, so it reaches the recipient
+    // guard instead of dying on Contract #13.
     // Payments and the over-cap probe still need seller trustline first.
     if (body.purpose === "recorded_refusal") {
       if (!body.probe) throw new Error("choose the unapproved or over-cap check");
       let probeDestination: string | null = null;
-      try { probeDestination = sponsorKeypair().publicKey(); } catch { probeDestination = null; }
+      try {
+        probeDestination =
+          NETWORK.name === "mainnet" ? contracts().recipientGuard : sponsorKeypair().publicKey();
+      } catch { probeDestination = null; }
       const probeError = probeRequestError({
         probe: body.probe,
         sellerId: body.sellerId,
@@ -120,11 +124,11 @@ export async function POST(request: Request) {
     const outcome = await relayPayment(
       {
         idempotencyKey: body.idempotencyKey,
-        network: "testnet",
+        network: NETWORK.name,
         purpose: body.purpose,
         smartAccount: bundle.household.smartAccount,
         seller: destination,
-        token: TESTNET.usdcSac,
+        token: NETWORK.usdcSac,
         amountStroops: body.amountStroops,
         ...(body.expectedRefusalCode ? { expectedRefusalCode: body.expectedRefusalCode } : {}),
         signedEnvelopeXdr: body.signedEnvelopeXdr,
@@ -135,7 +139,7 @@ export async function POST(request: Request) {
         budget: stores.budget,
         rateLimiter: stores.rateLimiter,
       },
-      clientBucket(request, "testnet-payment"),
+      clientBucket(request, "payment"),
     );
 
     if (!outcome.ok) {
@@ -163,22 +167,22 @@ export async function POST(request: Request) {
       const validation = validateProofRow({
         id: `proof_${result.txHash.slice(0, 32)}`,
         kind,
-        network: "testnet",
+        network: NETWORK.name,
         txHash: result.txHash,
         ...(result.ledger ? { ledger: result.ledger } : {}),
         smartAccount: bundle.household.smartAccount,
         seller: destination,
-        token: TESTNET.usdcSac,
+        token: NETWORK.usdcSac,
         amountStroops: body.amountStroops,
         amountKobo,
         refusalCode:
           kind === "recorded_refusal" ? (result.refusal?.code ?? null) : null,
         attestation:
           kind === "payment"
-            ? "Test dollars paid to the seller; no naira bank credit claimed."
+            ? `${NETWORK.name === "mainnet" ? "USDC" : "Test dollars"} paid to the seller; no naira bank credit claimed.`
             : result.refusal
-              ? "Recorded testnet refusal; balances unchanged apart from fee."
-              : "Recorded testnet refusal; refusal reason not decoded from diagnostics; balances unchanged apart from fee.",
+              ? `Recorded ${NETWORK.name} refusal; balances unchanged apart from fee.`
+              : `Recorded ${NETWORK.name} refusal; refusal reason not decoded from diagnostics; balances unchanged apart from fee.`,
       });
       if (!validation.ok) {
         proofIssues.push(...validation.issues);
@@ -190,7 +194,7 @@ export async function POST(request: Request) {
               id: validation.row.id,
               householdId: auth.actor.householdId,
               kind: validation.row.kind,
-              network: "testnet",
+              network: NETWORK.name,
               simulated: false,
               txHash: validation.row.txHash,
               ledger: validation.row.ledger,
@@ -201,6 +205,14 @@ export async function POST(request: Request) {
               amountKobo: validation.row.amountKobo,
               refusalCode: validation.row.refusalCode,
               sellerName: seller?.displayName ?? "",
+              fundingSource: validation.row.fundingSource,
+              seededAmountStroops: validation.row.seededAmountStroops,
+              pairLabel: validation.row.pairLabel,
+              repeatOfTxHash: validation.row.repeatOfTxHash,
+              exitGrossKobo: validation.row.exitGrossKobo,
+              exitFeeKobo: validation.row.exitFeeKobo,
+              exitNetKobo: validation.row.exitNetKobo,
+              exitApp: validation.row.exitApp,
               consentTier: "public_anonymous",
               attestation: validation.row.attestation,
               createdAt: new Date(validation.row.createdAt),
@@ -247,12 +259,12 @@ export async function POST(request: Request) {
     return json(
       {
         ok: true,
-        network: "testnet",
+        network: NETWORK.name,
         ...result,
         proof,
         proofArchived,
         proofIssues,
-        bundle: await getBundle(databaseClient, auth.actor.householdId),
+        bundle: await getBundle(databaseClient, auth.actor.householdId, auth.actor),
       },
       outcome.httpStatus,
     );

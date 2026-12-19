@@ -51,7 +51,7 @@ describe("refusal decode from numeric codes", () => {
   });
 });
 
-describe("explorer URLs (testnet only)", () => {
+describe("explorer URLs (per network)", () => {
   it("builds tx/account/contract URLs and normalizes hash case", () => {
     expect(explorerTxUrl(HASH.toUpperCase())).toBe(
       `https://stellar.expert/explorer/testnet/tx/${HASH}`,
@@ -61,6 +61,12 @@ describe("explorer URLs (testnet only)", () => {
     const contract = StrKey.encodeContract(Buffer.alloc(32, 9));
     expect(explorerContractUrl(contract)).toContain(`/testnet/contract/${contract}`);
     expect(shortTxHash(HASH)).toBe("56a50de5eee7…a88c6");
+    // Mainnet rows link to the public explorer, never testnet.
+    expect(explorerTxUrl(HASH, "mainnet")).toBe(
+      `https://stellar.expert/explorer/public/tx/${HASH}`,
+    );
+    expect(explorerAccountUrl(account, "mainnet")).toContain(`/public/account/${account}`);
+    expect(explorerContractUrl(contract, "mainnet")).toContain(`/public/contract/${contract}`);
   });
   it("rejects malformed hashes/addresses; null hash has no URL", () => {
     expect(isTxHash(HASH)).toBe(true);

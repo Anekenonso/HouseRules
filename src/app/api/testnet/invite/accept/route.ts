@@ -1,4 +1,5 @@
 import { StrKey } from "@stellar/stellar-sdk";
+import { NETWORK } from "@/lib/testnet/constants";
 import { z } from "zod";
 import { houseRulesPaused, checkSameOrigin, readJsonBodyLimited } from "@/lib/ops/guards";
 import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
@@ -7,8 +8,9 @@ import {
   finalizeInviteAccept,
   releaseInviteClaim,
 } from "@/lib/testnet/invite-claim";
+import { assertSellerClaimWithinDailyCap } from "@/lib/security/pilot";
 import { createSession, getBundle } from "@/lib/testnet/store";
-import { errorJson, json, testnetGuard } from "../../../_shared";
+import { errorJson, json, networkGuard } from "../../../_shared";
 import { database, resolveSessionEntry, withSession } from "../../_shared";
 
 export const runtime = "nodejs";
@@ -32,7 +34,7 @@ const bodySchema = z.object({
  * so the invitee can retry; the token itself is never echoed back.
  */
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   if (houseRulesPaused()) {
     return errorJson(503, "paused", "HouseRules is paused for maintenance; nothing was accepted");
@@ -62,6 +64,7 @@ export async function POST(request: Request) {
       if (!body.claimAddress || !StrKey.isValidEd25519PublicKey(body.claimAddress)) {
         throw new Error("seller receiving address is invalid");
       }
+      await assertSellerClaimWithinDailyCap(databaseClient);
       await createSellerClaimAccount(body.claimAddress);
     }
     const preserved = await resolveSessionEntry(request).catch(() => null);
@@ -71,9 +74,9 @@ export async function POST(request: Request) {
     return withSession(
       json({
         ok: true,
-        network: "testnet",
+        network: NETWORK.name,
         actor,
-        bundle: await getBundle(databaseClient, actor.householdId),
+        bundle: await getBundle(databaseClient, actor.householdId, actor),
       }),
       { ...actor, token },
       request,

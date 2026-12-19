@@ -15,8 +15,8 @@
  * in any core record.
  */
 
-export const STELLAR_NETWORK = "testnet" as const;
-export type StellarNetwork = typeof STELLAR_NETWORK;
+export type StellarNetworkName = "testnet" | "mainnet";
+export type StellarNetwork = StellarNetworkName;
 
 export type HouseholdId = string;
 export type MemberId = string;

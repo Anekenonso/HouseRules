@@ -7,14 +7,15 @@
  * public hash only. Webhook failure is recorded, never fatal.
  */
 import { recordAlert, validateAlertInput } from "@/lib/proof/alerts";
+import { NETWORK } from "@/lib/testnet/constants";
 import { checkWriteAuth } from "@/lib/api-auth";
-import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
+import { apiStores, clientBucket, errorJson, json, readJsonBody, networkGuard } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const auth = checkWriteAuth(request);
   if (!auth.ok) return errorJson(auth.status, auth.code, auth.message);
@@ -34,5 +35,5 @@ export async function POST(request: Request) {
     store: alertStore,
     webhookUrl: process.env.ALERT_WEBHOOK_URL,
   });
-  return json({ ok: true, network: "testnet", event }, 201);
+  return json({ ok: true, network: NETWORK.name, event }, 201);
 }

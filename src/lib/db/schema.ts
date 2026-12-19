@@ -23,7 +23,10 @@ import type {
 } from "../core";
 
 /**
- * HouseRules persistence (testnet). Text ids, timestamptz everywhere, and
+ * HouseRules persistence. Every chain row carries its network; new rows
+ * default to mainnet (migration 0002) and app code always writes the
+ * active network explicitly, so a testnet deployment still writes
+ * testnet rows. Text ids, timestamptz everywhere, and
  * no secrets or PII beyond first name / role: no keys, tokens, phone
  * numbers, bank/OPay account numbers, or full names in any table.
  * Money columns are integer kobo (naira-equivalent accounting).
@@ -50,7 +53,12 @@ export const households = pgTable("households", {
   capWindowHours: integer("cap_window_hours"),
   rulesExpiresAt: timestamp("rules_expires_at", { withTimezone: true }),
   rulesUpdatedAt: timestamp("rules_updated_at", { withTimezone: true }),
-  // Real testnet chain state (null until activation deploys the account).
+  network: text("network")
+    .$type<"testnet" | "mainnet">()
+    .notNull()
+    .default("mainnet"),
+  pilotApproved: boolean("pilot_approved").notNull().default(false),
+  // Real chain state (null until activation deploys the account).
   smartAccount: text("smart_account"),
   token: text("token"),
   capStroops: text("cap_stroops"),
@@ -155,7 +163,7 @@ export const proofRows = pgTable(
     id: text("id").primaryKey(),
     householdId: text("household_id").references(() => households.id),
     kind: text("kind").$type<ArchiveProofKind>().notNull(),
-    network: text("network").$type<"testnet">().notNull().default("testnet"),
+    network: text("network").$type<"testnet" | "mainnet">().notNull().default("mainnet"),
     simulated: boolean("simulated").notNull().default(false),
     /** Required for submitted kinds, null for simulated (enforced in core + check in migration). */
     txHash: text("tx_hash"),
@@ -167,6 +175,14 @@ export const proofRows = pgTable(
     amountKobo: bigint("amount_kobo", { mode: "number" }),
     refusalCode: integer("refusal_code"),
     sellerName: text("seller_name").notNull().default(""),
+    fundingSource: text("funding_source").$type<"own" | "seeded">(),
+    seededAmountStroops: text("seeded_amount_stroops"),
+    pairLabel: text("pair_label"),
+    repeatOfTxHash: text("repeat_of_tx_hash"),
+    exitGrossKobo: bigint("exit_gross_kobo", { mode: "number" }),
+    exitFeeKobo: bigint("exit_fee_kobo", { mode: "number" }),
+    exitNetKobo: bigint("exit_net_kobo", { mode: "number" }),
+    exitApp: text("exit_app"),
     consentTier: text("consent_tier")
       .$type<ConsentTier>()
       .notNull()
@@ -186,7 +202,7 @@ export const proofRows = pgTable(
       "proof_rows_simulated_hash_check",
       sql`(${t.simulated} = true AND ${t.txHash} IS NULL) OR (${t.simulated} = false AND ${t.txHash} IS NOT NULL)`,
     ),
-    check("proof_rows_network_check", sql`${t.network} = 'testnet'`),
+    check("proof_rows_network_check", sql`${t.network} IN ('testnet', 'mainnet')`),
   ],
 );
 
@@ -220,7 +236,7 @@ export const alertEvents = pgTable(
   "alert_events",
   {
     id: text("id").primaryKey(),
-    network: text("network").$type<"testnet">().notNull().default("testnet"),
+    network: text("network").$type<"testnet" | "mainnet">().notNull().default("mainnet"),
     type: text("type").notNull(),
     severity: text("severity").$type<"info" | "warn" | "critical">().notNull(),
     code: text("code").notNull(),
