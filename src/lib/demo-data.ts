@@ -98,6 +98,11 @@ export const ARCHIVED_PROOF = [
   },
 ] as const;
 
+/**
+ * Archived spike rows are testnet forever, even on a mainnet
+ * deployment — their links always point at the testnet explorer.
+ * Live rows carry their own network-derived explorerUrl from the API.
+ */
 export function explorerTxUrl(hash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${hash}`;
 }
