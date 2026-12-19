@@ -26,10 +26,10 @@ risk in writing. Open items stay **UNVERIFIED** — never a pass.
       `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2` (`docs/EXIT-QUOTE.md`).
       Palremit pending; Busha fallback
       (`docs/BUSHA-EXIT-REHEARSAL.md`).
-- [ ] Blink seller setup/KYC constraints verified (setup time,
-      verification, limits) + one HouseRules seller cash-out through
-      Blink; until then no ₦9,800 recruitment claim — exact net shown
-      before confirm, seller bears the fee.
+- [ ] One HouseRules seller cash-out recorded through recommended
+      Blink (seller completes Blink's own setup inside Blink; not a
+      HouseRules step or gate); until then no ₦9,800 recruitment
+      claim — exact net shown before confirm, seller bears the fee.
 - [ ] Sponsored seller claim at 0 XLM on testnet with a real phone;
       platform-principal attempts fail on-chain.
 - [ ] Fresh-clone zero-secret real run recorded with commit

@@ -7,7 +7,10 @@ Austin completed 9 Stellar USDC → ₦13,015.97 in OPay, platform fee
 ₦132.03 + transfer fee ₦55.00 = ₦187.03 total, transaction hash
 `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2` (receipt screenshots, 2026-12-19).
 That proves the route for Austin's own USDC; a HouseRules seller
-cash-out and Blink seller setup/KYC constraints remain UNVERIFIED.
+cash-out remains to be recorded. Blink is the recommended
+withdrawal app: the seller completes Blink's own setup inside
+Blink and withdraws direct to their bank/OPay account. HouseRules
+recommends Blink and does not manage or gate that setup.
 Palremit stays pending until Austin's account issue is sorted; Busha
 (below) is the fallback. The mockup's ₦10,000 → ₦200 fee → ₦9,800
 remains a **model figure** — never recruit on it; exact net is shown

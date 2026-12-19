@@ -47,8 +47,9 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
   account issue is sorted; Busha is the fallback (NGN withdrawal
   ₦107.50 doc-verified, sell spread/minimums/KYC/memo UNVERIFIED).
   `docs/EXIT-QUOTE.md`. This proves the route for Austin's own USDC,
-  not yet a HouseRules seller cash-out; Blink seller setup/KYC
-  constraints stay UNVERIFIED below.
+  not yet a HouseRules seller cash-out. Blink is the recommended
+  withdrawal app; the seller completes Blink's own setup inside
+  Blink — not a HouseRules step or gate.
 - **External Ed25519 signer spike (2026-12-16)** — payer + spender
   External Ed25519 signers deployed/funded/paid through the HouseRules
   WASM on testnet; hashes in `docs/TESTNET-REAL-FLOW.md`. WebAuthn
@@ -78,10 +79,11 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
    approved payments, genuine server-decoded 4108/3221 recorded
    refusals, pause/resume/revoke; 7 proof rows.
 4. ~~Live exact-net seller exit rehearsal~~ — route proven via Blink
-   2026-12-10 (see above). Remaining: Blink seller setup/KYC
-   constraints (time, verification, limits) and one HouseRules
-   seller cash-out through Blink before recruiting sellers on bank
-   payout. Palremit pending; Busha fallback. **Austin TODO.**
+   2026-12-10 (see above). Remaining: one HouseRules seller
+   cash-out recorded through recommended Blink before recruiting
+   sellers on bank payout (seller does Blink's own setup in Blink;
+   HouseRules does not gate it). Palremit pending; Busha fallback.
+   **Austin TODO.**
 5. Sponsored seller claim at 0 XLM on testnet with a real phone;
    platform-principal attempts failing on-chain.
 6. Fresh-clone zero-secret real run (CI/manual) recorded with commit.

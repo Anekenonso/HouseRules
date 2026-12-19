@@ -174,8 +174,10 @@ and is not live in the app. Interim exit route: Blink, proven
 2026-12-10 (9 Stellar USDC → ₦13,015.97 OPay, platform fee ₦132.03 +
 transfer fee ₦55.00 = ₦187.03, hash `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`).
 Palremit stays pending until Austin's account issue is sorted; Busha
-is the fallback. Seller setup/KYC constraints in Blink are
-UNVERIFIED. Seller exit conversion is quoted exact-net before
+is the fallback. Blink is the recommended withdrawal app: the seller
+completes Blink's own setup inside Blink and withdraws direct to
+their bank/OPay account; that setup is Blink's, not a HouseRules
+step or gate. Seller exit conversion is quoted exact-net before
 confirm; the seller bears the exit fee and HouseRules adds none. The custom
 `recipient_guard` policy and `smart-account-kit` are unaudited;
 OpenZeppelin library differential audits do not cover them. Passkey
@@ -195,9 +197,10 @@ real people, or willingness to pay.
 
 ## UNVERIFIED
 
-Roster/dignity/price gate, Blink seller setup/KYC constraints and a
-HouseRules seller cash-out through Blink (route itself proven
-2026-12-10; Palremit pending, Busha fallback), CCTP measured transfer, VTpass account/float/KYC, tester proof with
+Roster/dignity/price gate, a HouseRules seller cash-out through
+recommended Blink (route itself proven 2026-12-10; Palremit
+pending, Busha fallback), CCTP measured transfer, VTpass
+account/float/KYC, tester proof with
 repeat payments, willingness to pay, mainnet dust. Database mode,
 relayer configuration, migrations and the full real-phone household
 sequence were live-verified 2026-12-16. Testnet only; no mainnet or
@@ -211,7 +214,7 @@ Spike gate (testnet policy rejection — done, evidence archived) →
 core payment/refusal/revoke (done) → deployment readiness: DB-backed
 stores, write auth, judge path (done) → live testnet origin frozen
 (done) → real testnet household flow (done on a real phone,
-2026-12-16) → gate: roster, Blink seller setup → seller claim + proven
+2026-12-16) → gate: roster → seller claim + proven
 exit → tester proof with repeat payments → demo video + proof bundle
 → informal-seller partner payout phase two → household staff and SME
 runner plans on the same ruled account.
