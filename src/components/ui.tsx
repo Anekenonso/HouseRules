@@ -43,10 +43,10 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
   const variants = {
-    primary: "bg-pine-dark text-white hover:bg-pine disabled:bg-black/20",
-    danger: "bg-clay text-white disabled:bg-black/20",
+    primary: "bg-pine-dark text-white hover:bg-pine disabled:bg-page-2 disabled:text-ink",
+    danger: "bg-clay text-white disabled:bg-page-2 disabled:text-ink",
     ghost: "border-2 border-pine-dark/40 bg-card text-ink hover:border-pine/50 disabled:text-muted",
-    lime: "bg-lime text-[#12351f] disabled:bg-black/20",
+    lime: "bg-lime text-[#12351f] disabled:bg-page-2 disabled:text-ink",
   } as const;
   return (
     <button

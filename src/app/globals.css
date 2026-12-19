@@ -15,7 +15,7 @@
   --color-amber-soft: #fff3d6;
   --color-amber: #ffb43a;
   --color-lime: #c8f169;
-  --color-clay: #8f2318; /* danger only; white on clay 8.7:1, clay on clay-soft 7.6:1 */
+  --color-clay: #7c1d13; /* danger only; white on clay 10.28:1, clay on clay-soft 8.99:1 */
   --color-clay-soft: #fdecea;
   --font-sans: var(--font-manrope), ui-sans-system, system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-manrope), sans-serif;
