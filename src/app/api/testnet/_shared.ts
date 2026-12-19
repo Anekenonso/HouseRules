@@ -1,6 +1,9 @@
+import { eq } from "drizzle-orm";
 import type { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { resolveDatabaseEnv } from "@/lib/db/env";
+import { members, sellers } from "@/lib/db/schema";
+import { checkSameOrigin, sessionActorAllowed } from "@/lib/ops/guards";
 import {
   decodeSessionJar,
   encodeSessionJar,
@@ -125,13 +128,43 @@ export function publicSessionEntries(entries: SessionJarEntry[]) {
   return entries.map(({ householdId, actorId, role }) => ({ householdId, actorId, role }));
 }
 
+/**
+ * Authenticate a session-cookie request.
+ *
+ * Hardening (audit F-03/F-04): cookie-authenticated writes must be
+ * same-origin (CSRF defence in depth over SameSite=Lax), and the actor
+ * row's current status is re-checked on every request so a revoked
+ * spender / removed seller loses API access immediately instead of at
+ * 30-day cookie expiry.
+ */
 export async function requireActor(
   request: Request,
   roles?: ActorRole[],
 ): Promise<{ actor: SessionActor } | { response: NextResponse }> {
-  const actor = await getSession(database(), sessionToken(request));
+  const origin = checkSameOrigin(request);
+  if (!origin.ok) {
+    return { response: errorJson(403, origin.code, origin.message) };
+  }
+  const databaseClient = database();
+  const actor = await getSession(databaseClient, sessionToken(request));
   if (!actor) {
     return { response: errorJson(401, "not_signed_in", "enrol or open your invite link first") };
+  }
+  const statusRows =
+    actor.role === "seller"
+      ? await databaseClient
+          .select({ status: sellers.status, householdId: sellers.householdId })
+          .from(sellers)
+          .where(eq(sellers.id, actor.actorId))
+          .limit(1)
+      : await databaseClient
+          .select({ status: members.status, householdId: members.householdId })
+          .from(members)
+          .where(eq(members.id, actor.actorId))
+          .limit(1);
+  const row = statusRows[0];
+  if (!row || row.householdId !== actor.householdId || !sessionActorAllowed(actor.role, row.status)) {
+    return { response: errorJson(401, "session_revoked", "this role is no longer active in the household") };
   }
   if (roles && !roles.includes(actor.role)) {
     return { response: errorJson(403, "wrong_role", `this action needs role: ${roles.join(" or ")}`) };

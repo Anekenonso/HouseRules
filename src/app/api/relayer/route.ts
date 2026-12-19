@@ -10,11 +10,14 @@
  * Submitted-failure refusals return 200 with their hash + decoded code.
  * When RELAYER_SECRET_KEY is unset/invalid: 503 labelled
  * relayer_not_configured / relayer_misconfigured, nothing submitted,
- * idempotency key not claimed.
+ * idempotency key not claimed. RELAYER_PAUSED=1 (or HOUSERULES_PAUSED=1)
+ * is the incident kill switch: 503 relayer_paused, nothing submitted,
+ * idempotency key not claimed (audit F-05, docs/MAINNET-SECURITY-OPS.md).
  */
+import { relayerPaused, trustedClientBucket } from "@/lib/ops/guards";
 import { recordAlert } from "@/lib/proof/alerts";
 import { relayPayment } from "@/lib/stellar/relayer";
-import { apiStores, clientBucket, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
+import { apiStores, errorJson, json, readJsonBody, testnetGuard } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +30,7 @@ export async function GET() {
     ok: true,
     network: "testnet",
     configured: config.configured,
+    paused: relayerPaused(),
     storeMode,
     databaseEnv,
     status: config.reason,
@@ -41,6 +45,13 @@ export async function GET() {
 export async function POST(request: Request) {
   const guard = testnetGuard();
   if (guard) return guard;
+  if (relayerPaused()) {
+    return errorJson(
+      503,
+      "relayer_paused",
+      "relayer is paused by the operator; nothing was submitted and the idempotency key was not claimed",
+    );
+  }
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   const stores = apiStores();
@@ -67,7 +78,7 @@ export async function POST(request: Request) {
         ).catch(() => undefined);
       },
     },
-    clientBucket(request, "relayer"),
+    trustedClientBucket(request, "relayer"),
   );
   if (!outcome.ok) {
     return errorJson(outcome.httpStatus, outcome.code, outcome.message, {
