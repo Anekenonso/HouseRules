@@ -2,7 +2,10 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { NETWORK } from "@/lib/testnet/constants";
 import { z } from "zod";
 import { houseRulesPaused, checkSameOrigin, readJsonBodyLimited } from "@/lib/ops/guards";
-import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
+import {
+  createSellerClaimAccount,
+  submitSellerClaimSandwich,
+} from "@/lib/testnet/chain-server";
 import {
   claimInvite,
   finalizeInviteAccept,
@@ -24,6 +27,7 @@ const bodySchema = z.object({
     credentialId: z.string().optional(),
   }),
   claimAddress: z.string().optional(),
+  claimEnvelopeXdr: z.string().min(40).max(200_000).optional(),
 });
 
 /**
@@ -65,7 +69,13 @@ export async function POST(request: Request) {
         throw new Error("seller receiving address is invalid");
       }
       await assertSellerClaimWithinDailyCap(databaseClient);
-      await createSellerClaimAccount(body.claimAddress);
+      if (body.claimEnvelopeXdr) {
+        // Sponsored sandwich: seller signed on her phone, holds 0 XLM,
+        // USDC trustline included. Validated exact-shape server-side.
+        await submitSellerClaimSandwich(body.claimEnvelopeXdr, body.claimAddress);
+      } else {
+        await createSellerClaimAccount(body.claimAddress);
+      }
     }
     const preserved = await resolveSessionEntry(request).catch(() => null);
     const actor = await finalizeInviteAccept(databaseClient, claimed, body);

@@ -35,15 +35,13 @@ export default function Home() {
             {BRAND_MECHANISM}
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <PrimaryLink href="/testnet">Open your household</PrimaryLink>
-            <Link href="/demo" className="flex min-h-12 items-center justify-center rounded-xl border-2 border-pine-dark bg-white px-5 py-3 text-center text-base font-bold text-ink transition-colors hover:border-pine">Try the guided example</Link>
+            <PrimaryLink href="/household">Open your household</PrimaryLink>
           </div>
           <p className="mt-3 text-sm text-muted">
             <Link href="/enrol" className="font-medium text-pine-dark underline">Set up this phone</Link>
             {" · "}
             <Link href="/about" className="font-medium text-pine-dark underline">About HouseRules</Link>
           </p>
-          <p className="mt-3 text-sm font-semibold text-pine-dark">{NETWORK_LABELS.badge}</p>
         </div>
         <Card className="bg-pine-dark text-white">
           <p className="text-xs font-bold text-lime">Your house money · you own it</p>

@@ -21,9 +21,9 @@ type Label = keyof typeof ICONS;
 
 const NAV: ReadonlyArray<readonly [Label, string]> = [
   ["Home", "/"],
-  ["Rules", "/testnet#payer-controls"],
-  ["Pay", "/testnet#pay-approved-seller"],
-  ["Seller", "/testnet#seller-claim"],
+  ["Rules", "/household#payer-controls"],
+  ["Pay", "/household#pay-approved-seller"],
+  ["Seller", "/household#seller-claim"],
   ["Proof", "/proof"],
 ];
 
@@ -40,7 +40,7 @@ export function BottomNav() {
   function isActive(label: Label, href: string): boolean {
     if (label === "Home") return pathname === "/";
     if (label === "Proof") return pathname === "/proof" || pathname.startsWith("/proof/");
-    if (!pathname.startsWith("/testnet")) return false;
+    if (!(pathname.startsWith("/household") || pathname.startsWith("/testnet"))) return false;
     return hash === `#${href.split("#")[1]}`;
   }
 
