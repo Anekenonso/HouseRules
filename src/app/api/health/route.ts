@@ -1,22 +1,36 @@
+/**
+ * GET /api/health — operator/monitoring probe.
+ * Public, secret-free: pause switches, store mode, relayer status,
+ * database reachability, RPC latest ledger and contract TTL remaining.
+ */
 import { Address, rpc, xdr } from "@stellar/stellar-sdk";
+import { houseRulesPaused, relayerPaused } from "@/lib/ops/guards";
 import { TESTNET } from "@/lib/testnet/constants";
 import { apiStores, json } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/**
- * Ops health: store mode, RPC latest ledger, and minimum TTL
- * remaining across the shared rule contracts. No secrets, no
- * balances of private accounts. Feeds uptime checks + TTL keeper.
- */
 export async function GET() {
-  const stores = apiStores();
-  const server = new rpc.Server(TESTNET.rpcUrl);
+  const { config, budget, storeMode, databaseEnv, proofStore } = apiStores();
+  let databaseReachable: boolean | null = null;
+  if (storeMode === "database") {
+    try {
+      await proofStore.list({ limit: 1 });
+      databaseReachable = true;
+    } catch {
+      databaseReachable = false;
+    }
+  }
+  let latestLedger: number | null = null;
+  let ttlRemaining: (number | null)[] = [];
+  let minTtl: number | null = null;
+  let rpcError: string | null = null;
   try {
+    const server = new rpc.Server(TESTNET.rpcUrl);
     const latest = await server.getLatestLedger();
-    const ids = [TESTNET.recipientGuard, TESTNET.spendingLimit];
-    const keys = ids.map((id) =>
+    latestLedger = latest.sequence;
+    const keys = [TESTNET.recipientGuard, TESTNET.spendingLimit].map((id) =>
       xdr.LedgerKey.contractData(
         new xdr.LedgerKeyContractData({
           contract: Address.fromString(id).toScAddress(),
@@ -26,32 +40,42 @@ export async function GET() {
       ),
     );
     const entries = await server.getLedgerEntries(...keys);
-    const ttlRemaining = entries.entries.map((entry) =>
+    ttlRemaining = entries.entries.map((entry) =>
       entry.liveUntilLedgerSeq ? entry.liveUntilLedgerSeq - latest.sequence : null,
     );
-    const minTtl = ttlRemaining.reduce<number | null>(
+    minTtl = ttlRemaining.reduce<number | null>(
       (min, value) => (value === null ? min : min === null ? value : Math.min(min, value)),
       null,
     );
-    return json({
-      ok: true,
-      network: "testnet",
-      storeMode: stores.storeMode,
-      latestLedger: latest.sequence,
+  } catch (error) {
+    rpcError = error instanceof Error ? error.message : "rpc health check failed";
+  }
+  const degraded = databaseReachable === false || rpcError !== null;
+  return json(
+    {
+      ok: !degraded,
+      network: process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? "testnet",
+      paused: houseRulesPaused(),
+      relayerPaused: relayerPaused(),
+      storeMode,
+      databaseEnv,
+      databaseReachable,
+      latestLedger,
       contractTtlRemainingLedgers: ttlRemaining,
       minContractTtlDays:
         minTtl === null ? null : Math.round(((minTtl * 5) / 86_400) * 10) / 10,
       ttlAlert: minTtl !== null && minTtl < 14 * 17_280,
-    });
-  } catch (error) {
-    return json(
-      {
-        ok: false,
-        network: "testnet",
-        storeMode: stores.storeMode,
-        error: error instanceof Error ? error.message : "health check failed",
+      rpcError,
+      relayer: {
+        configured: config.configured,
+        status: config.reason,
+        publicKey: config.relayerPublicKey,
+        dailyMaxSubmissions: config.dailyMaxSubmissions,
+        dailyFeeBudgetStroops: config.dailyFeeBudgetStroops.toString(),
+        rateLimitPerMinute: config.rateLimitPerMinute,
+        budget: budget.snapshot(),
       },
-      503,
-    );
-  }
+    },
+    degraded ? 503 : 200,
+  );
 }
