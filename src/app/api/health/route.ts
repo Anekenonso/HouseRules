@@ -30,7 +30,7 @@ export async function GET() {
     const server = new rpc.Server(NETWORK.rpcUrl);
     const latest = await server.getLatestLedger();
     latestLedger = latest.sequence;
-    const keys = [NETWORK.recipientGuard, NETWORK.spendingLimit]
+    const keys = [NETWORK.contracts.recipientGuard, NETWORK.contracts.spendingLimit]
       .filter((id): id is string => Boolean(id))
       .map((id) =>
       xdr.LedgerKey.contractData(
