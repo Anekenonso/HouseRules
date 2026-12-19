@@ -9,7 +9,7 @@ export default function Page() {
       <div className="space-y-[14px]">
         <ScreenHead greet="Adaeze Fabrics — opened from a link" title="Your money" />
         <SellerClaim />
-        <Link href="/enrol?role=seller" className="block py-1 text-center text-[15.5px] font-extrabold text-pine">
+        <Link href="/enrol?role=seller" className="block py-1 text-center text-[15.5px] font-extrabold text-pine-dark">
           Set up this phone as the seller →
         </Link>
       </div>

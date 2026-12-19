@@ -39,7 +39,7 @@ export function JudgeDemo() {
       <Card className="bg-pine-dark text-white">
         <Eyebrow className="text-mint">Guided example</Eyebrow>
         <h2 className="mt-1 text-2xl font-semibold">Seven steps, one shared example</h2>
-        <p className="mt-1 text-sm font-normal text-white/80">
+        <p className="mt-1 text-sm font-normal text-[#e6f4ea]">
           Each step carries over — pause as payer and the spender is refused. Example actions have no public receipt; saved receipts are in step 7.
         </p>
         <p className="mt-3 text-sm font-medium tabular-nums" aria-live="polite">
@@ -61,7 +61,7 @@ export function JudgeDemo() {
           </Button>
         </div>
         {resetNote && (
-          <p role="status" className="mt-2 text-sm text-white/80">
+          <p role="status" className="mt-2 text-sm text-[#e6f4ea]">
             Example reset: ₦45,000 set aside, ₦15,000 rolling cap, ₦6,200 spent.
           </p>
         )}

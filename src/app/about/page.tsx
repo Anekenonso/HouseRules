@@ -79,7 +79,7 @@ export default function AboutPage() {
             </Card>
           ))}
         </div>
-        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-pine">
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-pine-dark">
           <Link href="/" className="underline">Live app →</Link>
           <Link href="/demo" className="underline">Guided example →</Link>
           <Link href="/proof" className="underline">Proof board →</Link>
@@ -109,7 +109,7 @@ export default function AboutPage() {
         <p className="text-sm font-normal text-muted">
           Refused payments that are submitted leave a public receipt: balances
           unchanged. Example refusals have no public receipt and are marked as examples.{" "}
-          <Link className="font-medium text-pine underline" href="/proof">
+          <Link className="font-medium text-pine-dark underline" href="/proof">
             See the proof board →
           </Link>
         </p>

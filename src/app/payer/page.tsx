@@ -9,7 +9,7 @@ export default function Page() {
       <div className="space-y-[14px]">
         <ScreenHead greet="Good morning, Ada" title="Your house money" />
         <PayerHome />
-        <Link href="/enrol?role=payer" className="block py-1 text-center text-[15.5px] font-extrabold text-pine">
+        <Link href="/enrol?role=payer" className="block py-1 text-center text-[15.5px] font-extrabold text-pine-dark">
           Set up this phone as the payer →
         </Link>
       </div>

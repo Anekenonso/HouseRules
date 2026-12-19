@@ -22,9 +22,9 @@ export function SpenderHome() {
   return (
     <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
-        <p className="text-sm text-white/80">Hello, {DEMO.spender.name} · left to spend now</p>
+        <p className="text-sm text-[#e6f4ea]">Hello, {DEMO.spender.name} · left to spend now</p>
         <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(left)}</p>
-        <p className="mt-2 text-sm font-normal text-white/80">
+        <p className="mt-2 text-sm font-normal text-[#e6f4ea]">
           {state.spenderStatus === "active" &&
             `At approved sellers only, under the ${formatNaira(state.capKobo)} cap (${state.windowLabel}). No cash to hold.`}
           {state.spenderStatus === "paused" && "Spending is paused by your payer. Payments will be refused until it resumes."}

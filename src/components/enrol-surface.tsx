@@ -371,7 +371,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
           <p className="text-2xl font-extrabold">{banner.title}</p>
           <p className="mt-2 text-base font-semibold">{banner.detail}</p>
           <p className="mt-2 text-base font-bold">{banner.nextStep}</p>
-          <p className="mt-3 text-sm font-semibold opacity-80">
+          <p className="mt-3 text-sm font-semibold">
             {formatBannerTimestamp(banner.atMs)}
             {banner.credentialId ? ` · ID ${truncateCredentialId(banner.credentialId)}` : ""}
           </p>
@@ -477,11 +477,11 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         <p className="mt-1 text-sm text-muted">
           No household is created and no seller balance is added by this check. Those steps come later. A wrong PIN or cancelled prompt means setup did not pass.
         </p>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-pine">
+        <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-pine-dark">
           <Link href="/payer">Payer →</Link>
           <Link href="/spender">Spender →</Link>
           <Link href="/seller/claim">Seller →</Link>
-          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:opacity-40">Clear this setup</button>
+          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:text-muted">Clear this setup</button>
         </div>
       </Card>
     </div>

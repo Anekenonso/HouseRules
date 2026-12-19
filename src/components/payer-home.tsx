@@ -137,9 +137,9 @@ export function PayerHome() {
   return (
     <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
-        <p className="text-sm text-white/80">Balance · you own this money · {DEMO.payer.name}</p>
+        <p className="text-sm text-[#e6f4ea]">Balance · you own this money · {DEMO.payer.name}</p>
         <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(state.balanceKobo)}</p>
-        <p className="mt-2 text-sm font-normal text-white/80">
+        <p className="mt-2 text-sm font-normal text-[#e6f4ea]">
           Your spender can only spend it by your rules. Nobody else can move it. About {formatUsd(fundQuoteUsdCents(state.balanceKobo))} held as dollars until a seller exits.
         </p>
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
@@ -149,7 +149,7 @@ export function PayerHome() {
           {formatNaira(state.spentKobo)} spent of {formatNaira(state.capKobo)} cap ({state.windowLabel}) ·{" "}
           <strong className="font-semibold">{formatNaira(left)} left to spend now</strong>
         </p>
-        <p className="mt-1 text-xs text-white/70">
+        <p className="mt-1 text-xs text-[#e6f4ea]">
           Rolling cap, not a calendar-day reset. Amounts free up as older payments age out.
         </p>
       </Card>
@@ -159,7 +159,7 @@ export function PayerHome() {
       <Card>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Sellers</h2>
-          <Link className="text-sm font-medium text-pine underline" href="/payer/rules">
+          <Link className="text-sm font-medium text-pine-dark underline" href="/payer/rules">
             Change rules or sellers →
           </Link>
         </div>
@@ -204,7 +204,7 @@ export function PayerHome() {
         <p className="text-sm text-muted">Family plan</p>
         <p className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">₦1,500<span className="font-sans text-sm font-normal text-muted"> /month, paid by you</span></p>
         <p className="mt-1.5 text-sm font-normal text-muted">No percentage fee. Spender free, seller monthly free.</p>
-        <Link className="mt-2 inline-block text-sm font-medium text-pine underline" href="/#pricing">See who pays what →</Link>
+        <Link className="mt-2 inline-block text-sm font-medium text-pine-dark underline" href="/#pricing">See who pays what →</Link>
       </Card>
     </div>
   );

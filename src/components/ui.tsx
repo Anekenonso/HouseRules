@@ -17,14 +17,14 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
 
 export function PrimaryLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 text-center text-base font-semibold text-white transition-colors hover:bg-pine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine">
+    <Link href={href} className="flex min-h-12 items-center justify-center rounded-xl bg-pine-dark px-5 py-3 text-center text-base font-bold text-white transition-colors hover:bg-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine">
       {children}
     </Link>
   );
 }
 
-export function Eyebrow({ children, className = "text-pine" }: { children: React.ReactNode; className?: string }) {
-  return <p className={`text-xs font-medium tracking-[0.01em] ${className}`}>{children}</p>;
+export function Eyebrow({ children, className = "text-pine-dark" }: { children: React.ReactNode; className?: string }) {
+  return <p className={`text-xs font-bold tracking-[0.01em] ${className}`}>{children}</p>;
 }
 
 export function Badge({ tone = "mint", children }: { tone?: "mint" | "amber" | "clay" | "neutral"; children: React.ReactNode }) {
@@ -34,7 +34,7 @@ export function Badge({ tone = "mint", children }: { tone?: "mint" | "amber" | "
     clay: "bg-clay-soft text-clay",
     neutral: "bg-black/5 text-muted",
   } as const;
-  return <span className={`inline-block rounded-md px-2 py-1 text-xs font-medium leading-none ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-block rounded-md px-2 py-1 text-xs font-bold leading-none ${tones[tone]}`}>{children}</span>;
 }
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -43,9 +43,9 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
   const variants = {
-    primary: "bg-pine text-white hover:bg-pine-dark disabled:bg-black/20",
+    primary: "bg-pine-dark text-white hover:bg-pine disabled:bg-black/20",
     danger: "bg-clay text-white disabled:bg-black/20",
-    ghost: "border border-line bg-card-2 text-ink hover:border-pine/50 disabled:text-black/30",
+    ghost: "border-2 border-pine-dark/40 bg-card text-ink hover:border-pine/50 disabled:text-muted",
     lime: "bg-lime text-[#12351f] disabled:bg-black/20",
   } as const;
   return (
