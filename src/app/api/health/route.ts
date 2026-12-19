@@ -5,7 +5,7 @@
  */
 import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { houseRulesPaused, relayerPaused } from "@/lib/ops/guards";
-import { TESTNET } from "@/lib/testnet/constants";
+import { NETWORK } from "@/lib/testnet/constants";
 import { apiStores, json } from "../_shared";
 
 export const runtime = "nodejs";
@@ -27,10 +27,12 @@ export async function GET() {
   let minTtl: number | null = null;
   let rpcError: string | null = null;
   try {
-    const server = new rpc.Server(TESTNET.rpcUrl);
+    const server = new rpc.Server(NETWORK.rpcUrl);
     const latest = await server.getLatestLedger();
     latestLedger = latest.sequence;
-    const keys = [TESTNET.recipientGuard, TESTNET.spendingLimit].map((id) =>
+    const keys = [NETWORK.recipientGuard, NETWORK.spendingLimit]
+      .filter((id): id is string => Boolean(id))
+      .map((id) =>
       xdr.LedgerKey.contractData(
         new xdr.LedgerKeyContractData({
           contract: Address.fromString(id).toScAddress(),
