@@ -1,5 +1,5 @@
 /** Seller claim readiness: USDC trustline, dedupe, plain chain errors. */
-import { TESTNET } from "./constants";
+import { NETWORK } from "./constants";
 
 export interface SellerLike {
   id: string;
@@ -47,7 +47,7 @@ export function hasUsdcTrustline(
   return Boolean(
     balances?.some(
       (balance) =>
-        balance.asset_code === "USDC" && balance.asset_issuer === TESTNET.usdcIssuer,
+        balance.asset_code === "USDC" && balance.asset_issuer === NETWORK.usdcIssuer,
     ),
   );
 }
@@ -58,7 +58,7 @@ export async function sellerTrustlineReady(
 ): Promise<boolean | null> {
   if (!claimAddress) return false;
   try {
-    const response = await fetch(`${TESTNET.horizonUrl}/accounts/${claimAddress}`, {
+    const response = await fetch(`${NETWORK.horizonUrl}/accounts/${claimAddress}`, {
       cache: "no-store",
     });
     if (response.status === 404) return false;
