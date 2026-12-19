@@ -17,13 +17,17 @@ do not silently upgrade).
 | `contracts/recipient-guard/` | Custom policy: mutable seller allowlist keyed by (smart account, context rule); `transfer`-only, exact address + muxed-ID matching, full rule-signer enforcement, payer-only admin. |
 | `contracts/spending-limit-policy/` | Deployable wrapper around the stock OpenZeppelin `spending_limit` policy (rolling-window cap). No HouseRules logic. |
 | `contracts/smart-account/` | Ruled account: owner `Default` rule + spender `CallContract(token)` rule with both policies stacked, expiry, lockout/composition guards. |
+| `contracts/ed25519-verifier/` | Stock OpenZeppelin Ed25519 verifier (vendored v0.8.0, no local logic). |
+| `contracts/webauthn-verifier/` | Stock OpenZeppelin WebAuthn/passkey verifier (vendored v0.8.0, no local logic). |
 | `docs/DESIGN.md` | Admin-auth analysis, design decisions, error-code map, UNVERIFIED items, spike-gate next steps. |
 
-Verifier contracts (WebAuthn passkey, Ed25519 device key) are stock
-OpenZeppelin examples and are **not** in this workspace yet; deploy
-them from `stellar-contracts` v0.8.0 examples or vendor them in a
-follow-up. Signers are passed to the account constructor as
+Verifier contracts (WebAuthn passkey, Ed25519 device key) are the
+stock OpenZeppelin examples, vendored into this workspace from
+`stellar-contracts` v0.8.0 — provenance, trust path and the limits
+of what the WebAuthn verifier checks are in `docs/VERIFIERS.md`.
+Signers are passed to the account constructor as
 `Signer::External(verifier, key_data)` (or `Signer::Delegated(address)`).
+Deploy/TTL/mainnet package: `docs/CONTRACTS-MAINNET.md`.
 
 ## Build and test
 
@@ -36,6 +40,8 @@ cargo test --workspace
 stellar contract build --package recipient-guard
 stellar contract build --package spending-limit-policy
 stellar contract build --package smart-account
+stellar contract build --package ed25519-verifier
+stellar contract build --package webauthn-verifier
 # WASMs land in target/wasm32v1-none/release/
 ```
 
@@ -56,4 +62,8 @@ stellar contract build --package smart-account
    `remove_context_rule(spender_rule_id)` (final; policy state deleted).
 
 Record contract IDs, deploy transaction hashes, and WASM hashes
-together at deploy time. Nothing here has been deployed yet.
+together at deploy time. Use `scripts/deploy-contracts.sh`
+(dry-run by default, Stellar CLI pinned to 30.0.1, instance+code
+TTL extended at deploy) and register every ID in the TTL keeper
+manifest (`scripts/ttl-keeper.mjs`) before funding anything.
+Full sequence, costs and approval gates: `docs/CONTRACTS-MAINNET.md`.
