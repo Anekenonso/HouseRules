@@ -1,8 +1,14 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
+import { houseRulesPaused, checkSameOrigin, readJsonBodyLimited } from "@/lib/ops/guards";
 import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
-import { acceptInvite, createSession, getBundle, getInvite } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import {
+  claimInvite,
+  finalizeInviteAccept,
+  releaseInviteClaim,
+} from "@/lib/testnet/invite-claim";
+import { createSession, getBundle } from "@/lib/testnet/store";
+import { errorJson, json, testnetGuard } from "../../../_shared";
 import { database, resolveSessionEntry, withSession } from "../../_shared";
 
 export const runtime = "nodejs";
@@ -18,29 +24,49 @@ const bodySchema = z.object({
   claimAddress: z.string().optional(),
 });
 
+/**
+ * Accept an invite exactly once. The invite row is claimed atomically
+ * BEFORE any sponsor spend, so concurrent accepts of the same link
+ * cannot each create a sponsor-funded seller account or overwrite the
+ * enrolled signer (audit F-01). A failed enrolment releases the claim
+ * so the invitee can retry; the token itself is never echoed back.
+ */
 export async function POST(request: Request) {
   const guard = testnetGuard();
   if (guard) return guard;
-  const parsed = await readJsonBody(request);
-  if (!parsed.ok) return parsed.response;
+  if (houseRulesPaused()) {
+    return errorJson(503, "paused", "HouseRules is paused for maintenance; nothing was accepted");
+  }
+  const origin = checkSameOrigin(request);
+  if (!origin.ok) return errorJson(403, origin.code, origin.message);
+  const parsed = await readJsonBodyLimited(request);
+  if (!parsed.ok) return errorJson(parsed.status, parsed.code, parsed.message);
+  let claimed: Awaited<ReturnType<typeof claimInvite>> = null;
+  let finalized = false;
   try {
     const body = bodySchema.parse(parsed.body);
+    if (body.signer.kind === "pin-ed25519" && body.claimAddress) {
+      if (!StrKey.isValidEd25519PublicKey(body.claimAddress)) {
+        throw new Error("seller receiving address is invalid");
+      }
+      const expected = StrKey.encodeEd25519PublicKey(Buffer.from(body.signer.publicKey, "base64url"));
+      if (expected !== body.claimAddress) throw new Error("seller receiving address does not match this phone PIN");
+    }
     const databaseClient = database();
-    const invite = await getInvite(databaseClient, body.token);
-    if (!invite) return errorJson(404, "invite_invalid", "invite is invalid, expired, or already used");
-    if (invite.role === "seller") {
+    claimed = await claimInvite(databaseClient, body.token);
+    if (!claimed) return errorJson(404, "invite_invalid", "invite is invalid, expired, or already used");
+    if (claimed.role === "seller") {
       if (body.signer.kind !== "pin-ed25519") {
         throw new Error("seller setup needs a PIN on this phone so payments can be received");
       }
       if (!body.claimAddress || !StrKey.isValidEd25519PublicKey(body.claimAddress)) {
         throw new Error("seller receiving address is invalid");
       }
-      const expected = StrKey.encodeEd25519PublicKey(Buffer.from(body.signer.publicKey, "base64url"));
-      if (expected !== body.claimAddress) throw new Error("seller receiving address does not match this phone PIN");
       await createSellerClaimAccount(body.claimAddress);
     }
     const preserved = await resolveSessionEntry(request).catch(() => null);
-    const actor = await acceptInvite(databaseClient, body);
+    const actor = await finalizeInviteAccept(databaseClient, claimed, body);
+    finalized = true;
     const token = await createSession(databaseClient, actor);
     return withSession(
       json({
@@ -54,6 +80,9 @@ export async function POST(request: Request) {
       preserved,
     );
   } catch (error) {
+    if (claimed && !finalized) {
+      await releaseInviteClaim(database(), claimed).catch(() => undefined);
+    }
     return errorJson(400, "invite_accept_failed", error instanceof Error ? error.message : "failed");
   }
 }
