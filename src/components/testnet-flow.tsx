@@ -38,7 +38,7 @@ import {
   tokenBalance,
   type AdminAction,
 } from "@/lib/testnet/chain-client";
-import type { SignerIdentity } from "@/lib/testnet/constants";
+import { NETWORK, type SignerIdentity } from "@/lib/testnet/constants";
 import { householdNextStep } from "@/lib/testnet/next-step";
 import { plainChainError } from "@/lib/testnet/seller-readiness";
 import {
@@ -94,6 +94,14 @@ type HouseholdData = {
   bundle: Bundle;
   relayerPublicKey: string | null;
   probeDestination?: string | null;
+  householdBalanceStroops?: string | null;
+  deposit?: {
+    depositAddress: string;
+    assetCode: string;
+    assetIssuer: string;
+    suggestedDailyCapUsdc: string;
+    note: string;
+  } | null;
 };
 type SavedInvite = {
   inviteId: string;
@@ -327,7 +335,7 @@ function BannerView({
       {banner.hash ? (
         <a
           className="mt-2 block break-all text-sm font-bold underline"
-          href={`https://stellar.expert/explorer/testnet/tx/${banner.hash}`}
+          href={`${NETWORK.explorerBase}/tx/${banner.hash}`}
           target="_blank"
           rel="noreferrer"
         >
@@ -348,6 +356,13 @@ function BannerView({
 }
 
 function TestnetLabel() {
+  if (NETWORK.name === "mainnet") {
+    return (
+      <p className="flex items-center gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-xs font-medium text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
+        Real USDC on Stellar mainnet. A receipt proves the on-chain payment; naira bank/OPay credit is a separate step and is never claimed from a hash.
+      </p>
+    );
+  }
   return (
     <p className="flex items-center gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-xs font-medium text-muted"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
       Test preview only: test dollars, no real money, and no naira bank/OPay credit is claimed.
@@ -612,7 +627,7 @@ export function TestnetFlow() {
   const [data, setData] = useState<HouseholdData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyLabel, setBusyLabel] = useState<string | null>(
-    "Checking your testnet household…",
+    "Checking your household…",
   );
   const busy = busyLabel !== null;
   const [scopedBanner, setScopedBanner] = useState<ScopedBanner | null>(null);
@@ -621,6 +636,7 @@ export function TestnetFlow() {
   const [paymentReceipt, setPaymentReceipt] = useState<PaymentReceipt | null>(null);
   const [firstName, setFirstName] = useState("");
   const [cap, setCap] = useState("2");
+  const [pilotCode, setPilotCode] = useState("");
   const [method, setMethod] = useState<"passkey" | "pin">("passkey");
   const [pin, setPin] = useState("");
   const [inviteName, setInviteName] = useState("");
@@ -689,7 +705,7 @@ export function TestnetFlow() {
   const load = useCallback(
     async (preserveData = false): Promise<HouseholdData | null> => {
       try {
-        const next = await api<HouseholdData>("/api/testnet/household");
+        const next = await api<HouseholdData>("/api/household/household");
         applyData(next);
         return next;
       } catch {
@@ -708,7 +724,7 @@ export function TestnetFlow() {
 
   useEffect(() => {
     let cancelled = false;
-    api<HouseholdData>("/api/testnet/household")
+    api<HouseholdData>("/api/household/household")
       .then((next) => {
         if (!cancelled) applyData(next);
       })
@@ -873,10 +889,11 @@ export function TestnetFlow() {
   async function createHousehold() {
     await run("Creating household…", async () => {
       const signer = await ensureSigner("payer", method, pin);
-      await api("/api/testnet/households", {
+      await api("/api/household/households", {
         firstName,
         capStroops: usdcToStroops(cap).toString(),
         signer,
+        ...(pilotCode.trim() ? { pilotCode: pilotCode.trim() } : {}),
       });
       return {
         kind: "success",
@@ -893,7 +910,7 @@ export function TestnetFlow() {
         role: "spender" | "seller";
         firstName: string;
         invitePath: string;
-      }>("/api/testnet/invites", {
+      }>("/api/household/invites", {
         role: inviteRole,
         firstName: inviteName,
       });
@@ -925,7 +942,7 @@ export function TestnetFlow() {
     setPin("");
     setConfirmRevoke(false);
     await run(`Switching to ${target.role}…`, async () => {
-      const next = await api<HouseholdData>("/api/testnet/session/switch", {
+      const next = await api<HouseholdData>("/api/household/session/switch", {
         actorId: target.actorId,
         role: target.role,
       });
@@ -939,7 +956,7 @@ export function TestnetFlow() {
     await run(`Recovering ${target.role} session…`, async () => {
       const identity = identityFromRow(target);
       const challenge = await api<{ digest: string; signerKind: SignerIdentity["kind"] }>(
-        "/api/testnet/session/challenge",
+        "/api/household/session/challenge",
         { actorId: target.actorId, role: target.role },
       );
       const digest = base64UrlToBytes(challenge.digest);
@@ -980,7 +997,7 @@ export function TestnetFlow() {
           signature: bytesToBase64Url(new Uint8Array(response.signature)),
         };
       }
-      const next = await api<HouseholdData>("/api/testnet/session/recover", {
+      const next = await api<HouseholdData>("/api/household/session/recover", {
         actorId: target.actorId,
         role: target.role,
         proof,
@@ -1022,15 +1039,16 @@ export function TestnetFlow() {
 
   async function activate() {
     await run("Setting up household account…", async () => {
-      const result = await api<{ smartAccount: string; deployTxHash: string | null; fundTxHash: string | null }>(
-        "/api/testnet/activate",
-        {},
-      );
+      const result = await api<{
+        smartAccount: string;
+        deployTxHash: string | null;
+        deposit?: { depositAddress: string; note: string } | null;
+      }>("/api/household/activate", {});
       return {
         kind: "success",
         title: "✓ Ruled account active",
-        detail: `Household ${short(result.smartAccount)} is ready with 10 test dollars.`,
-        hash: result.fundTxHash ?? result.deployTxHash ?? undefined,
+        detail: `Household ${short(result.smartAccount)} is ready. Fund it with your own USDC: send to ${result.deposit?.depositAddress ?? result.smartAccount}. HouseRules never holds your float.`,
+        hash: result.deployTxHash ?? undefined,
       };
     });
   }
@@ -1047,7 +1065,7 @@ export function TestnetFlow() {
         spenderIdentity: spender ? identityFromRow(spender) : undefined,
         sellerAddress: seller?.claimAddress ?? undefined,
       });
-      const result = await api<{ txHash: string }>("/api/testnet/admin", {
+      const result = await api<{ txHash: string }>("/api/household/admin", {
         action,
         sellerId: seller?.id,
         signedEnvelopeXdr: envelope,
@@ -1056,7 +1074,7 @@ export function TestnetFlow() {
         action === "pause" ? "Pause" : action === "resume" ? "Resume" : action === "revoke" ? "Revoke" : action === "add-seller" ? "Seller approved" : "Seller removed";
       return {
         kind: "success",
-        title: `✓ ${actionLabel} confirmed on testnet`,
+        title: `✓ ${actionLabel} confirmed on ${NETWORK.name}`,
         detail: "You authorised this change. The network fee was covered for you.",
         hash: result.txHash,
       };
@@ -1093,7 +1111,7 @@ export function TestnetFlow() {
         proof?: unknown;
         proofArchived?: boolean;
         proofIssues?: string[];
-      }>("/api/testnet/payment", {
+      }>("/api/household/payment", {
         sellerId: probe === "unapproved" ? undefined : seller?.id,
         destination: probe === "unapproved" ? destination : undefined,
         amountStroops: amountStroops.toString(),
@@ -1151,7 +1169,7 @@ export function TestnetFlow() {
         sellerAddress: actorRow.claimAddress as string,
         sign: unlocked.sign,
       });
-      const result = await api<{ txHash: string }>("/api/testnet/seller/trustline", {
+      const result = await api<{ txHash: string }>("/api/household/seller/trustline", {
         signedEnvelopeXdr: envelope,
       });
       return {
@@ -1166,7 +1184,7 @@ export function TestnetFlow() {
   if (loading) {
     return (
       <>
-        <BusyOverlay busy={{ label: busyLabel ?? "Checking your testnet household…" }} />
+        <BusyOverlay busy={{ label: busyLabel ?? "Checking your household…" }} />
         <p className="font-semibold">Checking your testnet household…</p>
       </>
     );
@@ -1192,9 +1210,14 @@ export function TestnetFlow() {
             <Field id="payer-name" label="Payer first name">
               <input id="payer-name" className={inputClass} disabled={busy} placeholder="Your first name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             </Field>
-            <Field id="cap" label="Daily spending cap (test dollars)" hint="Example: 2 test dollars ≈ ₦3,000 at the example rate. Your household starts with 10 test dollars (≈ ₦15,000).">
+            <Field id="cap" label={NETWORK.name === "mainnet" ? "Daily spending cap (USDC)" : "Daily spending cap (test dollars)"} hint="Tester households: 2-5 USDC/day. Max payment 20 USDC. You fund the household with your own USDC after setup.">
               <input id="cap" className={inputClass} inputMode="decimal" disabled={busy} value={cap} onChange={(e) => setCap(e.target.value)} />
             </Field>
+            {NETWORK.name === "mainnet" ? (
+              <Field id="pilot-code" label="Pilot code" hint="HouseRules is invite-only for the pilot. Enter the code you were given.">
+                <input id="pilot-code" className={inputClass} disabled={busy} value={pilotCode} onChange={(e) => setPilotCode(e.target.value)} />
+              </Field>
+            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <Button disabled={busy} variant={method === "passkey" ? "primary" : "ghost"} onClick={() => { setMethod("passkey"); setPin(""); }}>Fingerprint</Button>
               <Button disabled={busy} variant={method === "pin" ? "primary" : "ghost"} onClick={() => { setMethod("pin"); setPin(""); }}>PIN</Button>
@@ -1396,15 +1419,27 @@ export function TestnetFlow() {
             </div>
           </Card>
 
+          {bundle.household.smartAccount && data.deposit && actor.role === "payer" ? (
+            <Card>
+              <h2 className="text-[17px] font-extrabold leading-[1.2]">Fund your household</h2>
+              <p className="mt-1 text-sm text-muted">{data.deposit.note}</p>
+              <p className="mt-2 break-all font-mono text-xs">{data.deposit.depositAddress}</p>
+              <p className="mt-1 text-sm text-muted">
+                Asset: {data.deposit.assetCode} · issuer {short(data.deposit.assetIssuer)} · balance{" "}
+                {data.householdBalanceStroops ? formatUsdc(data.householdBalanceStroops) : "checking…"}
+              </p>
+            </Card>
+          ) : null}
+
           {!bundle.household.smartAccount ? (
             <Card>
               <div id="household-rules" className="scroll-mt-24">
               <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch on the rules</h2>
               <p className="mt-1 text-sm text-muted">
-                Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars (≈ ₦15,000 example rate). No PIN or fingerprint is needed for this step.
+                Needs an active spender and at least one seller. This switches on the cap and approved sellers. You then fund the household with your own USDC — HouseRules never holds your float. No PIN or fingerprint is needed for this step.
               </p>
               <Button className="mt-3 w-full" disabled={busy || !spender || approvedSellers.length === 0} onClick={() => void activate()}>
-                Switch on and add 10 test dollars (≈ ₦15,000)
+                Switch on the rules
               </Button>
               </div>
             </Card>
@@ -1556,7 +1591,7 @@ export function TestnetFlow() {
           {sellerBalance !== null ? ` · ${actor.role === "seller" ? "your" : "selected seller"} balance: ${formatUsdc(sellerBalance)}` : ""}
         </p>
         {bundle.household.deployTxHash ? (
-          <a className="mt-2 block text-sm font-bold text-pine-dark underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
+          <a className="mt-2 block text-sm font-bold text-pine-dark underline" target="_blank" rel="noreferrer" href={`${NETWORK.explorerBase}/tx/${bundle.household.deployTxHash}`}>
             Setup receipt {short(bundle.household.deployTxHash)}
           </a>
         ) : null}
@@ -1608,7 +1643,7 @@ export function TestnetInvite() {
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
-    void api<typeof preview>("/api/testnet/invite/preview", { token })
+    void api<typeof preview>("/api/household/invite/preview", { token })
       .then((result) => {
         if (cancelled) return;
         setPreview(result);
@@ -1640,8 +1675,8 @@ export function TestnetInvite() {
         preview.role === "seller"
           ? StrKey.encodeEd25519PublicKey(base64UrlToBytes(signer.publicKey) as never)
           : undefined;
-      await api("/api/testnet/invite/accept", { token, signer, claimAddress });
-      window.location.href = "/testnet";
+      await api("/api/household/invite/accept", { token, signer, claimAddress });
+      window.location.href = "/household";
     } catch (error) {
       setBanner({
         kind: "error",
@@ -1698,7 +1733,7 @@ export function TestnetInvite() {
               Accept invite
             </Button>
             <p className="text-sm text-muted">
-              Correct page: <a className="font-bold text-pine-dark" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
+              Correct page: <a className="font-bold text-pine-dark" href={`${FROZEN_ORIGIN}/household`}>{FROZEN_ORIGIN}/household</a>
             </p>
           </div>
         </Card>

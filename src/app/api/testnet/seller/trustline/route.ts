@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { explorerTxUrl } from "@/lib/stellar/explorer";
+import { NETWORK } from "@/lib/testnet/constants";
 import { submitSellerTrustline } from "@/lib/testnet/chain-server";
 import { getBundle } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { actorRateLimit, errorJson, json, readJsonBody, networkGuard } from "../../../_shared";
 import { database, requireActor } from "../../_shared";
 
 export const runtime = "nodejs";
@@ -16,13 +18,15 @@ const bodySchema = z.object({
  * key signs on her phone; the server only submits the exact envelope.
  */
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   try {
     const auth = await requireActor(request, ["seller"]);
     if ("response" in auth) return auth.response;
+    const limited = actorRateLimit("trustline", auth.actor.actorId, 10);
+    if (limited) return limited;
     const body = bodySchema.parse(parsed.body);
     const databaseClient = database();
     const bundle = await getBundle(databaseClient, auth.actor.householdId);
@@ -32,12 +36,12 @@ export async function POST(request: Request) {
     const result = await submitSellerTrustline(body.signedEnvelopeXdr, seller.claimAddress);
     return json({
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       txHash: result.hash,
       ledger: result.ledger,
-      explorerUrl: `https://stellar.expert/explorer/testnet/tx/${result.hash}`,
+      explorerUrl: explorerTxUrl(result.hash, NETWORK.name),
       claimAddress: seller.claimAddress,
-      bundle: await getBundle(databaseClient, auth.actor.householdId),
+      bundle: await getBundle(databaseClient, auth.actor.householdId, auth.actor),
     });
   } catch (error) {
     return errorJson(

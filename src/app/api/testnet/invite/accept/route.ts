@@ -1,8 +1,10 @@
 import { StrKey } from "@stellar/stellar-sdk";
+import { NETWORK } from "@/lib/testnet/constants";
 import { z } from "zod";
 import { createSellerClaimAccount } from "@/lib/testnet/chain-server";
 import { acceptInvite, createSession, getBundle, getInvite } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { assertSellerClaimWithinDailyCap } from "@/lib/security/pilot";
+import { errorJson, json, readJsonBody, networkGuard } from "../../../_shared";
 import { database, resolveSessionEntry, withSession } from "../../_shared";
 
 export const runtime = "nodejs";
@@ -19,7 +21,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -37,6 +39,7 @@ export async function POST(request: Request) {
       }
       const expected = StrKey.encodeEd25519PublicKey(Buffer.from(body.signer.publicKey, "base64url"));
       if (expected !== body.claimAddress) throw new Error("seller receiving address does not match this phone PIN");
+      await assertSellerClaimWithinDailyCap(databaseClient);
       await createSellerClaimAccount(body.claimAddress);
     }
     const preserved = await resolveSessionEntry(request).catch(() => null);
@@ -45,9 +48,9 @@ export async function POST(request: Request) {
     return withSession(
       json({
         ok: true,
-        network: "testnet",
+        network: NETWORK.name,
         actor,
-        bundle: await getBundle(databaseClient, actor.householdId),
+        bundle: await getBundle(databaseClient, actor.householdId, actor),
       }),
       { ...actor, token },
       request,

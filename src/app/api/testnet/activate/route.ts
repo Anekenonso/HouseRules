@@ -1,35 +1,57 @@
 import { eq } from "drizzle-orm";
 import { households } from "@/lib/db/schema";
-import { deployHouseholdAccount, fundHouseholdAccount } from "@/lib/testnet/chain-server";
-import { TESTNET } from "@/lib/testnet/constants";
+import { deployHouseholdAccount, householdUsdcBalance } from "@/lib/testnet/chain-server";
+import { NETWORK } from "@/lib/testnet/constants";
+import { assertActivationWithinDailyCap, pilotRequired } from "@/lib/security/pilot";
+import { payerDepositInstructions } from "@/lib/stellar/network";
 import {
   dedupeSellers,
   sellerTrustlineReady,
   TRUSTLINE_NEXT_STEP,
 } from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
-import { errorJson, json, testnetGuard } from "../../_shared";
+import { actorRateLimit, errorJson, json, networkGuard } from "../../_shared";
 import { database, requireActor, signerFromRow } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Deploy + fund the ruled smart account once payer, spender, and at
- * least one trustline-ready seller have enrolled. Testnet USDC only.
+ * Deploy the ruled smart account once payer, spender, and at least one
+ * trustline-ready seller have enrolled. Funding is payer-funded only:
+ * the response carries deposit instructions for the payer's own USDC;
+ * the sponsor never funds households. Mainnet activation requires a
+ * pilot-approved household (F-02) inside the per-day cap.
  */
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   try {
     const auth = await requireActor(request, ["payer"]);
     if ("response" in auth) return auth.response;
+    const limited = actorRateLimit("activate", auth.actor.actorId, 5);
+    if (limited) return limited;
     const databaseClient = database();
     const bundle = await getBundle(databaseClient, auth.actor.householdId);
     if (!bundle) return errorJson(404, "household_not_found", "household not found");
-    if (bundle.household.smartAccount && bundle.household.fundTxHash) {
-      return json({ ok: true, network: "testnet", bundle, alreadyActive: true });
+    if (bundle.household.network !== NETWORK.name) {
+      return errorJson(409, "network_mismatch", `this household belongs to ${bundle.household.network}; this deployment serves ${NETWORK.name}`);
     }
+    if (bundle.household.smartAccount) {
+      const balance = await householdUsdcBalance(bundle.household.smartAccount);
+      return json({
+        ok: true,
+        network: NETWORK.name,
+        bundle: await getBundle(databaseClient, auth.actor.householdId, auth.actor),
+        alreadyActive: true,
+        householdBalanceStroops: balance?.toString() ?? null,
+        deposit: payerDepositInstructions(bundle.household.smartAccount),
+      });
+    }
+    if (pilotRequired() && !bundle.household.pilotApproved) {
+      return errorJson(403, "pilot_not_approved", "this household is not pilot-approved; activation needs Austin's approval");
+    }
+    await assertActivationWithinDailyCap(databaseClient);
     const payer = bundle.members.find((member) => member.role === "payer");
     const spender = bundle.members.find(
       (member) => member.role === "spender" && member.status === "active",
@@ -49,9 +71,7 @@ export async function POST(request: Request) {
     if (sellers.length === 0) throw new Error(TRUSTLINE_NEXT_STEP);
     if (!bundle.household.capStroops) throw new Error("daily cap is missing");
 
-    const deployed = bundle.household.smartAccount
-      ? { account: bundle.household.smartAccount, deployTxHash: bundle.household.deployTxHash }
-      : await deployHouseholdAccount({
+    const deployed = await deployHouseholdAccount({
           householdId: bundle.household.id,
           payer: signerFromRow(payer),
           spender: signerFromRow(spender),
@@ -63,31 +83,28 @@ export async function POST(request: Request) {
       .update(households)
       .set({
         smartAccount: deployed.account,
-        token: TESTNET.usdcSac,
-        spenderRuleId: TESTNET.spenderRuleId,
+        token: NETWORK.usdcSac,
+        spenderRuleId: NETWORK.spenderRuleId,
         deployTxHash: deployed.deployTxHash,
         chainStatus: "active",
         status: "active",
         capKobo: Math.max(1, Math.round((Number(bundle.household.capStroops) * 15) / 1000)),
-        balanceKobo: 150_000,
+        // No sponsor float: zero until the payer deposits their own USDC.
+        balanceKobo: 0,
         rulesUpdatedAt: new Date(),
         rulesExpiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
       })
       .where(eq(households.id, bundle.household.id));
 
-    const fundTxHash = bundle.household.fundTxHash ?? (await fundHouseholdAccount(deployed.account));
-    await databaseClient
-      .update(households)
-      .set({ fundTxHash })
-      .where(eq(households.id, bundle.household.id));
-
+    const balance = await householdUsdcBalance(deployed.account);
     return json({
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       smartAccount: deployed.account,
       deployTxHash: deployed.deployTxHash,
-      fundTxHash,
-      bundle: await getBundle(databaseClient, auth.actor.householdId),
+      householdBalanceStroops: balance?.toString() ?? null,
+      deposit: payerDepositInstructions(deployed.account),
+      bundle: await getBundle(databaseClient, auth.actor.householdId, auth.actor),
     });
   } catch (error) {
     return errorJson(
