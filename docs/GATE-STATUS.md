@@ -110,3 +110,7 @@ rejection not judge-verifiable; client cannot sign spender rule;
 seller setup over ~1 minute; roster below floor; exact-net exit
 unquotable while sellers recruited on bank payout. Any one stops the
 build for reassessment with Austin — no silent drift.
+
+## Preview check retrigger
+
+- 2026-12-19: Neon preview branches cleared; PR #43 preview redeployed to verify checks after the pre-build deployment failure.
