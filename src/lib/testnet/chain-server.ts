@@ -109,6 +109,67 @@ async function contractExists(account: string): Promise<boolean> {
   }
 }
 
+/**
+ * Extend a contract instance + code TTL so a household is never born
+ * with the default 7-day archival clock. Relayer pays rent; anyone
+ * may extend. Failure is non-fatal (keeper script can retry) but is
+ * surfaced in logs via the returned hash being null.
+ */
+export async function extendContractTtl(
+  contractId: string,
+  extendToLedgers = 1_000_000,
+): Promise<string | null> {
+  try {
+    const relayer = relayerKeypair();
+    const instanceKey = xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: Address.fromString(contractId).toScAddress(),
+        key: xdr.ScVal.scvLedgerKeyContractInstance(),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    );
+    const entries = await server.getLedgerEntries(instanceKey);
+    const entry = entries.entries[0] as unknown as {
+      val: { contractData: { val: { instance: { executable: { wasmHash: Buffer } } } } };
+    };
+    const wasmHash = entry.val.contractData.val.instance.executable.wasmHash;
+    const codeKey = xdr.LedgerKey.contractCode(
+      new xdr.LedgerKeyContractCode({ hash: wasmHash }),
+    );
+    const data = new xdr.SorobanTransactionData({
+      ext: xdr.SorobanTransactionDataExt.v0(),
+      resources: new xdr.SorobanResources({
+        footprint: new xdr.LedgerFootprint({
+          readOnly: [instanceKey, codeKey],
+          readWrite: [],
+        }),
+        instructions: 1_000_000,
+        diskReadBytes: 100_000,
+        writeBytes: 100_000,
+      }),
+      resourceFee: 20_000_000n,
+    });
+    const tx = new TransactionBuilder(
+      await server.getAccount(relayer.publicKey()),
+      { fee: "21000000", networkPassphrase: Networks.TESTNET },
+    )
+      .addOperation(Operation.extendFootprintTtl({ extendTo: extendToLedgers }))
+      .setSorobanData(data)
+      .setTimeout(120)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) return null;
+    const result = await send(
+      rpc.assembleTransaction(tx, sim).build(),
+      relayer,
+      "extend contract TTL",
+    );
+    return result.hash;
+  } catch {
+    return null;
+  }
+}
+
 export async function deployHouseholdAccount(args: {
   householdId: string;
   payer: SignerIdentity;
@@ -143,6 +204,8 @@ export async function deployHouseholdAccount(args: {
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) throw new Error(`deploy simulation: ${sim.error}`);
   const result = await send(rpc.assembleTransaction(tx, sim).build(), relayer, "deploy");
+  // Never leave a newborn household on the 7-day archival clock.
+  await extendContractTtl(account);
   return { account, deployTxHash: result.hash };
 }
 
