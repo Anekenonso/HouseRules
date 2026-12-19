@@ -81,7 +81,7 @@ export default function AboutPage() {
         </div>
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-pine-dark">
           <Link href="/" className="underline">Live app →</Link>
-          <Link href="/demo" className="underline">Guided example →</Link>
+          <Link href="/testnet" className="underline">Open your household →</Link>
           <Link href="/proof" className="underline">Proof board →</Link>
         </p>
         <p className="mt-2 text-base text-muted">
@@ -91,7 +91,7 @@ export default function AboutPage() {
         </p>
       </div>
 
-      <PrimaryLink href="/demo">Start the guided example</PrimaryLink>
+      <PrimaryLink href="/testnet">Open your household</PrimaryLink>
 
       <div className="space-y-4">
         <div>
