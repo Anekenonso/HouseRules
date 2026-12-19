@@ -3,7 +3,8 @@
  * fee-only signing + submission of pre-authorized envelopes.
  *
  * Invariants:
- * - Testnet only. A public-network config is refused, never relayed.
+ * - One configured network (testnet or mainnet). An intent or endpoint
+ *   for the other network is refused, never relayed.
  * - The relayer signs ONLY its fee/source (Soroban) or fee-bump
  *   wrapper signature, after inspectEnvelope() passes. It cannot move
  *   principal or alter signed auth (see payment.ts).
@@ -31,6 +32,11 @@ import {
 } from "@stellar/stellar-sdk";
 import { explorerTxUrlOrNull } from "./explorer";
 import {
+  CAPS,
+  resolveNetwork,
+  type StellarNetworkName,
+} from "./network";
+import {
   inspectEnvelope,
   validatePaymentIntent,
   type EnvelopeSummary,
@@ -48,8 +54,8 @@ import {
 export interface RelayerConfig {
   configured: boolean;
   /** Labelled reason when not configured; never contains secret values. */
-  reason: "ok" | "relayer_not_configured" | "relayer_misconfigured" | "testnet_only";
-  network: "testnet";
+  reason: "ok" | "relayer_not_configured" | "relayer_misconfigured" | "network_mismatch";
+  network: StellarNetworkName;
   relayerPublicKey: string | null;
   rpcUrl: string;
   horizonUrl: string;
@@ -61,55 +67,62 @@ export interface RelayerConfig {
 }
 
 /**
- * Default daily reservation budget: 50 testnet XLM. Reservations use
- * each envelope's max fee (about 0.325 XLM for Austin's payment), not
- * the lower charged fee, so the old 5 XLM default stopped after about
- * 15 payments despite a 200-submission cap. 50 XLM still bounds a
- * day's testnet relayer exposure; operators can lower it by env.
+ * Daily relayer ceilings: 20 XLM of reserved fees and 100 submissions.
+ * Env may only lower them; values above the ceiling are clamped.
  */
-export const DEFAULT_DAILY_FEE_BUDGET_STROOPS = 500_000_000n;
-
-const TESTNET_RPC = "https://soroban-testnet.stellar.org";
-const TESTNET_HORIZON = "https://horizon-testnet.stellar.org";
+export const DEFAULT_DAILY_FEE_BUDGET_STROOPS =
+  CAPS.relayerDailyFeeBudgetStroops;
+export const DEFAULT_DAILY_MAX_SUBMISSIONS =
+  CAPS.relayerDailyMaxSubmissions;
 
 function positiveInt(raw: string | undefined, fallback: number, max: number): number {
   const n = Number(raw);
   return Number.isSafeInteger(n) && n > 0 ? Math.min(n, max) : fallback;
 }
 
-function looksLikePublicEndpoint(url: string): boolean {
-  return /(^|\/\/)(horizon|soroban)\.stellar\.org|mainnet|public/i.test(url) &&
-    !/testnet/i.test(url);
-}
-
 /** Read relayer config from env. Placeholder/invalid secrets = not configured. */
 export function relayerConfigFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): RelayerConfig {
+  let networkConfig;
+  try {
+    networkConfig = resolveNetwork(env);
+  } catch {
+    return {
+      configured: false,
+      reason: "network_mismatch",
+      network: "testnet",
+      relayerPublicKey: null,
+      rpcUrl: env.STELLAR_RPC_URL || env.NEXT_PUBLIC_STELLAR_RPC_URL || "",
+      horizonUrl: env.STELLAR_HORIZON_URL || "",
+      dailyMaxSubmissions: DEFAULT_DAILY_MAX_SUBMISSIONS,
+      dailyFeeBudgetStroops: DEFAULT_DAILY_FEE_BUDGET_STROOPS,
+      rateLimitPerMinute: positiveInt(env.RELAYER_RATE_LIMIT_PER_MINUTE, 10, 600),
+      keypair: null,
+    };
+  }
   const base: RelayerConfig = {
     configured: false,
     reason: "relayer_not_configured",
-    network: "testnet",
+    network: networkConfig.name,
     relayerPublicKey: null,
-    rpcUrl: env.STELLAR_RPC_URL || env.NEXT_PUBLIC_STELLAR_RPC_URL || TESTNET_RPC,
-    horizonUrl: env.STELLAR_HORIZON_URL || TESTNET_HORIZON,
-    dailyMaxSubmissions: positiveInt(env.RELAYER_DAILY_MAX_SUBMISSIONS, 200, 10_000),
+    rpcUrl: networkConfig.rpcUrl,
+    horizonUrl: networkConfig.horizonUrl,
+    dailyMaxSubmissions: positiveInt(
+      env.RELAYER_DAILY_MAX_SUBMISSIONS,
+      DEFAULT_DAILY_MAX_SUBMISSIONS,
+      DEFAULT_DAILY_MAX_SUBMISSIONS,
+    ),
     dailyFeeBudgetStroops: BigInt(
       positiveInt(
         env.RELAYER_DAILY_FEE_BUDGET_STROOPS,
         Number(DEFAULT_DAILY_FEE_BUDGET_STROOPS),
-        10_000_000_000,
+        Number(DEFAULT_DAILY_FEE_BUDGET_STROOPS),
       ),
     ),
     rateLimitPerMinute: positiveInt(env.RELAYER_RATE_LIMIT_PER_MINUTE, 10, 600),
     keypair: null,
   };
-  if (env.NEXT_PUBLIC_STELLAR_NETWORK && env.NEXT_PUBLIC_STELLAR_NETWORK !== "testnet") {
-    return { ...base, reason: "testnet_only" };
-  }
-  if (looksLikePublicEndpoint(base.rpcUrl) || looksLikePublicEndpoint(base.horizonUrl)) {
-    return { ...base, reason: "testnet_only" };
-  }
   const declaredPublic = env.RELAYER_PUBLIC_KEY?.trim() || null;
   if (declaredPublic && StrKey.isValidEd25519PublicKey(declaredPublic)) {
     base.relayerPublicKey = declaredPublic;
@@ -414,7 +427,7 @@ function resultFromRecord(record: SubmissionRecord): SubmissionResult {
   return {
     status: "in_progress",
     txHash: record.envelopeHash,
-    explorerUrl: explorerTxUrlOrNull(record.envelopeHash),
+    explorerUrl: explorerTxUrlOrNull(record.envelopeHash, config.network),
     ledger: null,
     refusal: null,
     code: null,
@@ -445,12 +458,12 @@ export async function relayPayment(
   }
   const intent = validation.intent;
   const { config } = deps;
-  if (config.reason === "testnet_only") {
+  if (config.reason === "network_mismatch" || intent.network !== config.network) {
     return {
       ok: false,
       httpStatus: 503,
-      code: "testnet_only",
-      message: "relayer is testnet-only and the configured network/endpoint is not testnet",
+      code: "network_mismatch",
+      message: `relayer is configured for ${config.network}; intent/endpoint network does not match — nothing was submitted`,
     };
   }
   if (!config.configured || !config.keypair || !config.relayerPublicKey) {
@@ -531,7 +544,7 @@ export async function relayPayment(
     const result: SubmissionResult = {
       status: "unknown",
       txHash: summary.txHash,
-      explorerUrl: explorerTxUrlOrNull(summary.txHash),
+      explorerUrl: explorerTxUrlOrNull(summary.txHash, config.network),
       ledger: null,
       refusal: null,
       code: "submission_unknown",
@@ -553,7 +566,7 @@ export async function relayPayment(
     const result: SubmissionResult = {
       status: "rejected",
       txHash: outcome.hash || summary.txHash,
-      explorerUrl: explorerTxUrlOrNull(outcome.hash || summary.txHash),
+      explorerUrl: explorerTxUrlOrNull(outcome.hash || summary.txHash, config.network),
       ledger: null,
       refusal: null,
       code: outcome.code,
@@ -576,7 +589,7 @@ export async function relayPayment(
   const result: SubmissionResult = {
     status: failed ? "failed_on_chain" : "submitted",
     txHash: outcome.hash,
-    explorerUrl: explorerTxUrlOrNull(outcome.hash),
+    explorerUrl: explorerTxUrlOrNull(outcome.hash, config.network),
     ledger: outcome.ledger ?? null,
     refusal,
     code: failed ? "refused_on_chain" : null,
@@ -584,7 +597,7 @@ export async function relayPayment(
       ? refusal
         ? `submitted and refused on-chain: ${refusal.title} (code ${refusal.code}); hash is the public proof`
         : "submitted and failed on-chain; hash is the public proof, refusal reason not decoded"
-      : "submitted on testnet",
+      : `submitted on ${config.network}`,
     duplicate: false,
   };
   await deps.registry.complete(
