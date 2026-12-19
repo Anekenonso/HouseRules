@@ -1,13 +1,11 @@
 /**
- * GET /api/health — operator/monitoring probe (audit F-08).
- *
- * Public by design and secret-free: network label, pause switches,
- * store mode, relayer configured/paused + public key, daily budget
- * snapshot, and a live proof-store read so a dead database shows as
- * degraded (503) instead of a green lie. Point an external uptime
- * monitor at this URL; alert on non-200 or `paused: true` unexpected.
+ * GET /api/health — operator/monitoring probe.
+ * Public, secret-free: pause switches, store mode, relayer status,
+ * database reachability, RPC latest ledger and contract TTL remaining.
  */
+import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { houseRulesPaused, relayerPaused } from "@/lib/ops/guards";
+import { TESTNET } from "@/lib/testnet/constants";
 import { apiStores, json } from "../_shared";
 
 export const runtime = "nodejs";
@@ -24,7 +22,35 @@ export async function GET() {
       databaseReachable = false;
     }
   }
-  const degraded = databaseReachable === false;
+  let latestLedger: number | null = null;
+  let ttlRemaining: (number | null)[] = [];
+  let minTtl: number | null = null;
+  let rpcError: string | null = null;
+  try {
+    const server = new rpc.Server(TESTNET.rpcUrl);
+    const latest = await server.getLatestLedger();
+    latestLedger = latest.sequence;
+    const keys = [TESTNET.recipientGuard, TESTNET.spendingLimit].map((id) =>
+      xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: Address.fromString(id).toScAddress(),
+          key: xdr.ScVal.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+        }),
+      ),
+    );
+    const entries = await server.getLedgerEntries(...keys);
+    ttlRemaining = entries.entries.map((entry) =>
+      entry.liveUntilLedgerSeq ? entry.liveUntilLedgerSeq - latest.sequence : null,
+    );
+    minTtl = ttlRemaining.reduce<number | null>(
+      (min, value) => (value === null ? min : min === null ? value : Math.min(min, value)),
+      null,
+    );
+  } catch (error) {
+    rpcError = error instanceof Error ? error.message : "rpc health check failed";
+  }
+  const degraded = databaseReachable === false || rpcError !== null;
   return json(
     {
       ok: !degraded,
@@ -34,6 +60,12 @@ export async function GET() {
       storeMode,
       databaseEnv,
       databaseReachable,
+      latestLedger,
+      contractTtlRemainingLedgers: ttlRemaining,
+      minContractTtlDays:
+        minTtl === null ? null : Math.round(((minTtl * 5) / 86_400) * 10) / 10,
+      ttlAlert: minTtl !== null && minTtl < 14 * 17_280,
+      rpcError,
       relayer: {
         configured: config.configured,
         status: config.reason,

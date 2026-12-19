@@ -31,9 +31,9 @@ const DEMO_NAV: ReadonlyArray<readonly [Label, string]> = [
 /** Same five tabs; Rules/Pay/Seller jump to the household sections. */
 const HOUSEHOLD_NAV: ReadonlyArray<readonly [Label, string]> = [
   ["Home", "/"],
-  ["Rules", "/testnet#payer-controls"],
-  ["Pay", "/testnet#pay-approved-seller"],
-  ["Seller", "/testnet#seller-claim"],
+  ["Rules", "/household#payer-controls"],
+  ["Pay", "/household#pay-approved-seller"],
+  ["Seller", "/household#seller-claim"],
   ["Proof", "/proof"],
 ];
 
@@ -47,14 +47,14 @@ export function BottomNav() {
     return () => window.removeEventListener("hashchange", sync);
   }, [pathname]);
 
-  const household = pathname.startsWith("/testnet") || pathname.startsWith("/enrol");
+  const household = (pathname.startsWith("/testnet") || pathname.startsWith("/household")) || pathname.startsWith("/enrol");
   const nav = household ? HOUSEHOLD_NAV : DEMO_NAV;
 
   function isActive(label: Label, href: string): boolean {
     if (label === "Home") return pathname === "/";
     if (label === "Proof") return pathname === "/proof" || pathname.startsWith("/proof/");
     if (household) {
-      if (!pathname.startsWith("/testnet")) return false;
+      if (!(pathname.startsWith("/testnet") || pathname.startsWith("/household"))) return false;
       return hash === `#${href.split("#")[1]}`;
     }
     if (label === "Rules") return pathname.startsWith("/payer");

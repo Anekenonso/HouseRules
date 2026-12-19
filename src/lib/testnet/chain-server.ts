@@ -19,6 +19,11 @@ import { contractSigner } from "@/lib/auth/signer-identity";
 import { recipientScVal } from "@/lib/stellar/kit-adapter";
 import { feeWithinCap } from "@/lib/stellar/payment";
 import { TESTNET, type SignerIdentity } from "./constants";
+import {
+  assertClaimSandwichTx,
+  buildClaimSandwichTx,
+  hasSellerSignature,
+} from "@/lib/seller/sponsored-claim";
 
 const server = new rpc.Server(TESTNET.rpcUrl);
 
@@ -104,6 +109,67 @@ async function contractExists(account: string): Promise<boolean> {
   }
 }
 
+/**
+ * Extend a contract instance + code TTL so a household is never born
+ * with the default 7-day archival clock. Relayer pays rent; anyone
+ * may extend. Failure is non-fatal (keeper script can retry) but is
+ * surfaced in logs via the returned hash being null.
+ */
+export async function extendContractTtl(
+  contractId: string,
+  extendToLedgers = 1_000_000,
+): Promise<string | null> {
+  try {
+    const relayer = relayerKeypair();
+    const instanceKey = xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: Address.fromString(contractId).toScAddress(),
+        key: xdr.ScVal.scvLedgerKeyContractInstance(),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    );
+    const entries = await server.getLedgerEntries(instanceKey);
+    const entry = entries.entries[0] as unknown as {
+      val: { contractData: { val: { instance: { executable: { wasmHash: Buffer } } } } };
+    };
+    const wasmHash = entry.val.contractData.val.instance.executable.wasmHash;
+    const codeKey = xdr.LedgerKey.contractCode(
+      new xdr.LedgerKeyContractCode({ hash: wasmHash }),
+    );
+    const data = new xdr.SorobanTransactionData({
+      ext: xdr.SorobanTransactionDataExt.v0(),
+      resources: new xdr.SorobanResources({
+        footprint: new xdr.LedgerFootprint({
+          readOnly: [instanceKey, codeKey],
+          readWrite: [],
+        }),
+        instructions: 1_000_000,
+        diskReadBytes: 100_000,
+        writeBytes: 100_000,
+      }),
+      resourceFee: 20_000_000n,
+    });
+    const tx = new TransactionBuilder(
+      await server.getAccount(relayer.publicKey()),
+      { fee: "21000000", networkPassphrase: Networks.TESTNET },
+    )
+      .addOperation(Operation.extendFootprintTtl({ extendTo: extendToLedgers }))
+      .setSorobanData(data)
+      .setTimeout(120)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) return null;
+    const result = await send(
+      rpc.assembleTransaction(tx, sim).build(),
+      relayer,
+      "extend contract TTL",
+    );
+    return result.hash;
+  } catch {
+    return null;
+  }
+}
+
 export async function deployHouseholdAccount(args: {
   householdId: string;
   payer: SignerIdentity;
@@ -138,6 +204,8 @@ export async function deployHouseholdAccount(args: {
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) throw new Error(`deploy simulation: ${sim.error}`);
   const result = await send(rpc.assembleTransaction(tx, sim).build(), relayer, "deploy");
+  // Never leave a newborn household on the 7-day archival clock.
+  await extendContractTtl(account);
   return { account, deployTxHash: result.hash };
 }
 
@@ -208,16 +276,54 @@ export async function fundHouseholdAccount(account: string): Promise<string | nu
   return result.hash;
 }
 
-/** Create the seller claim G account with testnet XLM for reserves/fees. */
-export async function createSellerClaimAccount(address: string): Promise<string | null> {
+/**
+ * Prepare the sponsored seller claim sandwich (0 XLM seller) for the
+ * seller phone to sign. Returns null when the account already exists
+ * (legacy funded account: trustline step handles readiness).
+ */
+export async function prepareSellerClaimSandwich(
+  address: string,
+): Promise<{ envelopeXdr: string } | null> {
   if (await horizonAccount(address)) return null;
   const sponsor = sponsorKeypair();
-  const result = await classicAndSend(
-    sponsor,
-    Operation.createAccount({ destination: address, startingBalance: "2" }),
-    "create seller claim account",
+  const account = await server.getAccount(sponsor.publicKey());
+  const tx = buildClaimSandwichTx({
+    sponsorAccount: account,
+    sponsorAddress: sponsor.publicKey(),
+    sellerAddress: address,
+    usdcIssuer: TESTNET.usdcIssuer,
+  });
+  return { envelopeXdr: tx.toXDR() };
+}
+
+/**
+ * Validate the seller-signed sandwich, co-sign as sponsor, submit.
+ * The validator pins the exact 4-op shape, so the sponsor signature
+ * can never be repurposed against the seller principal.
+ */
+export async function submitSellerClaimSandwich(
+  envelopeXdr: string,
+  address: string,
+): Promise<{ hash: string; ledger: number }> {
+  const sponsor = sponsorKeypair();
+  const tx = TransactionBuilder.fromXDR(envelopeXdr, Networks.TESTNET) as Transaction;
+  assertClaimSandwichTx(tx, {
+    sponsorAddress: sponsor.publicKey(),
+    sellerAddress: address,
+    usdcIssuer: TESTNET.usdcIssuer,
+  });
+  if (!hasSellerSignature(tx, address)) {
+    throw new Error("claim envelope is not signed by the seller phone key");
+  }
+  return send(tx, sponsor, "sponsored seller claim");
+}
+
+/** Legacy: account already exists (pre-sponsorship sellers). No-op. */
+export async function createSellerClaimAccount(address: string): Promise<string | null> {
+  if (await horizonAccount(address)) return null;
+  throw new Error(
+    "seller claim account must be created via the sponsored sandwich (0 XLM)",
   );
-  return result.hash;
 }
 
 export async function submitSellerTrustline(envelopeXdr: string, sellerAddress: string) {

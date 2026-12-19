@@ -105,22 +105,28 @@ echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 [ "$DRY_RUN" = "1" ] && echo "mode: DRY-RUN (nothing executed)"
 
 # --- Toolchain versions (recorded, handoff §4 pins) --------------------------
-step "toolchain versions" bash -c 'node --version && corepack --version && (stellar --version || echo "stellar CLI: NOT INSTALLED") && (rustc --version || echo "rustc: NOT INSTALLED") && (cargo --version || echo "cargo: NOT INSTALLED")'
+step "toolchain versions" bash -c 'node --version && (corepack --version || echo "corepack: NOT INSTALLED (npx pnpm fallback)") && (stellar --version || echo "stellar CLI: NOT INSTALLED (contract build will SKIP)") && (rustc --version || echo "rustc: NOT INSTALLED") && (cargo --version || echo "cargo: NOT INSTALLED")'
 
-# pnpm pinned via packageManager field; corepack prepare is the handoff §9 path.
-step "activate pinned pnpm" bash -c 'corepack enable && corepack prepare pnpm@12.29.0 --activate && pnpm --version'
+# pnpm pinned: corepack where available, else npx with the exact pin.
+if command -v corepack >/dev/null 2>&1; then
+  step "activate pinned pnpm" bash -c 'corepack enable && corepack prepare pnpm@12.29.0 --activate && pnpm --version'
+  PNPM="pnpm"
+else
+  PNPM="npx -y pnpm@12.29.0"
+  step "activate pinned pnpm (npx fallback)" $PNPM --version
+fi
 
 # --- Install (frozen: lockfile is the truth) ----------------------------------
-step "frozen install" pnpm install --frozen-lockfile
+step "frozen install" $PNPM install --frozen-lockfile
 
 # --- Static checks -------------------------------------------------------------
 # package.json must define lint/typecheck/test (handoff §7 daily commands).
 # A missing script is a repo failure, not a script bug: pnpm exits non-zero.
-step "lint" pnpm lint
-step "typecheck" pnpm typecheck
+step "lint" $PNPM lint
+step "typecheck" $PNPM typecheck
 
 # --- Unit tests (no network, no secrets) ---------------------------------------
-step "unit tests" pnpm test
+step "unit tests" $PNPM test
 
 # --- Secrets scan over tracked tree (handoff §9 mandatory check) ---------------
 # Patterns: Stellar secret keys (S + 55 base32), common key/token assignments
@@ -138,13 +144,19 @@ if [ "$SKIP_CONTRACTS" = "1" ]; then
   skip_step "contract build (stellar CLI)" "--skip-contracts given"
 else
   step "contract tests (cargo test --workspace)" cargo test --workspace
-  # Package names from handoff §3 tree; a rename must update this script + docs together.
-  step "contract build recipient-guard" stellar contract build --package recipient-guard
-  step "contract build smart-account" stellar contract build --package smart-account
+  if command -v stellar >/dev/null 2>&1; then
+    step "contract build recipient-guard" stellar contract build --package recipient-guard
+    step "contract build smart-account" stellar contract build --package smart-account
+  else
+    # soroban-sdk refuses plain cargo wasm builds: Stellar CLI is
+    # required. Skip loudly with the install path, never fake a pass.
+    skip_step "contract build recipient-guard" "stellar CLI not installed (need v25.2.0+, pinned 30.0.1)"
+    skip_step "contract build smart-account" "stellar CLI not installed (need v25.2.0+, pinned 30.0.1)"
+  fi
 fi
 
 # --- Production build (zero-secret: must not need DATABASE_URL etc. at build) ---
-step "production build" pnpm build
+step "production build" $PNPM build
 
 echo ""
 echo "=============================================================="
