@@ -46,7 +46,7 @@ describe("busy overlay", () => {
 
   it("covers testnet and invite async actions and always clears on error", () => {
     assert.match(testnet, /<BusyOverlay/);
-    assert.match(testnet, /"Checking your testnet household…"/);
+    assert.match(testnet, /"Checking your household…"/);
     assert.match(testnet, /token \? "Checking invite…" : null/);
     assert.match(testnet, /setBusyLabel\("Copying invite link…"\)/);
     assert.match(testnet, /setBusyLabel\("Refreshing household…"\)/);

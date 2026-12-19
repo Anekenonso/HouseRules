@@ -168,7 +168,7 @@ describe("role-scoped transient payment receipt", () => {
     expect(ui).toContain("onDismiss={dismissBanner}");
     const admin = ui.slice(ui.indexOf("async function admin("), ui.indexOf("async function pay("));
     expect(admin).toContain("Pause");
-    expect(admin).toContain("confirmed on testnet");
+    expect(admin).toContain("confirmed on ${NETWORK.name}");
     // run() scopes the returned banner to the loaded actor: payer for admin.
     const run = ui.slice(ui.indexOf("async function run("), ui.indexOf("async function createHousehold"));
     expect(run).toContain("setScopedBanner(result && actor ? { ...actor, banner: result } : null)");
