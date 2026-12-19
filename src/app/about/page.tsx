@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Card, Eyebrow, PrimaryLink } from "@/components/ui";
 
 import { BRAND_LINE, BRAND_MECHANISM, BRAND_TITLE } from "@/lib/brand";
+import { NETWORK_LABELS } from "@/lib/network-labels";
 
 const PITCH = BRAND_MECHANISM;
 
 export const metadata: Metadata = {
   title: `About ${BRAND_TITLE}`,
-  description: `${PITCH} Test preview; no real money.`,
+  description: `${PITCH} ${NETWORK_LABELS.metadataSuffix}`,
   openGraph: {
     title: BRAND_TITLE,
     description: PITCH,
@@ -57,10 +58,10 @@ const RULES = [
 ] as const;
 
 const ROADMAP = [
-  "Done: test preview — approved payments go through; unapproved, over-cap, paused and revoked payments are refused with public receipts saved.",
-  "Done: payer, spender, seller and receipt screens, with the live test address fixed before phone setup.",
+  "Done: the ruled account — approved payments go through; unapproved, over-cap, paused and revoked payments are refused with public receipts saved.",
+  "Done: payer, spender, seller and receipt screens, with the live address fixed before phone setup.",
   "Next: more real-phone checks, confirmed testers, and a live seller cash-out check before any bank-payout claim.",
-  "Then: tester proof with repeat payments, guided example and proof bundle.",
+  "Then: tester proof with repeat payments and a proof bundle.",
   "Phase two: informal-seller partner payout, then household staff and SME runner plans on the same household account.",
 ] as const;
 
@@ -80,7 +81,7 @@ export default function AboutPage() {
           ))}
         </div>
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-pine-dark">
-          <Link href="/" className="underline">Live app →</Link>
+          <Link href="/testnet" className="underline">Open your household →</Link>
           <Link href="/demo" className="underline">Guided example →</Link>
           <Link href="/proof" className="underline">Proof board →</Link>
         </p>
@@ -91,7 +92,7 @@ export default function AboutPage() {
         </p>
       </div>
 
-      <PrimaryLink href="/demo">Start the guided example</PrimaryLink>
+      <PrimaryLink href="/testnet">Open your household</PrimaryLink>
 
       <div className="space-y-4">
         <div>
@@ -108,7 +109,7 @@ export default function AboutPage() {
         </div>
         <p className="text-sm font-normal text-muted">
           Refused payments that are submitted leave a public receipt: balances
-          unchanged. Example refusals have no public receipt and are marked as examples.{" "}
+          unchanged. Guided-example refusals have no public receipt and are marked as examples.{" "}
           <Link className="font-medium text-pine-dark underline" href="/proof">
             See the proof board →
           </Link>
@@ -117,19 +118,14 @@ export default function AboutPage() {
 
       <Card>
         <Eyebrow>Honest status</Eyebrow>
-        <h2 className="mt-1 text-xl font-semibold">Test preview today, plainly marked</h2>
+        <h2 className="mt-1 text-xl font-semibold">{NETWORK_LABELS.statusHeading}</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-          <li>This is a test preview. No real money has moved through the live app.</li>
+          <li>{NETWORK_LABELS.statusBody}</li>
+          <li>{NETWORK_LABELS.sellerMoneyHonesty}</li>
+          <li>{NETWORK_LABELS.sellerExit}</li>
           <li>
-            Money waiting for a seller is in test dollars — not naira in a bank
-            or OPay account. Partner bank payout is pending and is not live.
-          </li>
-          <li>
-            Cash-out figures shown are examples until a live exit check proves a real quote.
-          </li>
-          <li>
-            More real-phone checks, tester results, and willingness to pay are still to be proven
-            until the gate closes.
+            Pricing is a payer subscription — ₦1,500/month family, ₦5,000/month
+            business — with no percentage taken from payments.
           </li>
         </ul>
       </Card>

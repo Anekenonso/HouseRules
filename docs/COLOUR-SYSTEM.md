@@ -44,3 +44,23 @@ pause and other reversible states never shout in red.
 ## 2026-12-19 light-scheme fix
 
 Austin's phone (dark mode) buried button/nav text: dark card `#10291d` with pine-dark text `#0b3d2a` = 1.26:1. Fix: light scheme only (`color-scheme: light`, dark overrides removed), page `#f2f7f2`, primary buttons/nav-active solid pine-dark with white bold text (12.28:1), secondary button ink on white with pine-dark border, hero secondary text solid `#e6f4ea` on pine-dark (10.5:1, no translucent white), clay darkened to `#8f2318` (white on clay 8.67:1, clay on clay-soft 7.58:1). Every essential pair >=7:1, enforced in `tests/unit/colour-contrast.test.ts`.
+
+## 2026-12-19 copy/UI audit (all screens, mobile)
+
+Light scheme only verified still holding: `color-scheme: light` in
+`globals.css`, no `prefers-color-scheme: dark` overrides, no `dark:`
+classes, and `colorScheme: "light"` in the viewport metadata — so a
+phone in dark mode cannot bury button/nav text again (the 1.26:1
+failure). Measured: ink on page 13.57:1, ink on card 14.72:1, muted
+(secondary) on page 8.38:1 / card 9.09:1 / mint 8.05:1 / card-2
+8.44:1, white on pine-dark (primary + active nav) 12.28:1, white on
+pine 8.02:1, lime on pine-dark 9.50:1, `#e6f4ea` on pine-dark
+10.81:1, pine-dark on mint (badges) 10.89:1, ink on amber-soft
+13.35:1. Fixes in this audit: disabled buttons were white/lime text
+on `black/20` (~1.73:1, buried) — now ink on page-2 (12.26:1); clay
+darkened `#8f2318` → `#7c1d13` so clay on clay-soft is 8.99:1 (was
+7.58:1, under the 8:1 secondary target) and white on clay 10.28:1;
+share-card footer `#8a5a12` on `#fdf8ec` was 5.58:1 — now pine-dark
+11.59:1. Essential text >=7:1 and secondary >=8:1 are enforced in
+`tests/unit/colour-contrast.test.ts`. Muted on page-2 is 7.57:1 and
+is not used for text (page-2 carries ink/pine-dark only).
