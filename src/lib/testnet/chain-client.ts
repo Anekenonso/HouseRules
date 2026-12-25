@@ -2,7 +2,6 @@
 import {
   Address,
   Asset,
-  Networks,
   Operation,
   TransactionBuilder,
   nativeToScVal,
@@ -25,15 +24,15 @@ import {
   verifierFootprintKeys,
 } from "@/lib/stellar/refusal-footprint";
 import { contractSigner } from "@/lib/auth/signer-identity";
-import { TESTNET, type SignerIdentity } from "./constants";
+import { NETWORK, contracts, type SignerIdentity } from "./constants";
 import { plainChainError } from "./seller-readiness";
 
-export const server = new rpc.Server(TESTNET.rpcUrl);
+export const server = new rpc.Server(NETWORK.rpcUrl);
 
 async function build(source: string, op: ReturnType<typeof Operation.invokeContractFunction>) {
   return new TransactionBuilder(await server.getAccount(source), {
     fee: "1000000",
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: NETWORK.passphrase,
   })
     .addOperation(op)
     .setTimeout(120)
@@ -73,7 +72,7 @@ export async function signExternalAuthEntry(args: {
   }
 
   const { authDigest } = computeEntryAuthDigest(
-    Networks.TESTNET,
+    NETWORK.passphrase,
     args.entry,
     args.expiration,
     [args.ruleId],
@@ -142,7 +141,7 @@ async function authFootprintSources(args: {
       auth: [],
     }),
     Operation.invokeContractFunction({
-      contract: TESTNET.recipientGuard,
+      contract: contracts().recipientGuard,
       function: "get_recipients",
       args: [
         Address.fromString(args.account).toScVal(),
@@ -151,7 +150,7 @@ async function authFootprintSources(args: {
       auth: [],
     }),
     Operation.invokeContractFunction({
-      contract: TESTNET.spendingLimit,
+      contract: contracts().spendingLimit,
       function: "get_spending_limit_data",
       args: [
         nativeToScVal(args.ruleId, { type: "u32" }),
@@ -184,7 +183,7 @@ async function authFootprintSources(args: {
     // a successful payment's footprint), not the read-only key the
     // get_spending_limit_data simulation returns.
     extraReadWrite: [
-      accountContextKey(TESTNET.spendingLimit, args.account, args.ruleId),
+      accountContextKey(contracts().spendingLimit, args.account, args.ruleId),
     ],
   };
 }
@@ -237,7 +236,7 @@ async function signInvoke(args: {
         fn: args.walletMutation,
       })
     : await signAuthEntryWithSigners(entry, [args.signer], {
-        networkPassphrase: Networks.TESTNET,
+        networkPassphrase: NETWORK.passphrase,
         authDigestScheme: "preimage-v1",
         contextRuleIds: [args.ruleId],
         expiration,
@@ -266,7 +265,7 @@ async function signInvoke(args: {
     });
     const refusal = new TransactionBuilder(await server.getAccount(args.relayerPublicKey), {
       fee: "1000000", // inclusion only; builder adds merged.resourceFee
-      networkPassphrase: Networks.TESTNET,
+      networkPassphrase: NETWORK.passphrase,
     })
       .addOperation(op([signed]))
       .setSorobanData(merged)
@@ -288,14 +287,14 @@ export async function buildPaymentEnvelope(args: {
 }): Promise<string> {
   return signInvoke({
     ...args,
-    contract: TESTNET.usdcSac,
+    contract: NETWORK.usdcSac,
     fn: "transfer",
     invokeArgs: [
       Address.fromString(args.account).toScVal(),
       Address.fromString(args.seller).toScVal(),
       nativeToScVal(args.amountStroops, { type: "i128" }),
     ],
-    ruleId: TESTNET.spenderRuleId,
+    ruleId: NETWORK.spenderRuleId,
   });
 }
 
@@ -314,14 +313,14 @@ export async function buildAdminEnvelope(args: {
     return signInvoke({
       relayerPublicKey: args.relayerPublicKey,
       account: args.account,
-      contract: TESTNET.recipientGuard,
+      contract: contracts().recipientGuard,
       fn: args.action === "add-seller" ? "add_recipient" : "remove_recipient",
       invokeArgs: [
         Address.fromString(args.account).toScVal(),
-        nativeToScVal(TESTNET.spenderRuleId, { type: "u32" }),
+        nativeToScVal(NETWORK.spenderRuleId, { type: "u32" }),
         recipientScVal(args.sellerAddress),
       ],
-      ruleId: TESTNET.ownerRuleId,
+      ruleId: NETWORK.ownerRuleId,
       signer: args.signer,
     });
   }
@@ -331,8 +330,8 @@ export async function buildAdminEnvelope(args: {
       account: args.account,
       contract: args.account,
       fn: "remove_context_rule",
-      invokeArgs: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" })],
-      ruleId: TESTNET.ownerRuleId,
+      invokeArgs: [nativeToScVal(NETWORK.spenderRuleId, { type: "u32" })],
+      ruleId: NETWORK.ownerRuleId,
       signer: args.signer,
       walletMutation: "remove_context_rule",
     });
@@ -345,8 +344,8 @@ export async function buildAdminEnvelope(args: {
       account: args.account,
       contract: args.account,
       fn: "add_signer",
-      invokeArgs: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" }), spenderSigner],
-      ruleId: TESTNET.ownerRuleId,
+      invokeArgs: [nativeToScVal(NETWORK.spenderRuleId, { type: "u32" }), spenderSigner],
+      ruleId: NETWORK.ownerRuleId,
       signer: args.signer,
       walletMutation: "add_signer",
     });
@@ -370,8 +369,8 @@ export async function buildAdminEnvelope(args: {
     account: args.account,
     contract: args.account,
     fn: "remove_signer",
-    invokeArgs: [nativeToScVal(TESTNET.spenderRuleId, { type: "u32" }), signerId],
-    ruleId: TESTNET.ownerRuleId,
+    invokeArgs: [nativeToScVal(NETWORK.spenderRuleId, { type: "u32" }), signerId],
+    ruleId: NETWORK.ownerRuleId,
     signer: args.signer,
     walletMutation: "remove_signer",
   });
@@ -388,10 +387,10 @@ export async function buildSellerTrustlineEnvelope(args: {
   const account = await server.getAccount(args.sellerAddress);
   const tx = new TransactionBuilder(account, {
     fee: "100000",
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: NETWORK.passphrase,
   })
     .addOperation(
-      Operation.changeTrust({ asset: new Asset("USDC", TESTNET.usdcIssuer) }),
+      Operation.changeTrust({ asset: new Asset("USDC", NETWORK.usdcIssuer) }),
     )
     .setTimeout(120)
     .build();
@@ -408,7 +407,7 @@ export async function tokenBalance(address: string): Promise<bigint> {
   const tx = await build(
     relayer.relayerPublicKey,
     Operation.invokeContractFunction({
-      contract: TESTNET.usdcSac,
+      contract: NETWORK.usdcSac,
       function: "balance",
       args: [Address.fromString(address).toScVal()],
     }),

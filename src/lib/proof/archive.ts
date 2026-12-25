@@ -4,7 +4,11 @@
  * Honesty rules enforced here, not just in copy:
  * - Simulated refusals MUST have txHash = null and no explorer URL.
  *   They are never counted as rejection proof.
- * - Recorded refusals and payments MUST carry a 64-hex testnet hash.
+ * - Recorded refusals and payments MUST carry a 64-hex hash on their
+ *   labelled network (testnet rows never masquerade as mainnet proof).
+ * - Tester disclosure is per row: fundingSource own|seeded (seeded
+ *   requires the seeded amount), pseudonymous pairLabel, repeatOfTxHash
+ *   for repeat payments, and seller-exit gross/fee/exact-net + exit app.
  *   The hash proves submission + on-chain outcome; it does not prove
  *   naira landed in a bank/OPay account, goods changed hands, or that
  *   distinct real people were involved.
@@ -31,6 +35,10 @@ import {
   isContractAddress,
   normalizeTxHash,
 } from "@/lib/stellar/explorer";
+import {
+  activeNetwork,
+  type StellarNetworkName,
+} from "@/lib/stellar/network";
 import {
   decodeRefusal,
   isKnownRefusalCode,
@@ -73,7 +81,7 @@ const address = z
 export const proofRowInputSchema = z.strictObject({
   id: z.string().regex(/^[A-Za-z0-9_-]{8,128}$/, "id must be 8-128 chars [A-Za-z0-9_-]"),
   kind: z.enum(PROOF_KINDS),
-  network: z.literal("testnet").default("testnet"),
+  network: z.enum(["testnet", "mainnet"]).default(() => activeNetwork().name),
   txHash: z.string().nullable().optional(),
   ledger: z.number().int().positive().optional(),
   smartAccount: z.string().refine(isContractAddress, "smartAccount must be a C address").optional(),
@@ -90,6 +98,25 @@ export const proofRowInputSchema = z.strictObject({
     .refine(isKnownRefusalCode, "refusalCode must be a known code (4108/3221/3016/3000)")
     .nullable()
     .optional(),
+  fundingSource: z.enum(["own", "seeded"]).optional(),
+  seededAmountStroops: z
+    .string()
+    .regex(/^[1-9]\d*$/, "seededAmountStroops must be a positive integer string")
+    .optional(),
+  /** Pseudonymous tester pair label, e.g. "pair-03" — never a real name. */
+  pairLabel: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]{1,31}$/, "pairLabel must be a lowercase slug")
+    .optional(),
+  /** Hash of the first payment when this row is a repeat payment. */
+  repeatOfTxHash: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, "repeatOfTxHash must be 64 hex characters")
+    .optional(),
+  exitGrossKobo: z.number().int().positive().optional(),
+  exitFeeKobo: z.number().int().nonnegative().optional(),
+  exitNetKobo: z.number().int().positive().optional(),
+  exitApp: z.string().min(2).max(40).optional(),
   attestation: z
     .string()
     .min(3)
@@ -107,7 +134,7 @@ export type ProofRowInput = z.infer<typeof proofRowInputSchema>;
 export interface ProofRow {
   id: string;
   kind: ProofKind;
-  network: "testnet";
+  network: StellarNetworkName;
   simulated: boolean;
   txHash: string | null;
   explorerUrl: string | null;
@@ -119,6 +146,14 @@ export interface ProofRow {
   amountKobo: number | null;
   refusalCode: number | null;
   refusal: DecodedRefusal | null;
+  fundingSource: "own" | "seeded" | null;
+  seededAmountStroops: string | null;
+  pairLabel: string | null;
+  repeatOfTxHash: string | null;
+  exitGrossKobo: number | null;
+  exitFeeKobo: number | null;
+  exitNetKobo: number | null;
+  exitApp: string | null;
   attestation: string | null;
   /** What this row proves, in plain language. */
   proves: string;
@@ -192,6 +227,20 @@ export function validateProofRow(
   if (simulated && data.ledger !== undefined) {
     issues.push("ledger: simulated rows have no ledger");
   }
+  if (data.fundingSource === "seeded" && !data.seededAmountStroops) {
+    issues.push("seededAmountStroops: seeded rows must disclose the seeded amount");
+  }
+  if (data.fundingSource !== "seeded" && data.seededAmountStroops) {
+    issues.push("seededAmountStroops: only seeded rows carry a seeded amount");
+  }
+  if (data.kind === "seller_exit") {
+    if (data.exitGrossKobo == null || data.exitFeeKobo == null || data.exitNetKobo == null) {
+      issues.push("exitGrossKobo/exitFeeKobo/exitNetKobo: seller-exit rows must record gross, fee and exact net");
+    } else if (data.exitGrossKobo - data.exitFeeKobo !== data.exitNetKobo) {
+      issues.push("exitNetKobo: exact net must equal gross minus fee");
+    }
+    if (!data.exitApp) issues.push("exitApp: seller-exit rows must name the exit app");
+  }
   if (data.createdAt && Date.parse(data.createdAt) > now.getTime() + 5 * 60_000) {
     issues.push("createdAt: cannot be in the future");
   }
@@ -202,10 +251,10 @@ export function validateProofRow(
     row: {
       id: data.id,
       kind: data.kind,
-      network: "testnet",
+      network: data.network,
       simulated,
       txHash: simulated ? null : txHash,
-      explorerUrl: simulated ? null : explorerTxUrlOrNull(txHash),
+      explorerUrl: simulated ? null : explorerTxUrlOrNull(txHash, data.network),
       ledger: data.ledger ?? null,
       smartAccount: data.smartAccount ?? null,
       seller: data.seller ?? null,
@@ -214,6 +263,14 @@ export function validateProofRow(
       amountKobo: data.amountKobo ?? null,
       refusalCode: data.refusalCode ?? null,
       refusal: data.refusalCode != null ? decodeRefusal(data.refusalCode) : null,
+      fundingSource: data.fundingSource ?? null,
+      seededAmountStroops: data.seededAmountStroops ?? null,
+      pairLabel: data.pairLabel ?? null,
+      repeatOfTxHash: data.repeatOfTxHash?.toLowerCase() ?? null,
+      exitGrossKobo: data.exitGrossKobo ?? null,
+      exitFeeKobo: data.exitFeeKobo ?? null,
+      exitNetKobo: data.exitNetKobo ?? null,
+      exitApp: data.exitApp ?? null,
       attestation: data.attestation ?? null,
       proves: provesLabel(data.kind, data.refusalCode),
       doesNotProve: DOES_NOT_PROVE,
@@ -231,13 +288,14 @@ export type ArchiveOutcome =
 
 export interface ProofStore {
   add(row: ProofRow): Promise<ArchiveOutcome>;
-  list(filter?: { kind?: ProofKind; limit?: number }): Promise<ProofRow[]>;
+  list(filter?: { kind?: ProofKind; network?: StellarNetworkName; limit?: number }): Promise<ProofRow[]>;
   get(id: string): Promise<ProofRow | undefined>;
 }
 
 export function sameRowContent(a: ProofRow, b: ProofRow): boolean {
   return (
     a.kind === b.kind &&
+    a.network === b.network &&
     a.txHash === b.txHash &&
     a.amountStroops === b.amountStroops &&
     a.refusalCode === b.refusalCode &&
@@ -275,10 +333,10 @@ export class InMemoryProofStore implements ProofStore {
     return { kind: "archived", row };
   }
 
-  async list(filter: { kind?: ProofKind; limit?: number } = {}): Promise<ProofRow[]> {
+  async list(filter: { kind?: ProofKind; network?: StellarNetworkName; limit?: number } = {}): Promise<ProofRow[]> {
     const limit = Math.min(Math.max(filter.limit ?? 100, 1), 500);
     return [...this.rows.values()]
-      .filter((r) => !filter.kind || r.kind === filter.kind)
+      .filter((r) => (!filter.kind || r.kind === filter.kind) && (!filter.network || r.network === filter.network))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, limit);
   }
@@ -304,7 +362,10 @@ export interface ProofSummary {
   label: string;
 }
 
-export function summarizeProofRows(rows: ProofRow[]): ProofSummary {
+export function summarizeProofRows(
+  rows: ProofRow[],
+  network: StellarNetworkName = activeNetwork().name,
+): ProofSummary {
   const byKind: Record<ProofKind, number> = {
     payment: 0,
     recorded_refusal: 0,
@@ -328,22 +389,34 @@ export function summarizeProofRows(rows: ProofRow[]): ProofSummary {
     recordedPaymentStroops: paymentStroops.toString(),
     byKind,
     label:
-      "Testnet proof rows. Simulated rows have no hash and are not counted as proof. Hashes prove on-chain submission/outcome, not bank/OPay credit.",
+      `${network === "mainnet" ? "Mainnet" : "Testnet"} proof rows only. ` +
+      "Simulated rows have no hash and are not counted as proof. " +
+      "Hashes prove on-chain submission/outcome, not bank/OPay credit.",
   };
 }
 
 export interface ProofPageData {
-  network: "testnet";
+  network: StellarNetworkName;
   generatedAt: string;
   summary: ProofSummary;
   rows: ProofRow[];
 }
 
-export function toProofPageData(rows: ProofRow[], now: Date = new Date()): ProofPageData {
+/**
+ * Proof page data for one network (default: active). Rows from the
+ * other network are filtered out — testnet proof never pads mainnet,
+ * and counts never blend networks.
+ */
+export function toProofPageData(
+  rows: ProofRow[],
+  now: Date = new Date(),
+  network: StellarNetworkName = activeNetwork().name,
+): ProofPageData {
+  const scoped = rows.filter((r) => r.network === network);
   return {
-    network: "testnet",
+    network,
     generatedAt: now.toISOString(),
-    summary: summarizeProofRows(rows),
-    rows: [...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    summary: summarizeProofRows(scoped, network),
+    rows: [...scoped].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }

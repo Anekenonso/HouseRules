@@ -30,9 +30,9 @@ describe("mockup parity", () => {
     assert.deepEqual([...positions].sort((a, b) => a - b), positions);
   });
 
-  it("seller exact-net exit comes before payments received", () => {
+  it("seller cash-out example comes before payments received", () => {
     const src = read("src/components/seller-claim.tsx");
-    assert.ok(src.indexOf("You receive exactly") < src.indexOf("Payments received"));
+    assert.ok(src.indexOf("Example amount you receive") < src.indexOf("Payments received"));
     assert.ok(src.includes('variant="lime"'));
   });
 

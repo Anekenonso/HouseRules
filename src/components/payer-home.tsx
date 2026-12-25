@@ -5,7 +5,7 @@
  * unused set-aside, and the live feed. All state is the shared demo
  * store, so changes show up on spender/seller/proof surfaces.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { DEMO } from "@/lib/demo-data";
 import { formatNaira, formatUsd } from "@/lib/money/format";
@@ -15,32 +15,23 @@ import { LiveFeed } from "./live-feed";
 import { SpenderControls } from "./spender-controls";
 import { Avatar, Badge, Button, Card, Eyebrow, Field, inputClass, nairaInputToKobo, nowLabel } from "./ui";
 
-const QUOTE_SECONDS = 60;
-
 function FundQuote() {
   const { dispatch } = useDemo();
   const [amount, setAmount] = useState("30000");
-  const [secondsLeft, setSecondsLeft] = useState(QUOTE_SECONDS);
   const [funded, setFunded] = useState(false);
   const amountKobo = nairaInputToKobo(amount);
-  const expired = secondsLeft <= 0;
 
-  useEffect(() => {
-    if (expired) return;
-    const t = setInterval(() => setSecondsLeft((s) => Math.max(s - 1, 0)), 1000);
-    return () => clearInterval(t);
-  }, [expired]);
 
   return (
     <Card>
       <Eyebrow>Fund the set-aside</Eyebrow>
-      <h2 className="mt-1 text-base font-semibold">Top up with a quote first</h2>
+      <h2 className="mt-1 text-base font-semibold">Top up the set-aside</h2>
       <div className="mt-3 space-y-4">
         <Field id="fund-amount" label="Amount to set aside (₦)">
           <input
             id="fund-amount"
             inputMode="numeric"
-            value={amount}
+            value={amount} placeholder="30,000"
             onChange={(e) => {
               setAmount(e.target.value);
               setFunded(false);
@@ -48,34 +39,30 @@ function FundQuote() {
             className={inputClass}
           />
         </Field>
-        <div className="rounded-2xl bg-mint px-4 py-3 text-sm">
+        <div className="rounded-2xl border border-line bg-card-2 px-4 py-3 text-sm">
           <p>
             You set aside <strong>{formatNaira(amountKobo)}</strong> ≈{" "}
             <strong>{formatUsd(fundQuoteUsdCents(amountKobo))}</strong> held as dollars until a
             seller exits.
           </p>
           <p className="mt-1 text-muted">
-            Demo rate ₦{DEMO.demoNairaPerUsd.toLocaleString("en-NG")} ≈ $1 ·{" "}
-            {expired ? "quote expired — refresh for a new one" : `quote valid for ${secondsLeft}s`}
+            Example rate ₦{DEMO.demoNairaPerUsd.toLocaleString("en-NG")} ≈ $1 — not a live quote.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={expired || amountKobo <= 0}
+            disabled={amountKobo <= 0}
             onClick={() => {
               dispatch({ type: "fund", amountKobo, at: nowLabel() });
               setFunded(true);
             }}
           >
-            Fund {amountKobo > 0 ? formatNaira(amountKobo) : ""} (demo)
-          </Button>
-          <Button variant="ghost" onClick={() => setSecondsLeft(QUOTE_SECONDS)}>
-            Refresh quote
+            Add {amountKobo > 0 ? formatNaira(amountKobo) : ""} to set-aside
           </Button>
         </div>
         {funded && (
           <p role="status" className="text-sm font-semibold text-pine-dark">
-            Demo funding recorded in the feed below — no money moved.
+            Example top-up recorded in the feed below — no money moved.
           </p>
         )}
       </div>
@@ -100,7 +87,7 @@ function InviteSpender() {
         <Field id="invite-name" label="Spender name">
           <input id="invite-name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </Field>
-        <Field id="invite-contact" label="Phone or WhatsApp (demo only — not sent)">
+        <Field id="invite-contact" label="Phone or WhatsApp" hint="Example only — nothing is sent from this page.">
           <input
             id="invite-contact"
             value={contact}
@@ -113,16 +100,16 @@ function InviteSpender() {
           disabled={!name.trim()}
           onClick={() => dispatch({ type: "invite", name: name.trim(), contact: contact.trim(), at: nowLabel() })}
         >
-          Send invite (demo)
+          Create invite link
         </Button>
         {invite && (
-          <div role="status" className="rounded-2xl bg-amber-soft px-4 py-3 text-sm">
+          <div role="status" className="rounded-2xl border border-line bg-card-2 px-4 py-3 text-sm">
             <p className="font-semibold">
               Invite for {invite.name}: {invite.status}
               {invite.contact ? ` · ${invite.contact}` : ""}
             </p>
             <p className="mt-1 break-all font-mono text-xs">
-              houserules.example/invite/demo-{invite.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+              houserules.example/invite/{invite.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
             </p>
             {invite.status === "pending" && (
               <Button
@@ -130,7 +117,7 @@ function InviteSpender() {
                 className="mt-2"
                 onClick={() => dispatch({ type: "invite-accepted", at: nowLabel() })}
               >
-                Simulate acceptance
+                Mark invite accepted (example)
               </Button>
             )}
           </div>
@@ -150,9 +137,9 @@ export function PayerHome() {
   return (
     <div className="space-y-4">
       <Card className="bg-pine-dark text-white">
-        <p className="text-sm text-white/80">Balance · you own this money · {DEMO.payer.name}</p>
+        <p className="text-sm text-[#e6f4ea]">Balance · you own this money · {DEMO.payer.name}</p>
         <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(state.balanceKobo)}</p>
-        <p className="mt-2 text-sm font-normal text-white/80">
+        <p className="mt-2 text-sm font-normal text-[#e6f4ea]">
           Your spender can only spend it by your rules. Nobody else can move it. About {formatUsd(fundQuoteUsdCents(state.balanceKobo))} held as dollars until a seller exits.
         </p>
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
@@ -162,7 +149,7 @@ export function PayerHome() {
           {formatNaira(state.spentKobo)} spent of {formatNaira(state.capKobo)} cap ({state.windowLabel}) ·{" "}
           <strong className="font-semibold">{formatNaira(left)} left to spend now</strong>
         </p>
-        <p className="mt-1 text-xs text-white/70">
+        <p className="mt-1 text-xs text-[#e6f4ea]">
           Rolling cap, not a calendar-day reset. Amounts free up as older payments age out.
         </p>
       </Card>
@@ -172,7 +159,7 @@ export function PayerHome() {
       <Card>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Sellers</h2>
-          <Link className="text-sm font-medium text-pine underline" href="/payer/rules">
+          <Link className="text-sm font-medium text-pine-dark underline" href="/payer/rules">
             Change rules or sellers →
           </Link>
         </div>
@@ -209,7 +196,7 @@ export function PayerHome() {
           disabled={sweepable <= 0}
           onClick={() => dispatch({ type: "sweep", at: nowLabel() })}
         >
-          Sweep {formatNaira(sweepable)} back (demo)
+          Sweep {formatNaira(sweepable)} back
         </Button>
       </Card>
 
@@ -217,7 +204,7 @@ export function PayerHome() {
         <p className="text-sm text-muted">Family plan</p>
         <p className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums">₦1,500<span className="font-sans text-sm font-normal text-muted"> /month, paid by you</span></p>
         <p className="mt-1.5 text-sm font-normal text-muted">No percentage fee. Spender free, seller monthly free.</p>
-        <Link className="mt-2 inline-block text-sm font-medium text-pine underline" href="/#pricing">See who pays what →</Link>
+        <Link className="mt-2 inline-block text-sm font-medium text-pine-dark underline" href="/#pricing">See who pays what →</Link>
       </Card>
     </div>
   );

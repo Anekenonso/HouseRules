@@ -57,6 +57,14 @@ export function proofRowToRecord(row: ProofRow) {
     amountKobo: row.amountKobo,
     refusalCode: row.refusalCode,
     sellerName: "",
+    fundingSource: row.fundingSource,
+    seededAmountStroops: row.seededAmountStroops,
+    pairLabel: row.pairLabel,
+    repeatOfTxHash: row.repeatOfTxHash,
+    exitGrossKobo: row.exitGrossKobo,
+    exitFeeKobo: row.exitFeeKobo,
+    exitNetKobo: row.exitNetKobo,
+    exitApp: row.exitApp,
     consentTier: "public_anonymous" as const,
     attestation: row.attestation,
     createdAt: new Date(row.createdAt),
@@ -69,7 +77,7 @@ export function recordToProofRow(record: ProofRowRecord): ProofRow | null {
     {
       id: record.id,
       kind: record.kind,
-      network: "testnet",
+      network: record.network,
       txHash: record.txHash,
       ...(record.ledger != null ? { ledger: record.ledger } : {}),
       ...(record.smartAccount ? { smartAccount: record.smartAccount } : {}),
@@ -78,6 +86,14 @@ export function recordToProofRow(record: ProofRowRecord): ProofRow | null {
       ...(record.amountStroops ? { amountStroops: record.amountStroops } : {}),
       ...(record.amountKobo != null ? { amountKobo: record.amountKobo } : {}),
       refusalCode: record.refusalCode,
+      ...(record.fundingSource ? { fundingSource: record.fundingSource } : {}),
+      ...(record.seededAmountStroops ? { seededAmountStroops: record.seededAmountStroops } : {}),
+      ...(record.pairLabel ? { pairLabel: record.pairLabel } : {}),
+      ...(record.repeatOfTxHash ? { repeatOfTxHash: record.repeatOfTxHash } : {}),
+      ...(record.exitGrossKobo != null ? { exitGrossKobo: record.exitGrossKobo } : {}),
+      ...(record.exitFeeKobo != null ? { exitFeeKobo: record.exitFeeKobo } : {}),
+      ...(record.exitNetKobo != null ? { exitNetKobo: record.exitNetKobo } : {}),
+      ...(record.exitApp ? { exitApp: record.exitApp } : {}),
       ...(record.attestation ? { attestation: record.attestation } : {}),
       createdAt: new Date(record.createdAt).toISOString(),
     },
@@ -110,7 +126,7 @@ export function recordToAlertEvent(record: AlertEventRecord): AlertEvent {
   return {
     id: record.id,
     at: new Date(record.createdAt).toISOString(),
-    network: "testnet",
+    network: record.network,
     type: record.type as AlertEvent["type"],
     severity: record.severity,
     code: record.code,
@@ -195,13 +211,16 @@ export class DbProofStore implements ProofStore {
     return rows[0] ? (recordToProofRow(rows[0]) ?? undefined) : undefined;
   }
 
-  async list(filter: { kind?: ProofKind; limit?: number } = {}): Promise<ProofRow[]> {
+  async list(
+    filter: { kind?: ProofKind; network?: "testnet" | "mainnet"; limit?: number } = {},
+  ): Promise<ProofRow[]> {
     const limit = Math.min(Math.max(filter.limit ?? 100, 1), 500);
+    const conditions = [
+      ...(filter.kind ? [eq(proofRows.kind, filter.kind)] : []),
+      ...(filter.network ? [eq(proofRows.network, filter.network)] : []),
+    ];
     const query = this.database.select().from(proofRows);
-    const rows = await (filter.kind
-      ? query.where(eq(proofRows.kind, filter.kind))
-      : query
-    )
+    const rows = await (conditions.length ? query.where(and(...conditions)) : query)
       .orderBy(desc(proofRows.createdAt))
       .limit(limit);
     return rows

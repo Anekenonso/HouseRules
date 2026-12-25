@@ -5,7 +5,7 @@ import {
   normalizeSellerName,
   plainChainError,
 } from "@/lib/testnet/seller-readiness";
-import { TESTNET } from "@/lib/testnet/constants";
+import { NETWORK } from "@/lib/testnet/constants";
 
 describe("seller readiness", () => {
   it("keeps approved claim seller over duplicate cooling invite", () => {
@@ -17,8 +17,8 @@ describe("seller readiness", () => {
     expect(sellers[0].id).toBe("a");
   });
 
-  it("detects only the pinned testnet USDC trustline", () => {
-    expect(hasUsdcTrustline([{ asset_code: "USDC", asset_issuer: TESTNET.usdcIssuer }])).toBe(true);
+  it("detects only the pinned active-network USDC trustline", () => {
+    expect(hasUsdcTrustline([{ asset_code: "USDC", asset_issuer: NETWORK.usdcIssuer }])).toBe(true);
     expect(hasUsdcTrustline([{ asset_code: "USDC", asset_issuer: "GOTHER" }])).toBe(false);
     expect(hasUsdcTrustline([])).toBe(false);
   });

@@ -7,13 +7,14 @@ they cannot confirm counts as not done (§1). This check is therefore a
 never-cut item, and its result is recorded with date + commit in the
 README judge path.
 
-**Execution status in this pack:** the cloned HouseRules repo on this
-machine is flagged execution-risk, so **nothing was run, built, or
-installed inside the clone** for gate pack C. The script was authored
-fresh here, syntax-checked (`bash -n`) and exercised in `--dry-run`
-mode only (prints steps, executes nothing). A real pass must come from
-CI or a clean manual clone — see "Where the real run happens" below.
-Claiming a fresh-clone pass from this pack would be false.
+**Recorded real run — PASS 2026-12-19.** Clean clone of main
+`fb083ce`, zero secrets, `scripts/fresh-clone-check.sh`:
+11 passed, 0 skipped, 129s total. Frozen install, lint, typecheck,
+257/257 unit tests, secrets scan clean, cargo contract tests,
+stellar-cli 30.0.1 contract builds (recipient-guard 18,294 bytes,
+smart-account 41,715 bytes optimized), production build. Node
+24.22.1 (engines 24.x), pnpm 12.29.0 via npx fallback, rustc
+1.100.1. Re-run on the exact submission commit before submitting.
 
 ## Zero-secret definition
 
@@ -59,7 +60,7 @@ The script proves buildability. The full §9 fresh-clone bar also
 requires, from the same clean clone with no secrets: testnet approved
 payment, submitted-failure refusal (unapproved + over-cap), and
 revoke-bites, each producing a public hash a fresh viewer can decode
-on the explorer — via the judge demo mode / `scripts/spike-testnet.ts`
+on the explorer — via the judge demo mode / `scripts/sponsored-claim-spike.mjs`
 path using a throwaway testnet deployer + friendbot, never Austin's
 keys or backend. Record: date, commit, three+ hashes, elapsed minutes,
 operator (not Austin-assisted). If this loop needs any production

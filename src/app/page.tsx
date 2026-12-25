@@ -1,66 +1,66 @@
 import Link from "next/link";
-import { Card, DemoBanner, Eyebrow, PrimaryLink } from "@/components/ui";
+import { Card, Eyebrow, PrimaryLink } from "@/components/ui";
 import { Pricing } from "@/components/pricing";
 import { ProofReceipt } from "@/components/proof-receipt";
+import { BRAND_LINE, BRAND_MECHANISM } from "@/lib/brand";
+import { NETWORK_LABELS } from "@/lib/network-labels";
 
 const ROLES = [
   {
-    href: "/payer",
     title: "Payer",
     body: "Set money aside, invite your spender, approve sellers, set the cap. Pause or revoke in one tap; sweep unused money back.",
   },
   {
-    href: "/spender",
     title: "Spender",
     body: "See what is left, pick a seller, enter an amount, confirm. No cash to hold, no change to argue over.",
   },
   {
-    href: "/seller/claim",
     title: "Seller",
-    body: "Payments wait safely for you. Cash out when you choose, with the exact net shown before you confirm.",
+    body: "Payments wait safely for you. Cash out when you choose, with the exact net you receive shown before you confirm.",
   },
 ] as const;
+
+const RULES = ["Approved sellers only", "A cap you set", "Pause or revoke instantly"] as const;
 
 export default function Home() {
   return (
     <div className="space-y-6">
-      <DemoBanner />
       <div className="grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-center">
         <div>
-          <Eyebrow>Family first</Eyebrow>
+          <Eyebrow>HouseRules · family first</Eyebrow>
           <h1 className="mt-1.5 font-display text-4xl font-semibold leading-[1.06] sm:text-5xl">
-            Spending power, with house rules built in
+            {BRAND_LINE}
           </h1>
           <p className="mt-3 text-base font-normal leading-relaxed text-muted">
-            Only approved sellers, under a cap, revocable instantly — and every payment, including the
-            refused ones, leaves public proof. No cash, no accusation.
+            {BRAND_MECHANISM}
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <PrimaryLink href="/testnet">Open your household</PrimaryLink>
-            <Link href="/demo" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-card px-5 py-3 text-center text-base font-semibold text-pine-dark transition-colors hover:border-pine">Try the guided example</Link>
+            <PrimaryLink href="/household">Open your household</PrimaryLink>
           </div>
           <p className="mt-3 text-sm text-muted">
-            <Link href="/enrol" className="font-medium text-pine underline">Set up this phone</Link>
+            <Link href="/enrol" className="font-medium text-pine-dark underline">Set up this phone</Link>
             {" · "}
-            <Link href="/about" className="font-medium text-pine underline">About HouseRules</Link>
+            <Link href="/about" className="font-medium text-pine-dark underline">About HouseRules</Link>
           </p>
         </div>
         <Card className="bg-pine-dark text-white">
-          <p className="text-xs font-medium text-lime">Balance · you own this money</p>
-          <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">₦20,000</p>
-          <p className="mt-2 text-sm font-normal text-white/85">
-            Example set-aside. Your spender can only spend it by your rules — nobody else can move it.
+          <p className="text-xs font-bold text-lime">Your house money · you own it</p>
+          <p className="mt-2 font-display text-3xl font-semibold leading-tight">
+            Spending power, with limits built in
           </p>
-          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
-            <div className="cap-fill h-full w-full bg-lime" style={{ transform: "scaleX(0.25)" }} />
-          </div>
-          <p className="mt-2 text-sm font-normal tabular-nums">₦1,200 of ₦5,000 cap used · <strong className="font-semibold">₦3,800 left</strong>. Anything over the cap is refused automatically.</p>
+          <ul className="mt-3 space-y-2 text-base font-semibold">
+            {RULES.map((rule) => (
+              <li key={rule} className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-lime" />
+                {rule}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm font-normal text-[#e6f4ea]">
+            Your spender can only spend by your rules — nobody else can move
+            the money, and anything outside the rules is refused automatically.
+          </p>
         </Card>
-      </div>
-      <div className="grid grid-cols-3 gap-3 text-center text-sm font-medium">
-        <Card className="p-3">Approved sellers</Card>
-        <Card className="p-3">Rolling cap</Card>
-        <Card className="p-3">Instant pause</Card>
       </div>
       <div className="space-y-4">
         <div>
@@ -69,17 +69,16 @@ export default function Home() {
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           {ROLES.map((role) => (
-            <Link key={role.href} href={role.href} className="block">
-              <Card className="h-full transition-colors hover:border-pine/50">
-                <h3 className="text-base font-semibold text-pine-dark">{role.title} →</h3>
-                <p className="mt-1.5 text-sm font-normal text-muted">{role.body}</p>
-              </Card>
-            </Link>
+            <Card key={role.title} className="h-full">
+              <h3 className="text-base font-semibold text-pine-dark">{role.title}</h3>
+              <p className="mt-1.5 text-sm font-normal text-muted">{role.body}</p>
+            </Card>
           ))}
         </div>
         <p className="text-sm font-normal text-muted">
-          Household staff and SME runners follow the same rules after the family launch.{" "}
-          <Link className="font-medium text-pine underline" href="/proof">
+          Family first. Household staff and SME runners follow the same rules
+          after the family launch. {NETWORK_LABELS.sellerMoneyHonesty}{" "}
+          <Link className="font-medium text-pine-dark underline" href="/proof">
             See what proof does and does not show →
           </Link>
         </p>

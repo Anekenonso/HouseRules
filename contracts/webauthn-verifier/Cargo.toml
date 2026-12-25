@@ -1,0 +1,19 @@
+[package]
+name = "webauthn-verifier"
+version = "0.1.0"
+edition = "2021"
+publish = false
+# Vendored stock OpenZeppelin example; see docs/VERIFIERS.md for
+# provenance (stellar-contracts v0.8.0, MIT) and the no-local-logic rule.
+license = "MIT"
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+stellar-accounts = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

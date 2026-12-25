@@ -4,6 +4,8 @@ members = [
     "contracts/recipient-guard",
     "contracts/spending-limit-policy",
     "contracts/smart-account",
+    "contracts/ed25519-verifier",
+    "contracts/webauthn-verifier",
 ]
 
 # Pinned exactly (handoff §4): OpenZeppelin stellar-accounts 0.8.0 pins

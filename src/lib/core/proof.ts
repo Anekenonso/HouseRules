@@ -109,7 +109,7 @@ export function defaultAttestation(kind: ProofKind): string {
     case "seller_enrolled":
       return "Testnet enrolment transaction confirmed on-chain. Proves the seller claim address exists; proves no payment by itself.";
     case "seller_exit":
-      return "Testnet exit transaction confirmed on-chain; the seller bore her own exit fee. Does not prove bank/OPay credit.";
+      return "Testnet exit transaction confirmed on-chain; the seller bore their own exit fee. Does not prove bank/OPay credit.";
   }
 }
 

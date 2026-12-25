@@ -37,10 +37,10 @@ export function SpenderControls() {
       <div className="mt-3 flex flex-col gap-2">
         {status === "active" && (
           <>
-            <Button variant="danger" className="w-full py-4 text-base" onClick={() => dispatch({ type: "pause", at: nowLabel() })}>
+            <Button variant="ghost" className="w-full py-4 text-base" onClick={() => dispatch({ type: "pause", at: nowLabel() })}>
               Pause {DEMO.spender.name.split(",")[0]} now
             </Button>
-            <Button variant="ghost" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
+            <Button variant="danger" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
               Revoke permission
             </Button>
           </>
@@ -48,7 +48,7 @@ export function SpenderControls() {
         {status === "paused" && (
           <>
             <Button className="w-full py-4 text-base" onClick={() => dispatch({ type: "resume", at: nowLabel() })}>Turn {DEMO.spender.name.split(",")[0]} back on</Button>
-            <Button variant="ghost" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
+            <Button variant="danger" onClick={() => dispatch({ type: "revoke", at: nowLabel() })}>
               Revoke permission
             </Button>
           </>

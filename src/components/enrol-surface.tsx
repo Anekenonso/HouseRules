@@ -262,7 +262,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       return {
         kind: "success",
         title: "✓ Check it works passed",
-        detail: `Fingerprint/PIN on this phone approved as ${ROLE_LABEL[role]}. Testnet device proof only — no payment was made.`,
+        detail: `Fingerprint/PIN on this phone approved as ${ROLE_LABEL[role]}. Phone check only — no payment was made.`,
         nextStep: "Next: report phone model + this result. Phone gate step done for this role.",
         atMs: Date.now(),
         credentialId,
@@ -371,7 +371,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
           <p className="text-xl font-semibold">{banner.title}</p>
           <p className="mt-2 text-base font-medium">{banner.detail}</p>
           <p className="mt-2 text-base font-semibold">{banner.nextStep}</p>
-          <p className="mt-3 text-sm font-medium opacity-80">
+          <p className="mt-3 text-sm font-medium">
             {formatBannerTimestamp(banner.atMs)}
             {banner.credentialId ? ` · ID ${truncateCredentialId(banner.credentialId)}` : ""}
           </p>
@@ -406,7 +406,6 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
                   ? "Local rehearsal only"
                   : "Wrong page — setup blocked"}
           </Badge>
-          <Badge tone="amber">Testnet · no real money</Badge>
           {stored ? <Badge>Fingerprint set up ✓</Badge> : null}
           {deviceRecord ? <Badge>PIN set up ✓</Badge> : null}
         </div>
@@ -427,13 +426,15 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       <Card>
         <h2 className="text-base font-semibold">1 · Fingerprint or phone PIN</h2>
         <p className="mt-1 text-sm text-muted">
-          Tap Set up, approve on this phone, then tap Check and approve again.
+          {route && route.kind !== "passkey"
+            ? "Fingerprint is unavailable on this phone — use the PIN below instead."
+            : "Tap Set up, approve on this phone, then tap Check and approve again."}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button onClick={enrol} disabled={busy || blocked || route?.kind === "handoff-to-browser"}>
+          <Button onClick={enrol} disabled={busy || blocked || route?.kind !== "passkey"}>
             Set up fingerprint
           </Button>
-          <Button variant="ghost" onClick={signTest} disabled={busy || blocked || route?.kind === "handoff-to-browser"}>
+          <Button variant="ghost" onClick={signTest} disabled={busy || blocked || route?.kind !== "passkey"}>
             Check it works
           </Button>
         </div>
@@ -476,11 +477,11 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         <p className="mt-1 text-sm text-muted">
           No household is created and no seller balance is added by this check. Those steps come later. A wrong PIN or cancelled prompt means setup did not pass.
         </p>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-pine">
+        <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-pine-dark">
           <Link href="/payer">Payer →</Link>
           <Link href="/spender">Spender →</Link>
           <Link href="/seller/claim">Seller →</Link>
-          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:opacity-40">Clear this setup</button>
+          <button type="button" disabled={busy} onClick={clearTest} className="text-clay disabled:text-muted">Clear this setup</button>
         </div>
       </Card>
     </div>

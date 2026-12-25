@@ -1,10 +1,12 @@
-import { relayerKeypair, sponsorKeypair } from "@/lib/testnet/chain-server";
+import { householdUsdcBalance, relayerKeypair, sponsorKeypair } from "@/lib/testnet/chain-server";
+import { NETWORK, contracts } from "@/lib/testnet/constants";
+import { payerDepositInstructions } from "@/lib/stellar/network";
 import {
   dedupeSellers,
   sellerTrustlineReady,
 } from "@/lib/testnet/seller-readiness";
 import { getBundle } from "@/lib/testnet/store";
-import { errorJson, json, testnetGuard } from "../../_shared";
+import { errorJson, json, networkGuard } from "../../_shared";
 import {
   availableSessionEntries,
   database,
@@ -17,12 +19,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   try {
     const auth = await requireActor(request);
     if ("response" in auth) return auth.response;
-    const rawBundle = await getBundle(database(), auth.actor.householdId);
+    const rawBundle = await getBundle(database(), auth.actor.householdId, auth.actor);
     if (!rawBundle) return errorJson(404, "household_not_found", "household not found");
     const sellers = await Promise.all(
       dedupeSellers(rawBundle.sellers).map(async (seller) => ({
@@ -37,20 +39,30 @@ export async function GET(request: Request) {
     } catch {
       relayerPublicKey = null;
     }
-    // Controlled, trustline-ready destination for the unapproved probe:
-    // sponsor trustline is ensured during activation funding.
+    // Unapproved-probe destination: testnet keeps the proven
+    // trustline-ready sponsor account; mainnet uses the recipient-guard
+    // contract so the sponsor only ever creates seller claim accounts.
     let probeDestination: string | null = null;
-    try { probeDestination = sponsorKeypair().publicKey(); } catch { probeDestination = null; }
+    try {
+      probeDestination =
+        NETWORK.name === "mainnet" ? contracts().recipientGuard : sponsorKeypair().publicKey();
+    } catch { probeDestination = null; }
+    const smartAccount = rawBundle.household.smartAccount;
+    const householdBalanceStroops = smartAccount
+      ? (await householdUsdcBalance(smartAccount))?.toString() ?? null
+      : null;
     const sessions = await availableSessionEntries(request, auth.actor);
     return withSessionJar(
       json({
         ok: true,
-        network: "testnet",
+        network: NETWORK.name,
         actor: auth.actor,
         sessions: publicSessionEntries(sessions),
         bundle,
         relayerPublicKey,
         probeDestination,
+        householdBalanceStroops,
+        deposit: smartAccount ? payerDepositInstructions(smartAccount) : null,
       }),
       sessions,
     );

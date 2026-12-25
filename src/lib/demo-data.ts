@@ -22,7 +22,7 @@ export interface DemoSellerSeed {
 }
 
 export const DEMO = {
-  label: "Demo · testnet preview · no real money",
+  label: "Example · no real money",
   /** Demo-only reference rate for quotes: ₦1,500 ≈ $1. Not a live FX quote. */
   demoNairaPerUsd: 1500,
   payer: {
@@ -45,8 +45,8 @@ export const DEMO = {
     /** Flat demo cash-out fee borne by the seller; HouseRules adds none. */
     demoExitFeeKobo: 20_000, // ₦200 → exact net ₦9,800 on the full balance
     payments: [
-      { id: "seed-1", label: "Adaeze Fabrics · fabric order", amountKobo: 245_000, at: "Demo row" },
-      { id: "seed-2", label: "Family order · delivery", amountKobo: 755_000, at: "Demo row" },
+      { id: "seed-1", label: "Adaeze Fabrics · fabric order", amountKobo: 245_000, at: "Example" },
+      { id: "seed-2", label: "Family order · delivery", amountKobo: 755_000, at: "Example" },
     ],
   },
   pricing: [
@@ -54,15 +54,15 @@ export const DEMO = {
       id: "family",
       name: "Family",
       priceKobo: 150_000, // ₦1,500/month
-      note: "per month, paid by the payer",
+      note: "Paid by the payer",
       features: ["1 spender to start", "Approved sellers + rolling cap", "Instant pause / revoke", "Public proof receipts"],
     },
     {
       id: "business",
       name: "Business",
       priceKobo: 500_000, // ₦5,000/month
-      note: "per month per business, paid by the payer",
-      features: ["About 3 spenders included", "Household staff / SME runner", "Approved sellers + rolling cap", "Public proof receipts"],
+      note: "Per business, paid by the payer",
+      features: ["3 spenders included", "Household staff / SME runner", "Approved sellers + rolling cap", "Public proof receipts"],
     },
   ],
 } as const;
@@ -96,8 +96,27 @@ export const ARCHIVED_PROOF = [
     outcome: "refused" as const,
     hash: "f1bb4a7088b18538480fad9169d113aa3d40c0a848c56d26e1816f70020c867e",
   },
+  {
+    id: "spike-paused",
+    label: "Pay while paused",
+    detail: "Spender tried to pay while paused — refused (3016), balances unchanged.",
+    outcome: "refused" as const,
+    hash: "2b97cbbb360844b37f6242bdae47011df64550586a9e4c30f21e14036631226f",
+  },
+  {
+    id: "spike-revoked",
+    label: "Pay after revoke",
+    detail: "Spender tried to pay after revoke — refused (3000), balances unchanged.",
+    outcome: "refused" as const,
+    hash: "c5ea9e6b9420b63493a3795d26786c8706e28ce3e708205427418d81f814df9b",
+  },
 ] as const;
 
+/**
+ * Archived spike rows are testnet forever, even on a mainnet
+ * deployment — their links always point at the testnet explorer.
+ * Live rows carry their own network-derived explorerUrl from the API.
+ */
 export function explorerTxUrl(hash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${hash}`;
 }

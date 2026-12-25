@@ -1,10 +1,10 @@
-/** DB store for the real testnet household flow. Server-only. */
+/** DB store for the real household flow (active network). Server-only. */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/stores";
 import { households, invites, members, proofRows, sellers, sessions } from "@/lib/db/schema";
 import { validateSignerIdentity } from "@/lib/auth/signer-identity";
-import type { SignerIdentity } from "./constants";
+import { NETWORK, type SignerIdentity } from "./constants";
 
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -24,7 +24,12 @@ export interface SessionActor {
 
 export async function createHousehold(
   database: Db,
-  input: { firstName: string; capStroops: string; signer: SignerIdentity },
+  input: {
+    firstName: string;
+    capStroops: string;
+    signer: SignerIdentity;
+    pilotApproved?: boolean;
+  },
 ) {
   const signer = validateSignerIdentity(input.signer);
   const householdId = randomUUID();
@@ -34,6 +39,8 @@ export async function createHousehold(
     planTier: "family",
     status: "active",
     payerId,
+    network: NETWORK.name,
+    pilotApproved: input.pilotApproved ?? false,
     capStroops: input.capStroops,
     capWindowHours: 24,
     chainStatus: "draft",
@@ -83,7 +90,19 @@ export async function getSession(
   return { householdId: row.householdId, actorId: row.actorId, role: row.role };
 }
 
-export async function getBundle(database: Db, householdId: string) {
+/**
+ * Household bundle. Signer material is role-scoped (F-09): a viewer
+ * only receives their own credentialId/signerPublicKey; the payer
+ * additionally receives the spender's (needed to build pause/resume
+ * admin envelopes). `viewer === null` strips all signer material
+ * (unauthenticated invite preview). Omitting `viewer` is internal
+ * server use only — never serialize that result to a client.
+ */
+export async function getBundle(
+  database: Db,
+  householdId: string,
+  viewer?: SessionActor | null,
+) {
   const [householdRows, memberRows, sellerRows, inviteRows, proofKindRows] = await Promise.all([
     database.select().from(households).where(eq(households.id, householdId)).limit(1),
     database.select().from(members).where(eq(members.householdId, householdId)),
@@ -92,14 +111,28 @@ export async function getBundle(database: Db, householdId: string) {
     database
       .select({ kind: proofRows.kind })
       .from(proofRows)
-      .where(eq(proofRows.householdId, householdId)),
+      .where(and(eq(proofRows.householdId, householdId), eq(proofRows.network, NETWORK.name))),
   ]);
   const household = householdRows[0];
   if (!household) return null;
+  const scopeMember = (member: (typeof memberRows)[number]) => {
+    if (viewer === undefined) return member;
+    const own = viewer !== null && viewer.actorId === member.id;
+    const payerViewingSpender =
+      viewer?.role === "payer" && member.role === "spender";
+    return own || payerViewingSpender
+      ? member
+      : { ...member, signerPublicKey: null, credentialId: null };
+  };
+  const scopeSeller = (seller: (typeof sellerRows)[number]) => {
+    if (viewer === undefined) return seller;
+    const own = viewer !== null && viewer.actorId === seller.id;
+    return own ? seller : { ...seller, signerPublicKey: null, credentialId: null };
+  };
   return {
     household,
-    members: memberRows,
-    sellers: sellerRows,
+    members: memberRows.map(scopeMember),
+    sellers: sellerRows.map(scopeSeller),
     invites: inviteRows.map(({ tokenHash: _tokenHash, ...invite }) => invite),
     activity: {
       paymentCount: proofKindRows.filter((row) => row.kind === "payment").length,

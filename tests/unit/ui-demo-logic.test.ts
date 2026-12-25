@@ -121,11 +121,13 @@ describe("ui demo logic: payer controls", () => {
 });
 
 describe("ui demo logic: archived proof rows", () => {
-  it("carries the three testnet-spike hashes with explorer links", () => {
+  it("carries the five spike hashes incl. pause/revoke with explorer links", () => {
     expect(ARCHIVED_PROOF.map((r) => r.hash)).toEqual([
       "58334b716192ff839556bfbb99f3f3900bd0f83e951903906f5dfb73586ab6e6",
       "56a50de5eee799e0f40e9c617f69f9b89a3069cd78b6d61df72d9bce942a88c6",
       "f1bb4a7088b18538480fad9169d113aa3d40c0a848c56d26e1816f70020c867e",
+      "2b97cbbb360844b37f6242bdae47011df64550586a9e4c30f21e14036631226f",
+      "c5ea9e6b9420b63493a3795d26786c8706e28ce3e708205427418d81f814df9b",
     ]);
     expect(explorerTxUrl(ARCHIVED_PROOF[0].hash)).toBe(
       "https://stellar.expert/explorer/testnet/tx/58334b716192ff839556bfbb99f3f3900bd0f83e951903906f5dfb73586ab6e6",

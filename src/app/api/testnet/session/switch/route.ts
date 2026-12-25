@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { NETWORK } from "@/lib/testnet/constants";
 import { findSessionJarEntry } from "@/lib/testnet/session-jar";
 import { getBundle, getSession } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { errorJson, json, readJsonBody, networkGuard } from "../../../_shared";
 import {
   availableSessionEntries,
   database,
@@ -25,7 +26,7 @@ const bodySchema = z.object({
  * signer-proof recovery route.
  */
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -59,10 +60,10 @@ export async function POST(request: Request) {
     return withSession(
       json({
         ok: true,
-        network: "testnet",
+        network: NETWORK.name,
         actor,
         sessions: publicSessionEntries(sessions),
-        bundle: await getBundle(database(), actor.householdId),
+        bundle: await getBundle(database(), actor.householdId, actor),
       }),
       entry,
       request,

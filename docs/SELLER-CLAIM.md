@@ -4,10 +4,14 @@
 §7 Phase 1.4–1.5, §7A claim gate, §8 authority/security. **Code:**
 `src/lib/seller/claim.ts` (sequencing plan, platform guard, exact-net
 arithmetic), `src/lib/auth/passkey.ts`, `src/lib/auth/device-key.ts`.
-**Status:** implementation-ready design + pure helpers unit-tested
-standalone. On-chain enrolment, real-phone timings, rent/fee actuals:
-**UNVERIFIED until the §7A spike** — this doc is the checklist that
-turns them SPIKE-VERIFIED, not evidence they already work.
+**Status: SPIKE-VERIFIED 2026-12-19.** One-tx sponsored sandwich
+proven on testnet (seller 0 XLM, trustline included, hash
+`1f2bdae5018a3b578ecc9e03e5c6901e8cfc589278885745226b456bcfc47636`),
+seller paid 1 testnet USDC, platform-principal SAC attempt FAILED
+on-chain (`3bd70fd5db19b6b22e968ff5197165b24a32b913b464ba10051104e91ae04480`),
+classic platform attempts tx_bad_auth pre-ledger. Wired into invite
+accept. Real-phone enrolment timings still UNVERIFIED until tester
+rounds (`docs/LOWEST-END-PHONE-TEST.md`).
 
 ## The promise being engineered (locked, §2A)
 

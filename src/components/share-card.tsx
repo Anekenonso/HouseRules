@@ -3,11 +3,12 @@
  * Share card actions: native share sheet where available, copy-link
  * fallback, and download of the generated share image
  * (/opengraph-image). The card carries the product name, pitch, and
- * the honest testnet label; the link goes back to this site.
+ * the gated honest label; the link goes back to this site.
  */
 import { useState } from "react";
 import { Badge, Button, Card, Eyebrow } from "./ui";
 import { HouseRulesLogo } from "./logo";
+import { NETWORK_LABELS } from "@/lib/network-labels";
 
 export function ShareCard() {
   const [status, setStatus] = useState<string | null>(null);
@@ -15,8 +16,8 @@ export function ShareCard() {
   async function share() {
     const url = window.location.origin + "/";
     const payload = {
-      title: "HouseRules",
-      text: "Family spending with the rules in the account: approved sellers, a cap, instant pause, public proof. Testnet demo, no real money.",
+      title: "HouseRules — No cash, no accusation",
+      text: `No cash, no accusation. Spending power that can only pay approved sellers, under a cap, revocable instantly, with public proof. ${NETWORK_LABELS.metadataSuffix}`,
       url,
     };
     try {
@@ -46,11 +47,12 @@ export function ShareCard() {
           <h2 className="mt-1 text-base font-semibold">Share HouseRules</h2>
           </div>
         </div>
-        <Badge tone="amber">testnet demo</Badge>
+        <Badge tone="neutral">{NETWORK_LABELS.badge}</Badge>
       </div>
       <p className="mt-2 text-sm font-normal text-muted">
-        The card carries the name, the pitch, and the honest label: testnet
-        demo, no real money, example refusals have no public receipt.
+        The card carries the name, the pitch, and the honest label:{" "}
+        {NETWORK_LABELS.badge.toLowerCase()}, guided-example refusals have no
+        public receipt.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={share}>Share / copy link</Button>

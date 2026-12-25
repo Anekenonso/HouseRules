@@ -1,4 +1,4 @@
-# HouseRules spike gate status (updated 2026-12-16, gate moment 16 Dec evening)
+# HouseRules spike gate status (updated 2026-12-19)
 
 Testnet only. No tester money before the gate passes. This doc is the
 honest ledger: closed items link evidence, open items stay UNVERIFIED.
@@ -34,13 +34,36 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
   frozen origin. Phone model/Android/Chrome not recorded and
   lowest-end-roster status UNVERIFIED, so the roster-phone gate
   item below stays open. `docs/REAL-PHONE-PASSKEY-TEST.md`.
-- **Seller claim enrolment flow** — sponsored classic claim (seller
-  holds 0 XLM) + smart-passkey variant, sequencing guards, platform
-  cannot-move-principal op allowlist, exact-net arithmetic refusing
-  unquoted/expired rates. `src/lib/seller/claim.ts`, `docs/SELLER-CLAIM.md`.
-- **Exact-net exit research** — Busha only direct Stellar-USDC→NGN
-  candidate; NGN withdrawal ₦107.50 doc-verified, sell spread/minimums/
-  KYC/memo UNVERIFIED. `docs/EXIT-QUOTE.md`. No bank-payout claim yet.
+- **Sponsored seller claim at 0 XLM (proven 2026-12-19)** — one-tx
+  sandwich (begin-sponsoring + create 0 XLM + seller USDC trustline +
+  end-sponsoring), seller XLM 0.0000000 before/during/after, sponsor
+  carries 3 reserves: hash
+  `1f2bdae5018a3b578ecc9e03e5c6901e8cfc589278885745226b456bcfc47636`.
+  Seller paid 1 testnet USDC
+  (`f511472563508aad7096c80da8b3014b139123f359627738b2985988904fc247`).
+  Platform-principal SAC transfer attempt FAILED on-chain
+  (`3bd70fd5db19b6b22e968ff5197165b24a32b913b464ba10051104e91ae04480`,
+  balances unchanged); classic payment/add-signer/merge/trustline-
+  removal attempts rejected tx_bad_auth pre-ledger (no hash exists,
+  labelled honestly). Wired into invite accept (prepare → seller PIN
+  signs → exact-shape validation → sponsor co-signs).
+  `scripts/sponsored-claim-spike.mjs`, `src/lib/seller/sponsored-claim.ts`,
+  `docs/SELLER-CLAIM.md`. Real-phone seller enrolment timing still
+  UNVERIFIED until tester rounds.
+- **Interim exact-net exit route (Blink, proven 2026-12-10)** —
+  9 Stellar USDC → ₦13,015.97 OPay; platform fee ₦132.03 + transfer
+  fee ₦55.00 = ₦187.03; hash
+  `da7873f7e903f8f5156694fd01eae3ff3fae5129e2499a4d3c39e211a0a5b2f2`; receipt screenshots
+  reviewed 2026-12-19. Exact net shown before confirm; seller bears
+  the fee, HouseRules adds none. Palremit pending until Austin's
+  account issue is sorted; Busha is the fallback (NGN withdrawal
+  ₦107.50 doc-verified, sell spread/minimums/KYC/memo UNVERIFIED).
+  `docs/EXIT-QUOTE.md`. This proves the route for Austin's own USDC,
+  not yet a HouseRules seller cash-out. Blink is the recommended
+  withdrawal app; the seller completes Blink's own setup inside
+  Blink — not a HouseRules step or gate. Only recommend
+  withdrawal apps with simple KYC, never hard-KYC apps; seller
+  does their own KYC.
 - **External Ed25519 signer spike (2026-12-16)** — payer + spender
   External Ed25519 signers deployed/funded/paid through the HouseRules
   WASM on testnet; hashes in `docs/TESTNET-REAL-FLOW.md`. WebAuthn
@@ -64,10 +87,16 @@ honest ledger: closed items link evidence, open items stay UNVERIFIED.
 2. Roster: light interest reported; still need 4 family pairs + 2
    sellers committed, consent, phone/Android/browser per person,
    dignity check, amounts. **Austin TODO.**
-3. Migration `0001_testnet_real_flow.sql` + full deployed `/testnet`
-   household sequence on Austin's phone. **Austin TODO after merge.**
-4. Live exact-net seller exit rehearsal (Austin's verified Busha
-   account, dust first) before any bank-payout recruitment claim.
+3. ~~Migration + full deployed `/testnet` household sequence~~ —
+   DONE 2026-12-16 on Austin's phone: migrations applied, household
+   created, invites, seller trustline, deploy + fund 10 test USDC,
+   approved payments, genuine server-decoded 4108/3221 recorded
+   refusals, pause/resume/revoke; 7 proof rows.
+4. ~~Live exact-net seller exit rehearsal~~ — route proven via Blink
+   2026-12-10 (see above). Remaining: one HouseRules seller
+   cash-out recorded through recommended Blink before recruiting
+   sellers on bank payout (seller does Blink's own setup in Blink;
+   HouseRules does not gate it). Palremit pending; Busha fallback.
    **Austin TODO.**
 5. Sponsored seller claim at 0 XLM on testnet with a real phone;
    platform-principal attempts failing on-chain.
@@ -81,3 +110,7 @@ rejection not judge-verifiable; client cannot sign spender rule;
 seller setup over ~1 minute; roster below floor; exact-net exit
 unquotable while sellers recruited on bank payout. Any one stops the
 build for reassessment with Austin — no silent drift.
+
+## Preview check retrigger
+
+- 2026-12-19: Neon preview branches cleared; PR #43 preview redeployed to verify checks after the pre-build deployment failure.

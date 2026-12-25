@@ -19,18 +19,35 @@ describe("UI copy", () => {
     assert.ok(layout.includes("<RouteAwareNav />"));
     assert.ok(chrome.includes("return <BottomNav />"));
     assert.ok(!chrome.includes("AppNav"));
-    assert.ok(chrome.includes("Testnet · no real money"));
-    assert.ok(chrome.includes("Demo · no real money"));
+    // Badge wording is gated on the mainnet env in one module; the
+    // header must read it from there, never hard-code real-money copy.
+    assert.ok(chrome.includes("NETWORK_LABELS.badge"));
+    assert.ok(chrome.includes("NETWORK_LABELS.demoBadge"));
+    assert.ok(!chrome.includes("Live · real money"));
     const nav = readFileSync("src/components/bottom-nav.tsx", "utf8");
     for (const label of ["Home", "Rules", "Pay", "Seller", "Proof"]) {
       assert.ok(nav.includes(`["${label}",`), `missing ${label} tab`);
     }
     // Household routes keep the same five tabs, anchored into sections.
-    assert.ok(nav.includes('["Rules", "/testnet#payer-controls"]'));
-    assert.ok(nav.includes('["Pay", "/testnet#pay-approved-seller"]'));
-    assert.ok(nav.includes('["Seller", "/testnet#seller-claim"]'));
+    assert.ok(nav.includes('["Rules", "/household#payer-controls"]'));
+    assert.ok(nav.includes('["Pay", "/household#pay-approved-seller"]'));
+    assert.ok(nav.includes('["Seller", "/household#seller-claim"]'));
     assert.ok(!nav.includes('"Household"'));
     assert.ok(!nav.includes('"Demo"'));
+    // Nav never routes into the guided-example screens.
+    for (const demoRoute of ['"/payer/rules"', '"/spender/pay"', '"/seller/claim"']) {
+      assert.ok(!nav.includes(demoRoute), `nav still routes to ${demoRoute}`);
+    }
+  });
+
+  it("homepage is the real product — no dummy/example/testnet copy", () => {
+    const home = readFileSync("src/app/page.tsx", "utf8");
+    for (const dummy of ["Example", "example", "testnet", "Testnet", "dummy", "DEMO", "guided"]) {
+      assert.ok(!home.includes(dummy), `homepage still contains ${dummy}`);
+    }
+    assert.ok(home.includes("Open your household"));
+    const chrome = readFileSync("src/components/app-chrome.tsx", "utf8");
+    assert.ok(chrome.includes('pathname === "/"'), "homepage must carry no dummy badge");
   });
 
   it("keeps surviving jargon out of user-facing copy", () => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NETWORK } from "@/lib/testnet/constants";
 import {
   encodeRecoveryChallenge,
   newRecoveryChallenge,
@@ -6,7 +7,7 @@ import {
   RECOVERY_CHALLENGE_TTL_MS,
 } from "@/lib/testnet/session-recovery";
 import { getSessionTarget } from "@/lib/testnet/session-target";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../../_shared";
+import { errorJson, json, readJsonBody, networkGuard } from "../../../_shared";
 import { database, RECOVERY_CHALLENGE_COOKIE, requireActor } from "../../_shared";
 
 export const runtime = "nodejs";
@@ -18,7 +19,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     });
     const response = json({
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       actor: { householdId: target.householdId, actorId: target.actorId, role: target.role },
       signerKind: target.signer.kind,
       digest: recoveryDigest(challenge).toString("base64url"),

@@ -1,10 +1,9 @@
 "use client";
 /**
- * One bottom navigation everywhere, mirroring the mockup's five
- * destinations: Home, Rules, Pay, Seller, Proof. On the real
- * household routes the same five tabs anchor into the household
- * sections instead of leaving for the example screens, so the
- * premium mockup system and the real flow share one nav.
+ * One bottom navigation everywhere: Home, Rules, Pay, Seller, Proof.
+ * Rules/Pay/Seller anchor into the real household sections on every
+ * route, so the nav never sends anyone into the guided-example
+ * screens by accident; those stay behind explicit example links.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,20 +19,11 @@ const ICONS = {
 
 type Label = keyof typeof ICONS;
 
-const DEMO_NAV: ReadonlyArray<readonly [Label, string]> = [
+const NAV: ReadonlyArray<readonly [Label, string]> = [
   ["Home", "/"],
-  ["Rules", "/payer/rules"],
-  ["Pay", "/spender/pay"],
-  ["Seller", "/seller/claim"],
-  ["Proof", "/proof"],
-];
-
-/** Same five tabs; Rules/Pay/Seller jump to the household sections. */
-const HOUSEHOLD_NAV: ReadonlyArray<readonly [Label, string]> = [
-  ["Home", "/"],
-  ["Rules", "/testnet#payer-controls"],
-  ["Pay", "/testnet#pay-approved-seller"],
-  ["Seller", "/testnet#seller-claim"],
+  ["Rules", "/household#payer-controls"],
+  ["Pay", "/household#pay-approved-seller"],
+  ["Seller", "/household#seller-claim"],
   ["Proof", "/proof"],
 ];
 
@@ -47,33 +37,25 @@ export function BottomNav() {
     return () => window.removeEventListener("hashchange", sync);
   }, [pathname]);
 
-  const household = pathname.startsWith("/testnet") || pathname.startsWith("/enrol");
-  const nav = household ? HOUSEHOLD_NAV : DEMO_NAV;
-
   function isActive(label: Label, href: string): boolean {
-    if (label === "Home") return pathname === "/" || pathname === "/payer";
+    if (label === "Home") return pathname === "/";
     if (label === "Proof") return pathname === "/proof" || pathname.startsWith("/proof/");
-    if (household) {
-      if (!pathname.startsWith("/testnet")) return false;
-      const anchor = href.split("#")[1];
-      if (label === "Rules") return hash === "" || hash === `#${anchor}` || hash === "#household-rules";
-      return hash === `#${anchor}`;
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
+    if (!(pathname.startsWith("/household") || pathname.startsWith("/testnet"))) return false;
+    return hash === `#${href.split("#")[1]}`;
   }
 
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 border-t border-line bg-card">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 border-t-2 border-line bg-white shadow-[0_-2px_12px_rgb(7_61_42/0.08)]">
       <div className="mx-auto grid max-w-md grid-cols-5 gap-1 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:max-w-3xl">
-        {nav.map(([label, href]) => {
+        {NAV.map(([label, href]) => {
           const active = isActive(label, href);
           return (
             <Link
               key={label}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-xs font-medium transition-colors ${
-                active ? "bg-mint text-pine-dark" : "text-muted hover:text-ink"
+              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[13px] font-semibold transition-colors ${
+                active ? "bg-pine-dark font-bold text-white" : "text-ink hover:bg-mint"
               }`}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">{ICONS[label]}</svg>

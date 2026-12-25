@@ -15,25 +15,16 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
   );
 }
 
-export function DemoBanner() {
-  return (
-    <p className="flex items-center gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-xs font-medium text-muted">
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-      Demo preview · example figures · no real money · example actions have no public receipt
-    </p>
-  );
-}
-
 export function PrimaryLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-12 items-center justify-center rounded-xl bg-pine px-5 py-3 text-center text-base font-semibold text-white transition-colors hover:bg-pine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine">
+    <Link href={href} className="flex min-h-12 items-center justify-center rounded-xl bg-pine-dark px-5 py-3 text-center text-base font-bold text-white transition-colors hover:bg-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine">
       {children}
     </Link>
   );
 }
 
-export function Eyebrow({ children, className = "text-pine" }: { children: React.ReactNode; className?: string }) {
-  return <p className={`text-xs font-medium tracking-[0.01em] ${className}`}>{children}</p>;
+export function Eyebrow({ children, className = "text-pine-dark" }: { children: React.ReactNode; className?: string }) {
+  return <p className={`text-xs font-bold tracking-[0.01em] ${className}`}>{children}</p>;
 }
 
 export function Badge({ tone = "mint", children }: { tone?: "mint" | "amber" | "clay" | "neutral"; children: React.ReactNode }) {
@@ -43,7 +34,7 @@ export function Badge({ tone = "mint", children }: { tone?: "mint" | "amber" | "
     clay: "bg-clay-soft text-clay",
     neutral: "bg-black/5 text-muted",
   } as const;
-  return <span className={`inline-block rounded-md px-2 py-1 text-xs font-medium leading-none ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-block rounded-md px-2 py-1 text-xs font-bold leading-none ${tones[tone]}`}>{children}</span>;
 }
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -52,10 +43,10 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
   const variants = {
-    primary: "bg-pine text-white hover:bg-pine-dark disabled:bg-black/20",
-    danger: "bg-clay text-white disabled:bg-black/20",
-    ghost: "border border-line bg-card-2 text-ink hover:border-pine/50 disabled:text-black/30",
-    lime: "bg-lime text-[#12351f] disabled:bg-black/20",
+    primary: "bg-pine-dark text-white hover:bg-pine disabled:bg-page-2 disabled:text-ink",
+    danger: "bg-clay text-white disabled:bg-page-2 disabled:text-ink",
+    ghost: "border-2 border-pine-dark/40 bg-card text-ink hover:border-pine/50 disabled:text-muted",
+    lime: "bg-lime text-[#12351f] disabled:bg-page-2 disabled:text-ink",
   } as const;
   return (
     <button
@@ -67,7 +58,7 @@ export function Button({ variant = "primary", className = "", ...props }: Button
 }
 
 export const inputClass =
-  "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 text-base font-medium text-ink transition-colors placeholder:font-normal placeholder:text-muted/70 focus:border-pine focus:outline-none focus:ring-2 focus:ring-mint";
+  "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 text-base font-medium text-ink transition-colors placeholder:font-normal placeholder:text-muted focus:border-pine focus:outline-none focus:ring-2 focus:ring-mint";
 
 export function Field({
   id,
@@ -102,7 +93,8 @@ export function nowLabel(): string {
   return new Date().toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
 }
 
-const AVATAR_TONES = ["bg-lime", "bg-amber", "bg-[#9fe3c0]", "bg-[#a8d8f0]", "bg-[#f6c1b8]"] as const;
+/* Restrained green-family tints only — amber/blue/pink avatars competed with the lime accent. */
+const AVATAR_TONES = ["bg-lime", "bg-mint", "bg-[#9fe3c0]", "bg-page-2", "bg-card-2"] as const;
 
 /** Pastel initial avatar, as on the mockup's people/seller rows. */
 export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
@@ -117,7 +109,7 @@ export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
 /** Centred approved/refused result panel from the mockup. */
 export function ResultPanel({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) {
   return (
-    <section aria-live="polite" className={`rounded-2xl border px-5 py-6 text-center [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${ok ? "border-pine bg-mint" : "border-clay bg-clay-soft"}`}>
+    <section aria-live="polite" className={`rounded-2xl border px-5 py-6 text-center [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${ok ? "border-pine bg-card" : "border-clay bg-card"}`}>
       <span aria-hidden="true" className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-white ${ok ? "bg-pine" : "bg-clay"}`}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {ok ? <path d="m5 12 5 5L20 7" /> : <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>}

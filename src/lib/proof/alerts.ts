@@ -11,6 +11,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { normalizeTxHash } from "@/lib/stellar/explorer";
+import { activeNetwork, type StellarNetworkName } from "@/lib/stellar/network";
 import { isKnownRefusalCode } from "@/lib/stellar/refusal";
 import { findPii } from "./archive";
 
@@ -50,7 +51,7 @@ export type AlertInput = z.infer<typeof alertInputSchema>;
 export interface AlertEvent {
   id: string;
   at: string;
-  network: "testnet";
+  network: StellarNetworkName;
   type: AlertType;
   severity: AlertSeverity;
   code: string;
@@ -126,7 +127,7 @@ export async function recordAlert(
   const event: AlertEvent = {
     id: randomUUID(),
     at: (deps.now ?? new Date()).toISOString(),
-    network: "testnet",
+    network: activeNetwork().name,
     type: input.type,
     severity: input.severity,
     code: input.code,

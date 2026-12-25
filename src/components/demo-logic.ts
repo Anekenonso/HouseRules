@@ -59,9 +59,9 @@ export function initialDemoState(): DemoState {
     records: [
       {
         id: "seed-record",
-        at: "Demo row",
+        at: "Example",
         title: "₦6,200 spent so far in this window",
-        detail: "Seeded demo history at approved sellers. No hash — nothing was submitted.",
+        detail: "Example history at approved sellers. No public receipt — nothing was submitted.",
         amountKobo: DEMO.payer.spentKobo,
         status: "info",
         hash: null,

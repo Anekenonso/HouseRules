@@ -18,3 +18,10 @@ scripts/.spike-keys.json
 scripts/.usdc-bypass-keys.json
 scripts/keys.json
 scripts/state.json
+
+# Contract deploy/TTL operations: manifests list contract IDs and
+# household accounts; evidence runs are summarised in docs/ instead.
+deploy-manifest.*.log
+scripts/ttl-manifest.*.json
+!scripts/ttl-manifest.example.json
+scripts/*-evidence.json

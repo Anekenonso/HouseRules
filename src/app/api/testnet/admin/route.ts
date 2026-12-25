@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
+import { explorerTxUrl } from "@/lib/stellar/explorer";
+import { NETWORK } from "@/lib/testnet/constants";
 import { z } from "zod";
 import { households, members, sellers } from "@/lib/db/schema";
 import { submitAdminEnvelope } from "@/lib/testnet/chain-server";
 import { getBundle } from "@/lib/testnet/store";
-import { errorJson, json, readJsonBody, testnetGuard } from "../../_shared";
+import { actorRateLimit, errorJson, json, readJsonBody, networkGuard } from "../../_shared";
 import { database, requireActor } from "../_shared";
 
 export const runtime = "nodejs";
@@ -21,13 +23,15 @@ const bodySchema = z.object({
  * can pause, resume, revoke, or change approved sellers.
  */
 export async function POST(request: Request) {
-  const guard = testnetGuard();
+  const guard = networkGuard();
   if (guard) return guard;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   try {
     const auth = await requireActor(request, ["payer"]);
     if ("response" in auth) return auth.response;
+    const limited = actorRateLimit("admin", auth.actor.actorId, 10);
+    if (limited) return limited;
     const body = bodySchema.parse(parsed.body);
     const databaseClient = database();
     const bundle = await getBundle(databaseClient, auth.actor.householdId);
@@ -93,12 +97,12 @@ export async function POST(request: Request) {
 
     return json({
       ok: true,
-      network: "testnet",
+      network: NETWORK.name,
       action: body.action,
       txHash: result.hash,
       ledger: result.ledger,
-      explorerUrl: `https://stellar.expert/explorer/testnet/tx/${result.hash}`,
-      bundle: await getBundle(databaseClient, auth.actor.householdId),
+      explorerUrl: explorerTxUrl(result.hash, NETWORK.name),
+      bundle: await getBundle(databaseClient, auth.actor.householdId, auth.actor),
     });
   } catch (error) {
     return errorJson(400, "admin_failed", error instanceof Error ? error.message : "admin action failed");

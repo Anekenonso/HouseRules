@@ -1,9 +1,9 @@
 /** Refusal-probe plan: fixed amounts so typed payment amount never leaks in. */
 export type RefusalProbe = "unapproved" | "over-cap";
 
-/** 0.1 testnet USDC — small, within any sane cap, guard must refuse on seller. */
+/** 0.1 USDC — small, within any sane cap, guard must refuse on seller. */
 export const UNAPPROVED_PROBE_STROOPS = 1_000_000n;
-/** Over-cap probe exceeds the daily cap by exactly 0.1 testnet USDC. */
+/** Over-cap probe exceeds the daily cap by exactly 0.1 USDC. */
 export const OVER_CAP_EXCESS_STROOPS = 1_000_000n;
 
 export const PROBE_REFUSAL_CODE: Record<RefusalProbe, number> = {
@@ -19,10 +19,11 @@ export function probeAmountStroops(probe: RefusalProbe, capStroops: bigint): big
 
 /**
  * Validate a probe request server-side. Returns a plain error or null.
- * The unapproved probe must pay the controlled, trustline-ready sponsor
- * account (never an approved seller, never the relayer — the relayer has
- * no USDC trustline, so it died with Contract #13 before reaching the
- * recipient guard). It bypasses the approved-seller trustline gate.
+ * The unapproved probe must pay the controlled probe destination
+ * (testnet: trustline-ready sponsor account, proven; mainnet: the
+ * recipient-guard contract itself, so the sponsor stays claim-creation
+ * only and no trustline is needed for the guard to refuse). It
+ * bypasses the approved-seller trustline gate.
  */
 export function probeRequestError(args: {
   probe: RefusalProbe;
@@ -35,8 +36,8 @@ export function probeRequestError(args: {
 }): string | null {
   if (args.amountStroops !== probeAmountStroops(args.probe, args.capStroops)) {
     return args.probe === "unapproved"
-      ? "unapproved check always tries 0.1 testnet USDC — the typed amount is ignored"
-      : "over-cap check always tries the daily cap plus 0.1 testnet USDC — the typed amount is ignored";
+      ? "unapproved check always tries 0.1 USDC — the typed amount is ignored"
+      : "over-cap check always tries the daily cap plus 0.1 USDC — the typed amount is ignored";
   }
   if (args.probe === "unapproved") {
     if (args.sellerId) return "unapproved check must not name an approved seller";
