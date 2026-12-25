@@ -15,7 +15,7 @@ export function LiveFeed({ limit = 8 }: { limit?: number }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <Eyebrow>Live feed</Eyebrow>
-          <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">What happened, as it happens</h2>
+          <h2 className="mt-1 text-base font-semibold">What happened, as it happens</h2>
         </div>
         <Badge tone="amber">example activity</Badge>
       </div>
@@ -25,7 +25,7 @@ export function LiveFeed({ limit = 8 }: { limit?: number }) {
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold">{r.title}</p>
               {r.amountKobo !== undefined && (
-                <p className="shrink-0 font-bold">{formatNaira(r.amountKobo)}</p>
+                <p className="shrink-0 font-semibold tabular-nums">{formatNaira(r.amountKobo)}</p>
               )}
             </div>
             <p className="text-sm text-muted">{r.detail}</p>

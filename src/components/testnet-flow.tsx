@@ -305,7 +305,7 @@ function BannerView({
   return (
     <div
       role={banner.kind === "error" ? "alert" : "status"}
-      className={`rounded-[22px] border-2 px-[18px] py-[22px] [animation:screen-in_.3s_ease_both] ${
+      className={`rounded-2xl border px-5 py-5 [animation:screen-in_.25s_cubic-bezier(0.22,1,0.36,1)_both] ${
         banner.kind === "success"
           ? "border-pine bg-mint text-pine-dark"
           : banner.kind === "error"
@@ -313,19 +313,19 @@ function BannerView({
             : "border-line bg-card text-ink"
       }`}
     >
-      <p className="text-xl font-extrabold">{banner.title}</p>
-      <p className="mt-1 text-sm font-semibold">{banner.detail}</p>
+      <p className="text-xl font-semibold">{banner.title}</p>
+      <p className="mt-1 text-sm font-medium">{banner.detail}</p>
       {banner.lines?.length ? (
-        <ul className="mt-2 space-y-1 text-sm font-semibold">
+        <ul className="mt-2 space-y-1 text-sm font-medium">
           {banner.lines.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       ) : null}
-      {banner.nextStep ? <p className="mt-2 text-sm font-extrabold">{banner.nextStep}</p> : null}
+      {banner.nextStep ? <p className="mt-2 text-sm font-semibold">{banner.nextStep}</p> : null}
       {banner.hash ? (
         <a
-          className="mt-2 block break-all text-sm font-bold underline"
+          className="mt-2 block break-all text-sm font-semibold underline"
           href={`https://stellar.expert/explorer/testnet/tx/${banner.hash}`}
           target="_blank"
           rel="noreferrer"
@@ -336,7 +336,7 @@ function BannerView({
       {onDismiss ? (
         <button
           type="button"
-          className="mt-3 text-sm font-extrabold underline"
+          className="mt-3 text-sm font-semibold underline"
           onClick={onDismiss}
         >
           {dismissLabel}
@@ -438,7 +438,7 @@ function RoleSwitcher({
   return (
     <Card>
       <div id="role-switcher">
-      <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch role on this phone</h2>
+      <h2 className="text-base font-semibold">Switch role on this phone</h2>
       <p className="mt-1 text-sm text-muted">
         Same-phone rehearsal only. Switching clears any PIN typed for the previous role.
       </p>
@@ -475,8 +475,8 @@ function RoleSwitcher({
         })}
       </div>
       {activeRecoveryTarget ? (
-        <div className="mt-4 space-y-[14px] rounded-2xl bg-black/5 p-4">
-          <p className="text-sm font-bold">
+        <div className="mt-4 space-y-4 rounded-xl bg-black/5 p-4">
+          <p className="text-sm font-semibold">
             Recover {activeRecoveryTarget.name} · {activeRecoveryTarget.role}
           </p>
           <PinField
@@ -542,11 +542,11 @@ function SpenderPaymentCard({
   return (
     <Card>
       <div id="pay-approved-seller" className="scroll-mt-24">
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">Pay a seller</h2>
+        <h2 className="text-base font-semibold">Pay a seller</h2>
         <p className="mt-1 text-sm text-muted">
           Choose the seller and amount first. Enter your PIN last, just before you confirm.
         </p>
-        <div className="mt-3 space-y-[14px]">
+        <div className="mt-3 space-y-4">
           <Field id="seller" label="1. Approved seller">
             <select id="seller" className={inputClass} disabled={busy} value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
               <option value="">Choose seller</option>
@@ -556,7 +556,7 @@ function SpenderPaymentCard({
             </select>
           </Field>
           {approvedSellers.length === 0 ? (
-            <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
+            <p role="alert" className="rounded-xl border border-clay bg-clay-soft px-4 py-3 text-sm font-medium text-clay">
               No approved seller yet. Switch to payer and invite a seller first.
             </p>
           ) : null}
@@ -568,7 +568,7 @@ function SpenderPaymentCard({
             <input id="amount" className={inputClass} inputMode="decimal" disabled={busy} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
           {trustlineBlocked ? (
-            <p role="alert" className="rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
+            <p role="alert" className="rounded-xl border border-clay bg-clay-soft px-4 py-3 text-sm font-medium text-clay">
               {selectedSeller?.displayName} is not ready to receive yet, so payment is paused here. Switch to the seller and tap “Make ready to receive” first. No money has moved.
             </p>
           ) : null}
@@ -582,14 +582,14 @@ function SpenderPaymentCard({
               disabled={busy}
             />
           ) : (
-            <p className="rounded-2xl bg-black/5 px-4 py-3 text-sm font-semibold">
+            <p className="rounded-xl bg-black/5 px-4 py-3 text-sm font-medium">
               3. Approve with your fingerprint when this phone prompts you.
             </p>
           )}
           <Button className="w-full" disabled={busy || !sellerId || !smartAccount || trustlineBlocked || (needsPin && !pin)} onClick={() => onPay("payment")}>
             4. Confirm payment
           </Button>
-          <p className="pt-2 text-sm font-extrabold">Optional rule checks</p>
+          <p className="pt-2 text-sm font-semibold">Optional rule checks</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" disabled={busy || !smartAccount || (needsPin && !pin)} onClick={() => onPay("recorded_refusal", "unapproved")}>
               Check unapproved seller
@@ -1173,13 +1173,13 @@ export function TestnetFlow() {
 
   if (!data) {
     return (
-      <div className="space-y-[14px]">
+      <div className="space-y-4">
         <BusyOverlay
           busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
         />
         <div>
-          <p className="text-[15px] font-bold text-muted">Your household · test preview</p>
-          <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">Set up your household</h1>
+          <p className="text-sm font-medium text-muted">Your household · test preview</p>
+          <h1 className="mt-1 text-3xl font-semibold leading-tight">Set up your household</h1>
           <p className="mt-2 text-muted">
             Start as the payer, invite the spender and seller, then switch on approved sellers and the spending cap.
           </p>
@@ -1187,7 +1187,7 @@ export function TestnetFlow() {
         <TestnetLabel />
         <BannerView banner={preHouseholdBanner} onDismiss={() => setPreHouseholdBanner(null)} />
         <Card>
-          <div className="space-y-[14px]">
+          <div className="space-y-4">
             <Field id="payer-name" label="Payer first name">
               <input id="payer-name" className={inputClass} disabled={busy} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             </Field>
@@ -1297,13 +1297,13 @@ export function TestnetFlow() {
   };
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <BusyOverlay
         busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
       />
       <div>
-        <p className="text-[15px] font-bold text-muted">{actorName} · {actor.role} · test preview</p>
-        <h1 className="mb-4 mt-1 text-[27px] font-extrabold leading-[1.05]">{actor.role === "seller" ? "Your money" : actor.role === "spender" ? "Pay a seller" : "Your house money"}</h1>
+        <p className="text-sm font-medium text-muted">{actorName} · {actor.role} · test preview</p>
+        <h1 className="mb-4 mt-1 text-3xl font-semibold leading-tight">{actor.role === "seller" ? "Your money" : actor.role === "spender" ? "Pay a seller" : "Your house money"}</h1>
         <p className="mt-2 text-muted">
           <strong>{actorName} · {actor.role}</strong> ·{" "}
           {bundle.household.chainStatus === "paused"
@@ -1337,23 +1337,23 @@ export function TestnetFlow() {
       </div>
 
       <Card className="bg-pine-dark text-white">
-        <p className="text-[13.5px] font-bold uppercase tracking-[0.05em] text-lime">
+        <p className="text-xs font-medium text-lime">
           {actor.role === "seller" ? "Your money · waiting for you" : "House money · you own this money"}
         </p>
-        <p className="font-display mt-1 text-[44px] font-extrabold leading-[1.05]">
+        <p className="mt-1.5 font-display text-4xl font-semibold leading-none tabular-nums">
           {actor.role === "seller"
             ? sellerBalance === null ? "Checking…" : formatUsdc(sellerBalance)
             : accountBalance === null ? "Checking…" : formatUsdc(accountBalance)}
         </p>
-        <p className="mt-1 text-[15px] font-semibold leading-[1.45] text-white/90">
+        <p className="mt-2 text-sm font-normal text-white/85">
           Daily cap {formatUsdc(bundle.household.capStroops)}. Only approved sellers can be paid,
           and anything over the cap is refused automatically.
         </p>
       </Card>
 
       <Card>
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">{nextStep.title}</h2>
-        <p className="mt-1 text-sm font-semibold text-muted">{nextStep.detail}</p>
+        <h2 className="text-base font-semibold">{nextStep.title}</h2>
+        <p className="mt-1 text-sm font-normal text-muted">{nextStep.detail}</p>
         {nextStep.actionLabel ? (
           <Button className="mt-3 w-full" disabled={busy} onClick={runNextStep}>
             {nextStep.actionLabel}
@@ -1365,8 +1365,8 @@ export function TestnetFlow() {
         <>
           <Card>
             <div id="invite-role">
-            <h2 className="text-[17px] font-extrabold leading-[1.2]">{bundle.household.smartAccount ? "Invite another person" : "Invite spender or seller"}</h2>
-            <div className="mt-3 space-y-[14px]">
+            <h2 className="text-base font-semibold">{bundle.household.smartAccount ? "Invite another person" : "Invite spender or seller"}</h2>
+            <div className="mt-3 space-y-4">
               <div className="grid grid-cols-2 gap-2">
                 <Button disabled={busy} variant={inviteRole === "spender" ? "primary" : "ghost"} onClick={() => setInviteRole("spender")}>Spender</Button>
                 <Button disabled={busy} variant={inviteRole === "seller" ? "primary" : "ghost"} onClick={() => setInviteRole("seller")}>Seller</Button>
@@ -1379,11 +1379,11 @@ export function TestnetFlow() {
               </Button>
               {savedInvites.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-sm font-extrabold">Pending invites</p>
+                  <p className="text-sm font-semibold">Pending invites</p>
                   <p className="text-sm text-muted">Links stay hidden. Copy one only to send it to that person.</p>
                   {savedInvites.map((invite) => (
-                    <div key={invite.inviteId} className="flex items-center justify-between gap-3 rounded-2xl bg-black/5 p-3">
-                      <p className="text-sm font-bold">{invite.firstName} · {invite.role}</p>
+                    <div key={invite.inviteId} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3">
+                      <p className="text-sm font-medium">{invite.firstName} · {invite.role}</p>
                       <Button variant="ghost" disabled={busy} onClick={() => void copyInvite(invite.link)}>
                         Copy invite
                       </Button>
@@ -1398,7 +1398,7 @@ export function TestnetFlow() {
           {!bundle.household.smartAccount ? (
             <Card>
               <div id="household-rules" className="scroll-mt-24">
-              <h2 className="text-[17px] font-extrabold leading-[1.2]">Switch on the rules</h2>
+              <h2 className="text-base font-semibold">Switch on the rules</h2>
               <p className="mt-1 text-sm text-muted">
                 Needs an active spender and at least one seller. This switches on the cap and approved sellers, then adds 10 test dollars. No PIN or fingerprint is needed for this step.
               </p>
@@ -1409,7 +1409,7 @@ export function TestnetFlow() {
             </Card>
           ) : (
             <Card>
-              <div id="payer-controls" className="scroll-mt-24"><h2 className="text-[17px] font-extrabold leading-[1.2]">Your controls</h2>
+              <div id="payer-controls" className="scroll-mt-24"><h2 className="text-base font-semibold">Your controls</h2>
               <p className="mt-1 text-sm text-muted">
                 Pause stops payments straight away. Resume allows them again. Revoke ends this spender’s access. Enter your PIN last.
               </p>
@@ -1482,20 +1482,20 @@ export function TestnetFlow() {
       {actor.role === "seller" ? (
         <Card>
           <div id="seller-claim" className="scroll-mt-24">
-          <h2 className="text-[17px] font-extrabold leading-[1.2]">Money waiting for you</h2>
-          <p className="mt-1 text-sm font-semibold">
+          <h2 className="text-base font-semibold">Money waiting for you</h2>
+          <p className="mt-1 text-sm font-medium">
             Receiving address: {short(actorRow && "claimAddress" in actorRow ? actorRow.claimAddress : null)}
           </p>
           {ownSeller?.trustlineReady === true ? (
-            <p role="status" className="mt-3 rounded-2xl border-2 border-pine bg-mint px-4 py-3 text-sm font-bold text-pine-dark">
+            <p role="status" className="mt-3 rounded-xl border border-pine bg-mint px-4 py-3 text-sm font-medium text-pine-dark">
               ✓ Ready to receive test dollars.
             </p>
           ) : ownSeller?.trustlineReady === false ? (
-            <p role="alert" className="mt-3 rounded-2xl border-2 border-clay bg-clay-soft px-4 py-3 text-sm font-bold text-clay">
+            <p role="alert" className="mt-3 rounded-xl border border-clay bg-clay-soft px-4 py-3 text-sm font-medium text-clay">
               Not ready to receive yet. Enter your PIN below and tap “Make ready to receive”. Payments stay blocked until this is done.
             </p>
           ) : (
-            <p role="status" className="mt-3 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-bold">
+            <p role="status" className="mt-3 rounded-xl bg-amber-soft px-4 py-3 text-sm font-medium">
               We could not check readiness yet. Refresh below before paying.
             </p>
           )}
@@ -1526,7 +1526,7 @@ export function TestnetFlow() {
       ) : null}
 
       <Card>
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">People and sellers</h2>
+        <h2 className="text-base font-semibold">People and sellers</h2>
         <ul className="mt-3 space-y-2 text-sm font-semibold">
           {bundle.members.map((member) => (
             <li key={member.id} className="flex justify-between gap-3">
@@ -1555,7 +1555,7 @@ export function TestnetFlow() {
           {sellerBalance !== null ? ` · ${actor.role === "seller" ? "your" : "selected seller"} balance: ${formatUsdc(sellerBalance)}` : ""}
         </p>
         {bundle.household.deployTxHash ? (
-          <a className="mt-2 block text-sm font-bold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
+          <a className="mt-2 block text-sm font-semibold text-pine underline" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/tx/${bundle.household.deployTxHash}`}>
             Setup receipt {short(bundle.household.deployTxHash)}
           </a>
         ) : null}
@@ -1571,8 +1571,8 @@ export function TestnetFlow() {
       />
 
       <p className="text-sm text-muted">
-        <Link className="font-bold text-pine" href="/proof">Proof board</Link> ·{" "}
-        <button className="font-bold text-pine disabled:opacity-40" type="button" disabled={busy} onClick={() => void refreshHousehold()}>Refresh household</button>
+        <Link className="font-semibold text-pine" href="/proof">Proof board</Link> ·{" "}
+        <button className="font-semibold text-pine disabled:opacity-40" type="button" disabled={busy} onClick={() => void refreshHousehold()}>Refresh household</button>
       </p>
     </div>
   );
@@ -1654,13 +1654,13 @@ export function TestnetInvite() {
   }
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <BusyOverlay
         busy={busyLabel ? { label: busyLabel, detail: "Approve on this phone if prompted. Please wait — do not tap again." } : null}
       />
       <div>
         <Eyebrow>HouseRules invite · test preview</Eyebrow>
-        <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">
+        <h1 className="mt-1 text-3xl font-semibold leading-tight">
           {preview ? `Join as ${preview.role}` : "Checking invite…"}
         </h1>
         {preview ? (
@@ -1674,7 +1674,7 @@ export function TestnetInvite() {
       <BannerView banner={banner} />
       {preview ? (
         <Card>
-          <div className="space-y-[14px]">
+          <div className="space-y-4">
             {preview.role === "seller" ? (
               <p className="text-sm font-semibold">
                 Sellers use a PIN so payments can wait safely for them.
@@ -1697,7 +1697,7 @@ export function TestnetInvite() {
               Accept invite
             </Button>
             <p className="text-sm text-muted">
-              Correct page: <a className="font-bold text-pine" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
+              Correct page: <a className="font-semibold text-pine underline" href={`${FROZEN_ORIGIN}/testnet`}>{FROZEN_ORIGIN}/testnet</a>
             </p>
           </div>
         </Card>

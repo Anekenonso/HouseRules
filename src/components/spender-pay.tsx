@@ -138,13 +138,13 @@ export function SpenderPay() {
 
       {result?.verdict.ok && (
         <ResultPanel ok title="Paid">
-          <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(result.amountKobo)}</p>
+          <p className="mt-1 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(result.amountKobo)}</p>
             <p className="mt-1 text-sm">
               {formatNaira(result.amountKobo)} to {result.sellerName}. Example — no public receipt, no real
               payment, and no naira landed anywhere. A real approved payment would show its public
               receipt number here; the seller balance and payer feed have updated in this example.
             </p>
-            <p className="mt-2 flex justify-center gap-4 text-sm font-bold text-pine">
+            <p className="mt-2 flex justify-center gap-4 text-sm font-semibold text-pine">
               <Link href="/seller/claim">See seller balance →</Link>
               <Link href="/proof">See the receipt →</Link>
             </p>
@@ -152,16 +152,16 @@ export function SpenderPay() {
       )}
       {result && !result.verdict.ok && (
         <ResultPanel ok={false} title="Payment refused">
-          <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(result.amountKobo)}</p>
-          <p className="mt-1 font-bold">{result.verdict.title}</p>
+          <p className="mt-1 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(result.amountKobo)}</p>
+          <p className="mt-1 font-semibold">{result.verdict.title}</p>
             <p className="mt-1 text-sm">{result.verdict.plain}</p>
-            <p className="mt-1 text-sm font-semibold">{result.verdict.nextStep}</p>
+            <p className="mt-1 text-sm font-medium">{result.verdict.nextStep}</p>
             <p className="mt-2 text-xs text-muted">
               Example refusal — no public receipt, balances unchanged. A
               saved refusal must be a real payment attempt the rules refused (see the saved
               testnet rows on the proof page).
             </p>
-            <p className="mt-2 text-sm font-bold text-pine"><Link href="/proof">See proof of this refusal →</Link></p>
+            <p className="mt-2 text-sm font-semibold text-pine"><Link href="/proof">See proof of this refusal →</Link></p>
         </ResultPanel>
       )}
     </div>

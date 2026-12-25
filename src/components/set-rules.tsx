@@ -120,8 +120,8 @@ export function SetRules() {
 
       <Card>
         <Eyebrow>Add a seller</Eyebrow>
-        <h2 className="mt-1 text-[17px] font-extrabold leading-[1.2]">Approved sellers only</h2>
-        <div className="mt-3 space-y-[14px]">
+        <h2 className="mt-1 text-base font-semibold">Approved sellers only</h2>
+        <div className="mt-3 space-y-4">
           <Field id="seller-name" label="Seller name">
             <input
               id="seller-name"
@@ -159,7 +159,7 @@ export function SetRules() {
       </Card>
 
       <Card>
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">Your sellers</h2>
+        <h2 className="text-base font-semibold">Your sellers</h2>
         <ul className="mt-2 divide-y divide-black/5">
           {listed.map((s, i) => (
             <li key={s.id} className="py-3">

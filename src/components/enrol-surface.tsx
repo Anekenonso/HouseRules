@@ -335,7 +335,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       : null;
 
   return (
-    <div className="space-y-[14px]">
+    <div className="space-y-4">
       <BusyOverlay
         busy={
           busyLabel
@@ -347,8 +347,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         }
       />
       <div>
-        <p className="text-[15px] font-bold text-muted">Phone setup · test preview</p>
-        <h1 className="mt-1 text-[27px] font-extrabold leading-[1.05]">Set up this phone</h1>
+        <p className="text-sm font-medium text-muted">Phone setup · test preview</p>
+        <h1 className="mt-1 text-3xl font-semibold leading-tight">Set up this phone</h1>
         <p className="mt-2 text-base text-muted">
           Use your fingerprint if this phone supports it, or a PIN. This only checks the phone — no money moves.
         </p>
@@ -360,7 +360,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
           tabIndex={-1}
           role={banner.kind === "error" ? "alert" : "status"}
           aria-live={banner.kind === "error" ? "assertive" : "polite"}
-          className={`rounded-[22px] border-2 px-[18px] py-[22px] outline-none ${
+          className={`rounded-2xl border px-5 py-5 outline-none ${
             banner.kind === "success"
               ? "border-pine bg-mint text-pine-dark"
               : banner.kind === "error"
@@ -368,10 +368,10 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
                 : "border-line bg-card text-ink"
           }`}
         >
-          <p className="text-2xl font-extrabold">{banner.title}</p>
-          <p className="mt-2 text-base font-semibold">{banner.detail}</p>
-          <p className="mt-2 text-base font-bold">{banner.nextStep}</p>
-          <p className="mt-3 text-sm font-semibold opacity-80">
+          <p className="text-xl font-semibold">{banner.title}</p>
+          <p className="mt-2 text-base font-medium">{banner.detail}</p>
+          <p className="mt-2 text-base font-semibold">{banner.nextStep}</p>
+          <p className="mt-3 text-sm font-medium opacity-80">
             {formatBannerTimestamp(banner.atMs)}
             {banner.credentialId ? ` · ID ${truncateCredentialId(banner.credentialId)}` : ""}
           </p>
@@ -386,8 +386,8 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
             disabled={busy}
             onClick={() => { setRole(r); setBanner(null); }}
             aria-pressed={role === r}
-            className={`rounded-2xl px-3 py-3 text-sm font-bold ${
-              role === r ? "bg-pine text-white" : "border-[1.5px] border-line bg-card-2 text-ink"
+            className={`min-h-11 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+              role === r ? "bg-pine text-white" : "border border-line bg-card-2 text-ink hover:border-pine/50"
             }`}
           >
             {ROLE_LABEL[r]}
@@ -412,12 +412,12 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
         </div>
         <p className="mt-3 text-sm font-semibold" aria-live="polite">{status}</p>
         {blocked ? (
-          <a href={`${FROZEN_ORIGIN}${enrolPath(role)}`} className="mt-3 block rounded-2xl bg-pine px-5 py-4 text-center text-base font-bold text-white">
+          <a href={`${FROZEN_ORIGIN}${enrolPath(role)}`} className="mt-3 block rounded-xl bg-pine px-5 py-3 text-center text-base font-semibold text-white transition-colors hover:bg-pine-dark">
             Open the correct page
           </a>
         ) : null}
         {handoff ? (
-          <a href={handoff.href} className="mt-3 block rounded-2xl bg-pine px-5 py-4 text-center text-base font-bold text-white">
+          <a href={handoff.href} className="mt-3 block rounded-xl bg-pine px-5 py-3 text-center text-base font-semibold text-white transition-colors hover:bg-pine-dark">
             Open in Chrome
           </a>
         ) : null}
@@ -425,7 +425,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       </Card>
 
       <Card>
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">1 · Fingerprint or phone PIN</h2>
+        <h2 className="text-base font-semibold">1 · Fingerprint or phone PIN</h2>
         <p className="mt-1 text-sm text-muted">
           Tap Set up, approve on this phone, then tap Check and approve again.
         </p>
@@ -440,7 +440,7 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       </Card>
 
       <Card>
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">2 · PIN instead</h2>
+        <h2 className="text-base font-semibold">2 · PIN instead</h2>
         <p className="mt-1 text-sm text-muted">
           {deviceSupported === false
             ? "This browser cannot set up a PIN here. Use fingerprint or another phone."
@@ -472,11 +472,11 @@ export function EnrolSurface({ initialRole }: { initialRole: AuthRole }) {
       </Card>
 
       <Card>
-        <h2 className="text-[17px] font-extrabold leading-[1.2]">What this does not do yet</h2>
+        <h2 className="text-base font-semibold">What this does not do yet</h2>
         <p className="mt-1 text-sm text-muted">
           No household is created and no seller balance is added by this check. Those steps come later. A wrong PIN or cancelled prompt means setup did not pass.
         </p>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-pine">
+        <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-pine">
           <Link href="/payer">Payer →</Link>
           <Link href="/spender">Spender →</Link>
           <Link href="/seller/claim">Seller →</Link>

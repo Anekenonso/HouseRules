@@ -5,7 +5,7 @@ import { ProofBoard } from "@/components/proof-board";
 export default function Page() {
   return (
     <DemoProvider>
-      <div className="space-y-[14px]">
+      <div className="space-y-4">
         <DemoBanner />
         <ScreenHead greet="Anyone with the link can check this" title="Payment receipt" />
         <ProofBoard />

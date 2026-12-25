@@ -131,7 +131,7 @@ export function JudgeDemo() {
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href={step.href}
-                  className="rounded-2xl bg-pine px-4 py-3 text-sm font-bold text-white"
+                  className="rounded-xl bg-pine px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-pine-dark"
                 >
                   {step.cta} →
                 </Link>
@@ -148,7 +148,7 @@ export function JudgeDemo() {
       </ol>
 
       <Card>
-        <h2 className="font-bold">What this demo does not claim</h2>
+        <h2 className="text-base font-semibold">What this demo does not claim</h2>
         <p className="mt-1 text-sm text-muted">
           No real money, no bank/OPay payout, no tester rows, and no willingness-to-pay claim.
           Pricing is a payer subscription — ₦1,500/month family, ₦5,000/month business — with no

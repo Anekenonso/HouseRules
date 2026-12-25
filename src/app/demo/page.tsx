@@ -5,7 +5,7 @@ import { JudgeDemo } from "@/components/judge-demo";
 export default function Page() {
   return (
     <DemoProvider>
-      <div className="space-y-[14px]">
+      <div className="space-y-4">
         <DemoBanner />
         <ScreenHead greet="Seven steps, one shared example" title="Try HouseRules" />
         <JudgeDemo />

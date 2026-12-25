@@ -131,7 +131,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
             {done !== null && (
               <div className="mt-3">
                 <ResultPanel ok title="On its way">
-                  <p className="font-display mt-1 text-[36px] font-extrabold leading-[1.05]">{formatNaira(done)}</p>
+                  <p className="mt-1 font-display text-4xl font-semibold leading-none tabular-nums">{formatNaira(done)}</p>
                   <p className="mt-1 text-sm">Fee exactly as shown. Partner bank/OPay payout is pending and not live — no naira landed in any account, and this example only reduced the balance shown here.</p>
                 </ResultPanel>
               </div>
@@ -143,7 +143,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
         ) : (
           <Link
             href="/seller/exit"
-            className="mt-4 block rounded-2xl bg-pine px-5 py-4 text-center font-bold text-white"
+            className="mt-4 block rounded-xl bg-pine px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-pine-dark"
           >
             See exact-net exit
           </Link>
@@ -152,7 +152,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
 
       <Card>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[17px] font-extrabold leading-[1.2]">Payments received</h2>
+          <h2 className="text-base font-semibold">Payments received</h2>
           <Badge tone="amber">example payments</Badge>
         </div>
         <ul className="mt-2 divide-y divide-black/5 text-sm">
@@ -162,7 +162,7 @@ export function SellerClaim({ exit = false }: { exit?: boolean }) {
                 {p.label}
                 <span className="block text-xs text-muted">{p.at} · no public receipt</span>
               </span>
-              <strong>{formatNaira(p.amountKobo)}</strong>
+              <strong className="font-semibold tabular-nums">{formatNaira(p.amountKobo)}</strong>
             </li>
           ))}
         </ul>

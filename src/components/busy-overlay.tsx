@@ -60,7 +60,7 @@ export function BusyOverlay({ busy }: { busy: BusyState }) {
         className="busy-overlay-card"
       >
         <div className="busy-spinner" aria-hidden="true" />
-        <p className="text-xl font-extrabold">
+        <p className="text-xl font-semibold">
           {label}
           <span className="busy-dots" aria-hidden="true">
             <span>.</span>
@@ -68,8 +68,8 @@ export function BusyOverlay({ busy }: { busy: BusyState }) {
             <span>.</span>
           </span>
         </p>
-        <p className="mt-2 text-sm font-semibold text-black/65">
-          {busy.detail ?? "Please wait — do not tap again."}
+        <p className="mt-2 text-sm font-medium text-muted">
+          {busy.detail ?? "Please wait — do not tap again"}
         </p>
       </div>
     </div>

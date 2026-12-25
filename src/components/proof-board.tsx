@@ -39,7 +39,7 @@ export function ProofBoard() {
               <p className="text-sm text-muted">{row.detail}</p>
               <p className="mt-1 break-all font-mono text-xs">{row.hash}</p>
               <a
-                className="mt-1 inline-block text-sm font-bold text-pine underline"
+                className="mt-1 inline-block text-sm font-semibold text-pine underline"
                 href={explorerTxUrl(row.hash)}
                 target="_blank"
                 rel="noreferrer"
@@ -82,7 +82,7 @@ export function ProofBoard() {
       </Card>
 
       <Card>
-        <h2 className="font-bold">What to know</h2>
+        <h2 className="text-base font-semibold">What to know</h2>
         <p className="mt-1 text-sm text-muted">
           Money waiting for a seller is in test dollars, not naira in a bank or OPay account. Bank payout is not live yet. Amounts and destinations on public receipts can be seen by anyone. No tester results are claimed here.
         </p>

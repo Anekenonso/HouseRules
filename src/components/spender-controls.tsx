@@ -22,7 +22,7 @@ export function SpenderControls() {
         <div className="flex items-center gap-3">
           <Avatar name={DEMO.spender.name} />
           <div>
-          <h2 className="text-[17px] font-extrabold leading-[1.2]">{DEMO.spender.name}</h2>
+          <h2 className="text-base font-semibold">{DEMO.spender.name}</h2>
           <p className="text-sm text-muted">
             {status === "active" && "Active · can pay approved sellers only"}
             {status === "paused" && "Paused by you · payments refused until resumed"}
